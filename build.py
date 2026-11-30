@@ -24,7 +24,7 @@ import shutil
 import sys
 import urllib.request
 from collections import defaultdict
-from urllib.parse import urlparse
+from urllib.parse import urlparse, quote
 
 try:
     from zoneinfo import ZoneInfo
@@ -289,6 +289,7 @@ dd{margin:2px 0 0;overflow-wrap:anywhere}
 .chips button span{color:var(--red);margin-left:6px}.chips button[aria-pressed=true]{background:var(--ink);color:#fff}.chips button[aria-pressed=true] span{color:#fff}
 a.st.res{text-decoration:none;white-space:nowrap}a.st.res:hover{background:var(--red)}
 .row[hidden],.list[hidden],.month[hidden]{display:none}
+.share{margin-top:18px;padding-top:14px;border-top:1px solid var(--rule)}.share h3{margin:0 0 8px;font-family:var(--display);font-weight:500;font-size:16px;letter-spacing:.06em;text-transform:uppercase}.share-row{display:flex;flex-wrap:wrap;gap:6px}
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--ink);border-left:1px solid var(--ink);margin:24px 0 8px}.kpis div{border-right:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:14px 16px}.kpis b{display:block;font-family:var(--display);font-size:44px;line-height:1;color:var(--red);font-weight:500}.kpis span{font-size:14px;color:var(--muted)}.bars{margin:12px 0}.bar{display:grid;grid-template-columns:150px minmax(0,1fr) 44px;gap:12px;align-items:center;padding:5px 0;border-bottom:1px solid var(--rule)}.bar .bl{font-size:15px}.bar .bt{height:14px;background:var(--rule,#eee)}.bar .bt i{display:block;height:100%;background:var(--red)}.bar b{font-family:var(--display);font-size:18px;font-weight:500;text-align:right}.facts-list{padding-left:20px}.facts-list li{margin:6px 0}@media (max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis b{font-size:34px}.bar{grid-template-columns:110px minmax(0,1fr) 36px}}
 section{margin-top:44px}
 .foot{margin-top:60px;border-top:3px solid var(--ink);padding:26px 0 40px;font-size:14px;color:var(--muted)}
@@ -560,7 +561,7 @@ def event_page(e, city_pages, all_ev):
         E(frange(e['start'], e['end'])), E(where), c, E(st),
         linkify(e['descr']) if e['descr'] else '<p class="note">Подробное описание — на странице организатора.</p>',
         ('<img class="poster" src="%s" alt="Афиша: %s" loading="lazy">' % (E(e['img']), E(e['title']))) if e['img'] else '',
-        dl, ''.join(acts), res_form(e), 'Ещё турниры' if more else '', list_html(more, False) if more else '', cta())
+        dl, ''.join(acts), share_html(e) + res_form(e), 'Ещё турниры' if more else '', list_html(more, False) if more else '', cta())
     ld = {'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': e['title'], 'sport': e['sport'],
           'startDate': e['start'].isoformat(), 'endDate': e['end'].isoformat(), 'url': SITE + ev_url(e),
           'eventStatus': 'https://schema.org/EventScheduled',
@@ -591,6 +592,23 @@ def event_page(e, city_pages, all_ev):
         {'@type': 'ListItem', 'position': 2, 'name': e['title'], 'item': SITE + ev_url(e)}]}
     write(ev_url(e), page(ev_url(e), title + ' | ' + BRAND, desc, body, og, [ld, crumbs]))
     write(ev_url(e) + 'event.ics', ics(e))
+
+
+def share_html(e):
+    """Кнопки «Поделиться»: Telegram, ВКонтакте, WhatsApp и копирование ссылки."""
+    url = SITE + ev_url(e)
+    where = 'онлайн' if e['online'] else e['city']
+    text = '%s — %s, %s' % (e['title'], frange(e['start'], e['end']), where)
+    q = lambda x: quote(x, safe='')
+    links = [('Telegram', 'share_tg', 'https://t.me/share/url?url=%s&text=%s' % (q(url), q(text))),
+             ('ВКонтакте', 'share_vk', 'https://vk.com/share.php?url=%s&title=%s' % (q(url), q(text))),
+             ('WhatsApp', 'share_wa', 'https://wa.me/?text=%s' % q(text + ' ' + url))]
+    return ('<div class="share"><h3>' + ('Поделиться' if e['past'] else 'Позвать друзей на старт') + '</h3><div class="share-row">%s'
+            '<button class="btn sm ghost" type="button" data-goal="share_copy" data-copy="%s">Скопировать ссылку</button></div></div>'
+            '<script>(function(){var b=document.querySelector("[data-copy]");if(!b)return;b.addEventListener("click",function(){var u=b.getAttribute("data-copy");'
+            'var done=function(){b.textContent="Ссылка скопирована";setTimeout(function(){b.textContent="Скопировать ссылку"},2000)};'
+            'if(navigator.clipboard){navigator.clipboard.writeText(u).then(done,function(){prompt("Скопируйте ссылку:",u)})}else{prompt("Скопируйте ссылку:",u)}});})();</script>') % (
+        ''.join('<a class="btn sm ghost" data-goal="%s" href="%s" target="_blank" rel="noopener">%s</a>' % (g, E(h), t) for t, g, h in links), E(url))
 
 
 def res_form(e):

@@ -7,6 +7,7 @@
   /goroda/<город>/    — турниры города
   /uroven/<уровень>/  — турниры по уровню (новички, дети, мастера…)
   /vid/<вид спорта>/  — кроссфит, ФМ, ГТО, фитнес-гонки, тяжёлая атлетика
+  /org/<организатор>/ — все турниры клуба; /story/<ID>.png — картинка для сторис
   /za-rubezhom/, /arhiv/, sitemap.xml, robots.txt, 404.html
 
 Запуск:  python build.py                  — данные из таблицы
@@ -56,6 +57,7 @@ SITE = (os.environ.get('POLYGON_PAGES_URL') or 'https://turniry.thepolygon.ru').
 MAIN = 'https://thepolygon.ru/'
 TG = 'https://t.me/thepolygonnews'
 # веб-приложение Apps Script: принимает ссылки на результаты от посетителей
+BOT = 'polygoncalendarbot'  # бот напоминаний о дедлайнах
 EXEC_URL = 'https://script.google.com/macros/s/AKfycbyGgRhjg6cIgroXVK4XWciZ-jAIpkbPZv9iB4nMYm0eYRG1O1Jdfd63bM8dzRZuonLYrQ/exec'
 OUT = os.environ.get('POLYGON_OUT') or 'public'
 BRAND = 'Полигон'
@@ -83,7 +85,7 @@ COLS = {'id': 'ID', 'title': 'Название', 'start': 'Дата начала
         'qe': 'Онлайн-отбор до', 'city': 'Город', 'place': 'Место (подробно)', 'online': 'Онлайн', 'sport': 'Вид спорта',
         'levels': 'Уровни', 'format': 'Формат', 'fee': 'Взнос', 'prize': 'Призы', 'deadline': 'Регистрация до',
         'link': 'Ссылка организатора', 'img': 'Картинка', 'descr': 'Описание', 'show': 'Показывать',
-        'country': 'Страна', 'll': 'Координаты', 'reg': 'Ссылка на регистрацию', 'res': 'Ссылка на результаты'}
+        'country': 'Страна', 'll': 'Координаты', 'reg': 'Ссылка на регистрацию', 'res': 'Ссылка на результаты', 'org': 'Организатор'}
 
 TR = dict(zip('абвгдеёжзийклмнопрстуфхцчшщъыьэюя',
               ['a', 'b', 'v', 'g', 'd', 'e', 'e', 'zh', 'z', 'i', 'y', 'k', 'l', 'm', 'n', 'o', 'p', 'r', 's', 't', 'u', 'f',
@@ -165,6 +167,7 @@ def parse(text):
             'format': [x.strip() for x in g('format').split(',') if x.strip()],
             'fee': g('fee'), 'prize': g('prize'), 'deadline': pdate(g('deadline')),
             'link': url_ok(g('link')), 'reg': url_ok(g('reg')), 'res': url_ok(g('res')), 'img': url_ok(g('img')), 'descr': g('descr'),
+            'org': '' if g('org') in ('—', '-', '–') else g('org'),
             'past': end < TODAY,
         })
     events.sort(key=lambda e: (e['start'], e['title']))
@@ -317,7 +320,7 @@ def page(path, title, desc, body, image='', jsonld=None, noindex=False):
             '<nav><a class="btn ghost sm" href="%s">Календарь</a><a class="btn sm" href="%sorganizers">Разместить турнир</a></nav></div></header>'
             '<main class="wrap">%s</main>'
             '<footer class="wrap foot">«Полигон» — бесплатная площадка с анонсами соревнований по кроссфиту, функциональному многоборью и ГТО в России и СНГ. '
-            '<a href="%s">Интерактивный календарь</a> · <a href="%s">Telegram-канал</a> · <a href="/rezultaty/">Результаты</a> · <a href="/arhiv/">Архив</a> · '
+            '<a href="%s">Интерактивный календарь</a> · <a href="%s">Telegram-канал</a> · <a href="/rezultaty/">Результаты</a> · <a href="/arhiv/">Архив</a> · <a href="/org/">Организаторы</a> · '
             '<a href="%sorganizers">Разместить турнир бесплатно</a></footer>' + METRIKA_JS + '</body></html>') % (
         E(title), E(desc), E(canon), '<meta name="robots" content="noindex">' if noindex else '',
         BRAND, E(title), E(desc), E(canon), (('<meta property="og:image" content="%s"><meta name="twitter:card" content="summary_large_image">' % E(image)) + ('<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' if '/og/' in image else '')) if image else '',
@@ -362,6 +365,17 @@ def _font(size, weight=600):
                 break
         _FONTS[key] = f or ImageFont.load_default()
     return _FONTS[key]
+
+
+def _rub(text, font):
+    """В Oswald может не быть знака ₽ — тогда пишем «руб.», чтобы не было пустого квадратика."""
+    if '₽' not in text:
+        return text
+    try:
+        ok = font.getmask('₽').getbbox() != font.getmask('\U0010FFFD').getbbox()
+    except Exception:
+        ok = True
+    return text if ok else re.sub(r'\s*₽', ' руб.', text)
 
 
 def _wrap(draw, text, font, width):
@@ -535,6 +549,9 @@ def event_page(e, city_pages, all_ev):
     if e['prize']:
         facts.append(('Призы', e['prize']))
     dl = ''.join('<div><dt>%s</dt><dd>%s</dd></div>' % (E(a), E(b)) for a, b in facts)
+    op = ORG_PAGES.get(org_id(e))
+    if e['org']:
+        dl += '<div><dt>Организатор</dt><dd>%s</dd></div>' % (('<a href="/org/%s/">%s</a><br><a href="/org/%s/" style="font-size:14px;color:var(--muted)">Все турниры организатора →</a>' % (op['slug'], E(op['name']), op['slug'])) if op else E(e['org']))
     acts = []
     if e['res']:
         acts.append('<a class="btn" data-goal="results_click" href="%s" target="_blank" rel="nofollow noopener">Результаты</a>' % E(e['res']))
@@ -542,8 +559,10 @@ def event_page(e, city_pages, all_ev):
         acts.append('<a class="btn" data-goal="reg_click" href="%s" target="_blank" rel="nofollow noopener">Регистрация</a>' % E(reg))
     if e['link'] and (e['past'] or e['link'] != reg):
         acts.append('<a class="btn ghost" data-goal="org_click" href="%s" target="_blank" rel="nofollow noopener">%s</a>' % (E(e['link']), 'Страница организатора' if e['past'] else 'Анонс организатора'))
-    if not e['past']:
-        acts.append('<a class="btn ghost" data-goal="ics_click" href="%sevent.ics" download>Добавить в календарь</a>' % ev_url(e))
+    rk = remind_kind(e)
+    if rk:
+        acts.append('<a class="btn ghost" data-goal="remind_click" href="https://t.me/%s?start=r%s" target="_blank" rel="noopener">Напомнить %s в Telegram</a>' % (
+            BOT, E(e['id']), 'о дедлайне' if rk == 'deadline' else 'о старте'))
     acts.append('<a class="btn ghost" data-goal="calendar_open" href="%s#event-%s">Открыть в календаре «Полигона»</a>' % (MAIN, E(e['id'])))
     city_link = ('<a href="/goroda/%s/">%s</a> → ' % (slug(e['city_short']), E(e['city_short']))) if slug(e['city_short']) in city_pages else ''
     if e['abroad']:
@@ -561,7 +580,7 @@ def event_page(e, city_pages, all_ev):
         E(frange(e['start'], e['end'])), E(where), c, E(st),
         linkify(e['descr']) if e['descr'] else '<p class="note">Подробное описание — на странице организатора.</p>',
         ('<img class="poster" src="%s" alt="Афиша: %s" loading="lazy">' % (E(e['img']), E(e['title']))) if e['img'] else '',
-        dl, ''.join(acts), share_html(e) + res_form(e), 'Ещё турниры' if more else '', list_html(more, False) if more else '', cta())
+        dl, ''.join(acts), cal_html(e) + share_html(e) + res_form(e), 'Ещё турниры' if more else '', list_html(more, False) if more else '', cta())
     ld = {'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': e['title'], 'sport': e['sport'],
           'startDate': e['start'].isoformat(), 'endDate': e['end'].isoformat(), 'url': SITE + ev_url(e),
           'eventStatus': 'https://schema.org/EventScheduled',
@@ -586,7 +605,8 @@ def event_page(e, city_pages, all_ev):
             ld['offers'].update(price)
         if e['deadline']:
             ld['offers']['validThrough'] = e['deadline'].isoformat()
-    ld['organizer'] = {'@type': 'Organization', 'name': BRAND if not e['link'] else urlparse(e['link']).netloc, 'url': e['link'] or MAIN}
+    ld['organizer'] = {'@type': 'Organization', 'name': e['org'] or (BRAND if not e['link'] else urlparse(e['link']).netloc),
+                       'url': (SITE + '/org/%s/' % op['slug']) if op else (e['link'] or MAIN)}
     crumbs = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
         {'@type': 'ListItem', 'position': 1, 'name': 'Все турниры', 'item': SITE + '/'},
         {'@type': 'ListItem', 'position': 2, 'name': e['title'], 'item': SITE + ev_url(e)}]}
@@ -595,8 +615,9 @@ def event_page(e, city_pages, all_ev):
 
 
 def share_html(e):
-    """Кнопки «Поделиться»: Telegram, ВКонтакте, WhatsApp и копирование ссылки."""
+    """Кнопки «Поделиться»: Telegram, ВКонтакте, WhatsApp, копирование ссылки и картинка для сторис."""
     url = SITE + ev_url(e)
+    story = story_card(e)
     where = 'онлайн' if e['online'] else e['city']
     text = '%s — %s, %s' % (e['title'], frange(e['start'], e['end']), where)
     q = lambda x: quote(x, safe='')
@@ -604,11 +625,12 @@ def share_html(e):
              ('ВКонтакте', 'share_vk', 'https://vk.com/share.php?url=%s&title=%s' % (q(url), q(text))),
              ('WhatsApp', 'share_wa', 'https://wa.me/?text=%s' % q(text + ' ' + url))]
     return ('<div class="share"><h3>' + ('Поделиться' if e['past'] else 'Позвать друзей на старт') + '</h3><div class="share-row">%s'
-            '<button class="btn sm ghost" type="button" data-goal="share_copy" data-copy="%s">Скопировать ссылку</button></div></div>'
+            '<button class="btn sm ghost" type="button" data-goal="share_copy" data-copy="%s">Скопировать ссылку</button>%s</div></div>'
             '<script>(function(){var b=document.querySelector("[data-copy]");if(!b)return;b.addEventListener("click",function(){var u=b.getAttribute("data-copy");'
             'var done=function(){b.textContent="Ссылка скопирована";setTimeout(function(){b.textContent="Скопировать ссылку"},2000)};'
             'if(navigator.clipboard){navigator.clipboard.writeText(u).then(done,function(){prompt("Скопируйте ссылку:",u)})}else{prompt("Скопируйте ссылку:",u)}});})();</script>') % (
-        ''.join('<a class="btn sm ghost" data-goal="%s" href="%s" target="_blank" rel="noopener">%s</a>' % (g, E(h), t) for t, g, h in links), E(url))
+        ''.join('<a class="btn sm ghost" data-goal="%s" href="%s" target="_blank" rel="noopener">%s</a>' % (g, E(h), t) for t, g, h in links), E(url),
+        ('<a class="btn sm ghost" data-goal="story_download" href="%s" download="polygon-%s-story.png">Картинка для сторис</a>' % (E(story), E(e['id']))) if story else '')
 
 
 def res_form(e):
@@ -630,16 +652,253 @@ def res_form(e):
         E(EXEC_URL), E(e['id']), METRIKA_ID)
 
 
+def remind_kind(e):
+    """Что напоминать ботом: 'deadline' — конец регистрации, 'start' — старт; '' — нечего."""
+    if e['past'] or not re.fullmatch(r'[A-Za-z0-9_-]{1,60}', e['id']):
+        return ''
+    if e['deadline'] and e['deadline'] >= TODAY:
+        return 'deadline'
+    return 'start' if e['start'] > TODAY else ''
+
+
+def cal_html(e):
+    """«Добавить в календарь»: Google Календарь ссылкой, остальные (Apple, Outlook, Яндекс) — файлом .ics."""
+    if e['past']:
+        return ''
+    q = lambda x: quote(x, safe='')
+    url, reg = SITE + ev_url(e), e['reg'] or e['link']
+    where = 'Онлайн' if e['online'] else (e['place'] if e['place'] and e['city_short'].lower() in e['place'].lower() else ', '.join(x for x in [e['place'], e['city']] if x))
+    det = [plain(e['descr'], 400)] if e['descr'] else []
+    if e['deadline'] and e['deadline'] >= TODAY:
+        det.append('Регистрация до %s.' % fdate(e['deadline']))
+    if reg:
+        det.append('Регистрация: ' + reg)
+    det.append('Страница турнира: ' + url)
+    g = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=%s&dates=%s/%s&details=%s&location=%s' % (
+        q(e['title']), e['start'].strftime('%Y%m%d'), (e['end'] + dt.timedelta(days=1)).strftime('%Y%m%d'), q('\n\n'.join(det)), q(where))
+    return ('<div class="share"><h3>Добавить в календарь</h3><div class="share-row">'
+            '<a class="btn sm ghost" data-goal="gcal_click" href="%s" target="_blank" rel="nofollow noopener">Google Календарь</a>'
+            '<a class="btn sm ghost" data-goal="ics_click" href="%sevent.ics" download="%s.ics">Apple, Outlook, Яндекс</a></div>'
+            '<p class="note" style="margin:6px 0 0">%s</p></div>') % (
+        E(g), ev_url(e), E(e['id']),
+        'Файл .ics добавит турнир и отдельной записью — последний день регистрации, с напоминанием накануне.' if (e['deadline'] and TODAY <= e['deadline'] < e['start']) else 'Напоминание придёт за день до старта.')
+
+
 def ics(e):
     def esc(s):
         return str(s or '').replace('\\', '\\\\').replace(';', '\\;').replace(',', '\\,').replace('\n', '\\n')
-    lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//thepolygon.ru//pages//RU', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
-             'UID:%s@thepolygon.ru' % e['id'], 'DTSTAMP:%s' % dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%SZ'),
+    stamp = dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+    url = SITE + ev_url(e)
+    reg = e['reg'] or e['link']
+    where = 'Онлайн' if e['online'] else (e['place'] if e['place'] and e['city_short'].lower() in e['place'].lower() else ', '.join(x for x in [e['place'], e['city']] if x))
+
+    def alarm(text, trig):
+        return ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:%s' % esc(text), 'TRIGGER:%s' % trig, 'END:VALARM']
+    lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//thepolygon.ru//pages//RU', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+             'UID:%s@thepolygon.ru' % e['id'], 'DTSTAMP:%s' % stamp,
              'DTSTART;VALUE=DATE:%s' % e['start'].strftime('%Y%m%d'),
              'DTEND;VALUE=DATE:%s' % (e['end'] + dt.timedelta(days=1)).strftime('%Y%m%d'),
-             'SUMMARY:%s' % esc(e['title']), 'LOCATION:%s' % esc('Онлайн' if e['online'] else ', '.join(x for x in [e['place'], e['city']] if x)),
-             'URL:%s' % (SITE + ev_url(e)), 'DESCRIPTION:%s' % esc(plain(e['descr'], 600) + '\n' + SITE + ev_url(e)), 'END:VEVENT', 'END:VCALENDAR']
-    return '\r\n'.join(lines) + '\r\n'
+             'SUMMARY:%s' % esc(e['title']), 'LOCATION:%s' % esc(where),
+             'URL:%s' % url, 'DESCRIPTION:%s' % esc(plain(e['descr'], 600) + ('\nРегистрация: ' + reg if reg else '') + '\n' + url)]
+    lines += alarm('Завтра: ' + e['title'], '-PT15H') + ['END:VEVENT']
+    if e['deadline'] and TODAY <= e['deadline'] < e['start']:
+        lines += ['BEGIN:VEVENT', 'UID:%s-deadline@thepolygon.ru' % e['id'], 'DTSTAMP:%s' % stamp,
+                  'DTSTART;VALUE=DATE:%s' % e['deadline'].strftime('%Y%m%d'),
+                  'DTEND;VALUE=DATE:%s' % (e['deadline'] + dt.timedelta(days=1)).strftime('%Y%m%d'),
+                  'SUMMARY:%s' % esc('Последний день регистрации: ' + e['title']), 'URL:%s' % (reg or url),
+                  'DESCRIPTION:%s' % esc(('Регистрация: ' + reg + '\n' if reg else '') + 'Страница турнира: ' + url)]
+        lines += alarm('Завтра закрывается регистрация: ' + e['title'], '-PT15H') + ['END:VEVENT']
+    lines.append('END:VCALENDAR')
+    out = []
+    for ln in lines:  # RFC 5545: строки не длиннее 75 байт, перенос с пробелом
+        b = ln.encode('utf-8')
+        while len(b) > 75:
+            cut = 75
+            while cut and (b[cut] & 0xC0) == 0x80:
+                cut -= 1
+            out.append(b[:cut].decode('utf-8'))
+            b = b' ' + b[cut:]
+        out.append(b.decode('utf-8'))
+    return '\r\n'.join(out) + '\r\n'
+
+
+# ---------------- картинка для сторис 1080×1920 ----------------
+def story_card(e):
+    """Вертикальная карточка турнира для сторис VK/Telegram/Instagram. Только для предстоящих турниров."""
+    if Image is None or e['past']:
+        return ''
+    path = '/story/%s.png' % e['id']
+    if path in _STORIES:
+        return path
+    W, H, PAD = 1080, 1920, 96
+    red, ink, muted, rule = (226, 11, 45), (19, 19, 19), (102, 102, 102), (217, 217, 217)
+    img = Image.new('RGB', (W, H), (255, 255, 255))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, 24, H], fill=red)
+    top = 250  # верх и низ сторис закрывает интерфейс приложения
+    d.text((PAD, top), 'ПОЛИГОН', font=_font(76, 700), fill=ink)
+    d.text((W - PAD, top + 26), 'КАЛЕНДАРЬ ТУРНИРОВ', font=_font(30, 500), fill=muted, anchor='ra')
+    y = top + 130
+    d.rectangle([PAD, y, W - PAD, y + 6], fill=ink)
+    y += 56
+    d.text((PAD, y), (e['sport'] or 'Соревнования').upper(), font=_font(44, 500), fill=red)
+    y += 84
+    title = e['title'].upper()
+    for size in (132, 118, 104, 94, 84, 76, 68, 60):
+        f = _font(size, 600)
+        lines = _wrap(d, title, f, W - 2 * PAD)
+        lh = int(size * 1.06)
+        if len(lines) * lh <= 520:
+            break
+    lines = lines[:max(1, 520 // lh)]
+    for ln in lines:
+        d.text((PAD, y), ln, font=f, fill=ink)
+        y += lh
+    y += 40
+    d.text((PAD, y), frange(e['start'], e['end']).upper(), font=_font(66, 600), fill=red)
+    y += 84
+    where = 'Онлайн' if e['online'] else (e['place'] if e['place'] and e['city_short'].lower() in e['place'].lower() else ', '.join(x for x in [e['city'], e['place']] if x))
+    for ln in _wrap(d, where, _font(42, 400), W - 2 * PAD)[:2]:
+        d.text((PAD, y), ln, font=_font(42, 400), fill=ink)
+        y += 54
+    rows = [('Взнос', e['fee'] or 'уточняется')]
+    if e['deadline'] and e['deadline'] >= TODAY:
+        rows.append(('Регистрация до', fdate(e['deadline'])))
+    if e['levels']:
+        rows.append(('Уровни', ', '.join(e['levels'])))
+    band = H - 470
+    y += 22
+    for lbl, val in rows:
+        vl = _wrap(d, _rub(val, _font(42, 500)), _font(42, 500), W - 2 * PAD)[:2]
+        need = 26 + 44 + len(vl) * 52
+        if y + need > band - 30:
+            break
+        d.rectangle([PAD, y, W - PAD, y + 2], fill=rule)
+        y += 22
+        d.text((PAD, y), lbl.upper(), font=_font(30, 500), fill=muted)
+        y += 44
+        for ln in vl:
+            d.text((PAD, y), ln, font=_font(42, 500), fill=ink)
+            y += 52
+    d.rectangle([0, band, W, band + 200], fill=red)
+    d.text((PAD, band + 62), 'ПОДРОБНОСТИ И РЕГИСТРАЦИЯ', font=_font(48, 600), fill=(255, 255, 255), anchor='lm')
+    host = urlparse(SITE).netloc
+    d.text((PAD, band + 140), host + ev_url(e).rstrip('/'), font=_font(38, 400), fill=(255, 255, 255), anchor='lm')
+    full = os.path.join(OUT, path.strip('/'))
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    img.quantize(colors=32, method=Image.Quantize.MEDIANCUT).save(full, optimize=True)
+    _STORIES.add(path)
+    return path
+
+
+_STORIES = set()
+
+
+# ---------------- организаторы ----------------
+ORG_PAGES = {}  # ключ организатора → {'slug', 'name', 'events', 'home'}
+
+
+def _orgnorm(s):
+    return re.sub(r'[«»"\'“”„]', '', s or '').strip().casefold()
+
+
+def org_id(e):
+    return _orgnorm(e.get('org'))
+
+
+def org_home(link):
+    """Главная страница организатора по ссылке на анонс: группа VK, канал Telegram или сайт."""
+    u = urlparse(link or '')
+    host = re.sub(r'^(www\.|m\.)', '', u.netloc.lower())
+    seg = u.path.strip('/').split('/')[0] if u.path.strip('/') else ''
+    if host in ('vk.com', 'vk.ru'):
+        m = re.match(r'wall-(\d+)_', seg)
+        if m:
+            return 'https://vk.com/club' + m.group(1)
+        return ('https://vk.com/' + seg) if seg and not seg.startswith('wall') else ''
+    if host in ('t.me', 'telegram.me'):
+        return ('https://t.me/' + seg) if seg and seg not in ('s', 'joinchat') and not seg.startswith('+') else ''
+    if host and host not in ('forms.yandex.ru', 'forms.gle', 'docs.google.com', 'timepad.ru', 'circle21.events', 'sorevi.ru', 'orgeo.ru', 'competitioncorner.net'):
+        return '%s://%s/' % (u.scheme or 'https', u.netloc)
+    return ''
+
+
+def collect_orgs(events):
+    groups = defaultdict(list)
+    for e in events:
+        if org_id(e):
+            groups[org_id(e)].append(e)
+    used = set()
+    for k, evs in sorted(groups.items(), key=lambda x: -len(x[1])):
+        if len(evs) < 2:
+            continue
+        names = defaultdict(int)
+        homes = defaultdict(int)
+        for e in evs:
+            names[e['org']] += 1
+            h = org_home(e['link'])
+            if h:
+                homes[h] += 1
+        name = max(names.items(), key=lambda x: x[1])[0]
+        sl = slug(name)[:60].strip('-') or 'org'
+        base, i = sl, 2
+        while sl in used:
+            sl, i = '%s-%d' % (base, i), i + 1
+        used.add(sl)
+        ORG_PAGES[k] = {'slug': sl, 'name': name, 'events': evs, 'home': max(homes.items(), key=lambda x: x[1])[0] if homes else ''}
+
+
+def org_page(o):
+    evs = o['events']
+    up = [e for e in evs if not e['past']]
+    past = sorted([e for e in evs if e['past']], key=lambda e: e['start'], reverse=True)
+    nres = sum(1 for e in past if e['res'])
+    cities = sorted({e['city_short'] for e in evs if not e['online'] and e['city'] != 'Город уточняется'})
+    sports = sorted({e['sport'] for e in evs if e['sport']})
+    years = sorted({e['start'].year for e in evs})
+    yrs = str(years[0]) if len(years) == 1 else '%d–%d' % (years[0], years[-1])
+    tw = lambda n: '%d %s' % (n, plural(n, 'турнир', 'турнира', 'турниров'))
+    lead = '%s в календаре «Полигона» (%s): %s%s. %s.' % (
+        tw(len(evs)), yrs, ', '.join(sports).lower() or 'соревнования',
+        (' — ' + ', '.join(cities[:6]) + ('…' if len(cities) > 6 else '')) if cities else '',
+        ('Предстоящих: %d' % len(up)) if up else 'Предстоящих турниров пока нет — следите за анонсами')
+    if nres:
+        lead += ' С протоколами результатов: %d.' % nres
+    home = ('<p><a class="btn ghost sm" data-goal="org_click" href="%s" target="_blank" rel="nofollow noopener">Страница организатора ↗</a></p>' % E(o['home'])) if o['home'] else ''
+    body = ('<div class="crumbs"><a href="/">Все турниры</a> → <a href="/org/">Организаторы</a></div>'
+            '<div class="kicker">Организатор</div><h1>%s</h1><p class="lead">%s</p>%s') % (E(o['name']), E(lead), home)
+    body += '<section><h2>Предстоящие · %d</h2>%s</section>' % (len(up), list_html(up) if up else '<p class="note">Новых анонсов пока нет.</p>')
+    if past:
+        body += '<section><h2>Прошедшие · %d</h2>%s</section>' % (len(past), list_html(past, False))
+    body += cta()
+    path = '/org/%s/' % o['slug']
+    ld = {'@context': 'https://schema.org', '@type': 'Organization', 'name': o['name'], 'url': SITE + path}
+    if o['home']:
+        ld['sameAs'] = [o['home']]
+    ld_events = {'@context': 'https://schema.org', '@type': 'ItemList', 'itemListElement': [
+        {'@type': 'ListItem', 'position': i + 1, 'url': SITE + ev_url(e), 'name': e['title']} for i, e in enumerate((up + past)[:50])]}
+    og = og_card('/og/org-%s.png' % o['slug'], 'Организатор', o['name'], ('%s впереди' % tw(len(up))) if up else tw(len(evs)) + ' в календаре')
+    desc = 'Все турниры организатора «%s»: %s. Даты, города, регистрация и результаты.' % (o['name'], tw(len(evs)))
+    write(path, page(path, '%s — турниры и результаты | %s' % (o['name'], BRAND), desc, body, og, [ld, ld_events]))
+    return path
+
+
+def orgs_index():
+    items = sorted(ORG_PAGES.values(), key=lambda o: (-sum(1 for e in o['events'] if not e['past']), -len(o['events']), o['name'].casefold()))
+    rows = ''.join('<li class="row"><div class="day">%d<small>%s</small></div><div><a class="t" href="/org/%s/">%s</a><div class="meta">%s</div></div>'
+                   '<span class="st %s">%s</span></li>' % (
+                       len(o['events']), plural(len(o['events']), 'турнир', 'турнира', 'турниров'), o['slug'], E(o['name']),
+                       E(' · '.join(x for x in [', '.join(sorted({e['city_short'] for e in o['events'] if not e['online'] and e['city'] != 'Город уточняется'})[:4]),
+                                                 ', '.join(sorted({e['sport'] for e in o['events']}))] if x)),
+                       'hot' if any(not e['past'] for e in o['events']) else 'off',
+                       ('%d впереди' % sum(1 for e in o['events'] if not e['past'])) if any(not e['past'] for e in o['events']) else 'архив')
+                   for o in items)
+    body = ('<div class="crumbs"><a href="/">Все турниры</a></div><h1>Организаторы турниров</h1>'
+            '<p class="lead">Клубы и команды, которые проводят соревнования по кроссфиту, функциональному многоборью и ГТО, — %d %s. '
+            'На странице организатора все его турниры: предстоящие, прошедшие и результаты.</p><ul class="list">%s</ul>%s') % (
+        len(items), plural(len(items), 'организатор', 'организатора', 'организаторов'), rows, cta())
+    write('/org/', page('/org/', 'Организаторы соревнований по кроссфиту и функциональному многоборью | ' + BRAND,
+                        'Клубы и организаторы турниров по кроссфиту, функциональному многоборью и ГТО: все их соревнования и результаты.', body, noindex=not items))
 
 
 def res_row(e):
@@ -799,6 +1058,9 @@ def build(events):
             by_city[e['city_short']].append(e)
     city_pages = {slug(c): c for c, l in by_city.items() if len(l) >= 2 or any(not x['past'] for x in l)}
 
+    ORG_PAGES.clear()
+    _STORIES.clear()
+    collect_orgs(events)
     for e in events:
         event_page(e, city_pages, events)
         urls.append((ev_url(e), 'weekly' if not e['past'] else 'yearly', '0.8' if not e['past'] else '0.4'))
@@ -826,6 +1088,12 @@ def build(events):
                 'Все предстоящие турниры по %s в России и СНГ: даты, города, уровни и ссылки на регистрацию.' % gen)
         urls.append(('/vid/%s/' % s, 'daily', '0.7'))
 
+    for o in ORG_PAGES.values():
+        urls.append((org_page(o), 'weekly', '0.5'))
+    orgs_index()
+    if ORG_PAGES:
+        urls.append(('/org/', 'weekly', '0.4'))
+
     ab = [e for e in events if e['abroad']]
     listing('/za-rubezhom/', 'Турниры за рубежом', 'Соревнования по кроссфиту и фитнес-гонкам в странах, куда просто доехать: ОАЭ, Турция, Израиль, Египет, Казахстан, Таиланд и другие.', ab,
             'Турниры по кроссфиту за рубежом — %d | %s' % (TODAY.year, BRAND), 'Зарубежные турниры по кроссфиту и фитнес-гонкам: даты, города, взносы, регистрация.')
@@ -850,7 +1118,7 @@ def build(events):
     extra = ('<h2 style="margin-top:28px">Города</h2>' + chips([('/goroda/%s/' % slug(c), c, n) for c, n in cities if n] or [('/arhiv/', 'Архив', len(past))]) +
              '<h2 style="margin-top:28px">Уровень</h2>' + chips([('/uroven/%s/' % s, {'Дети и подростки': 'Дети'}.get(lv, lv), sum(1 for e in up if lv in e['levels'])) for lv, (s, h, _) in LEVELS.items()]) +
              '<h2 style="margin-top:28px">Вид спорта</h2>' + chips([('/vid/%s/' % s, h, sum(1 for e in up if e['sport'] == sp)) for sp, (s, h, _) in SPORTS.items()] + [('/za-rubezhom/', 'За рубежом', sum(1 for e in ab if not e['past']))]) +
-             ('<h2 style="margin-top:28px">Прошедшие</h2>' + chips([('/rezultaty/', 'Результаты', sum(1 for e in events if e['past'] and e.get('res'))), ('/arhiv/', 'Архив', len(past)),
+             ('<h2 style="margin-top:28px">Прошедшие</h2>' + chips([('/rezultaty/', 'Результаты', sum(1 for e in events if e['past'] and e.get('res'))), ('/arhiv/', 'Архив', len(past)), ('/org/', 'Организаторы', len(ORG_PAGES)),
                                                          ('/itogi-%d/' % (TODAY.year if TODAY.month >= 11 else TODAY.year - 1), 'Итоги %d' % (TODAY.year if TODAY.month >= 11 else TODAY.year - 1), sum(1 for e in events if e['start'].year == (TODAY.year if TODAY.month >= 11 else TODAY.year - 1)))])))
     body = ('<h1>Календарь соревнований по кроссфиту, функциональному многоборью и ГТО</h1>'
             '<p class="lead">%d %s впереди в %d %s России и СНГ. Новички, любители, RX, мастера и дети — выбирайте старт по уровню и городу. '

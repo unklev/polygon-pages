@@ -257,6 +257,7 @@ a{color:inherit}
 .btn.ghost{background:var(--paper);border-color:var(--ink);color:var(--ink)}
 .btn.sm{min-height:36px;font-size:13px;padding:0 12px}
 .resform{margin-top:18px;padding:14px;border:1px dashed var(--ink)}.resform h3{margin:0 0 6px;font-family:var(--display);font-size:16px;letter-spacing:.06em;text-transform:uppercase}.resform p{margin:0 0 10px;font-size:14px}.resform input{width:100%;box-sizing:border-box;min-height:40px;margin:0 0 8px;padding:0 10px;border:1px solid var(--ink);font:inherit;font-size:15px;background:#fff}.resform .hp{position:absolute;left:-5000px;width:1px;height:1px;overflow:hidden}.resform .ok{font-weight:700;color:var(--red)}
+.fixform{margin-top:18px;border-top:1px solid var(--rule);padding-top:12px}.fixform summary{cursor:pointer;font-size:14px;color:var(--muted);text-decoration:underline}.fixform form{margin-top:10px}.fixform p{margin:0 0 8px;font-size:14px}.fixform select,.fixform textarea,.fixform input{width:100%;box-sizing:border-box;min-height:40px;margin:0 0 8px;padding:8px 10px;border:1px solid var(--ink);font:inherit;font-size:15px;background:#fff}.fixform .hp{position:absolute;left:-5000px;width:1px;height:1px;overflow:hidden}.fixform .ok{font-weight:700;color:var(--red)}
 .crumbs{font-size:13px;color:var(--muted);margin:22px 0 0}
 .crumbs a{color:var(--muted)}
 .kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--red);margin-top:18px}
@@ -580,7 +581,7 @@ def event_page(e, city_pages, all_ev):
         E(frange(e['start'], e['end'])), E(where), c, E(st),
         linkify(e['descr']) if e['descr'] else '<p class="note">Подробное описание — на странице организатора.</p>',
         ('<img class="poster" src="%s" alt="Афиша: %s" loading="lazy">' % (E(e['img']), E(e['title']))) if e['img'] else '',
-        dl, ''.join(acts), cal_html(e) + share_html(e) + res_form(e), 'Ещё турниры' if more else '', list_html(more, False) if more else '', cta())
+        dl, ''.join(acts), cal_html(e) + share_html(e) + res_form(e) + fix_form(e), 'Ещё турниры' if more else '', list_html(more, False) if more else '', cta())
     ld = {'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': e['title'], 'sport': e['sport'],
           'startDate': e['start'].isoformat(), 'endDate': e['end'].isoformat(), 'url': SITE + ev_url(e),
           'eventStatus': 'https://schema.org/EventScheduled',
@@ -650,6 +651,27 @@ def res_form(e):
             'try{if(window.ym)ym(%s,"reachGoal","results_sent")}catch(e){}})'
             '.catch(function(){b.disabled=false;alert("Не получилось отправить, попробуйте ещё раз.")});});})();</script>') % (
         E(EXEC_URL), E(e['id']), METRIKA_ID)
+
+
+def fix_form(e):
+    """«Нашли неточность?» — свёрнутая форма: что не так + комментарий → «Входящие» и сообщение админу в Telegram."""
+    if not EXEC_URL:
+        return ''
+    opts = ['Дата', 'Место', 'Взнос', 'Регистрация или ссылка', 'Уровни или категории', 'Турнир отменён или перенесён', 'Другое']
+    return ('<details class="fixform"><summary>Нашли неточность?</summary>'
+            '<form data-fixform action="%s" method="post">'
+            '<p>Подскажите, что изменилось, — проверим и поправим страницу.</p>'
+            '<input type="hidden" name="kind" value="fix"><input type="hidden" name="id" value="%s">'
+            '<div class="hp"><input name="website" tabindex="-1" autocomplete="off"></div>'
+            '<select name="what" aria-label="Что не так">%s</select>'
+            '<textarea name="note" required minlength="3" maxlength="500" rows="3" placeholder="Что не так и как правильно" aria-label="Что не так и как правильно"></textarea>'
+            '<input type="url" name="url" placeholder="Ссылка на источник (необязательно)" aria-label="Ссылка на источник">'
+            '<button class="btn sm" type="submit">Отправить</button></form></details>'
+            '<script>(function(){var f=document.querySelector("[data-fixform]");if(!f)return;f.addEventListener("submit",function(ev){ev.preventDefault();'
+            'var b=f.querySelector("button");b.disabled=true;fetch(f.action,{method:"POST",mode:"no-cors",body:new URLSearchParams(new FormData(f))})'
+            '.then(function(){f.innerHTML=\'<p class="ok">Спасибо! Проверим и поправим.</p>\';try{if(window.ym)ym(%s,"reachGoal","fix_sent")}catch(e){}})'
+            '.catch(function(){b.disabled=false;alert("Не получилось отправить, попробуйте ещё раз.")});});})();</script>') % (
+        E(EXEC_URL), E(e['id']), ''.join('<option>%s</option>' % E(o) for o in opts), METRIKA_ID)
 
 
 def remind_kind(e):

@@ -236,6 +236,32 @@ def kind_word(e):
             'Тяжёлая атлетика': 'турнир по тяжёлой атлетике'}.get(e['sport'], 'соревнования')
 
 
+def season():
+    """Год для заголовков: с ноября календарь уже в основном про следующий год — пишем сезон «2026–2027»."""
+    return '%d–%d' % (TODAY.year, TODAY.year + 1) if TODAY.month >= 11 else str(TODAY.year)
+
+
+def ev_desc(e, where):
+    """Описание турнира для поисковиков: факты из таблицы, затем начало текста организатора — до 160 знаков."""
+    k = kind_word(e)
+    parts = ['%s: %s, %s' % (k[0].upper() + k[1:], frange(e['start'], e['end']), where)]
+    lv = ', '.join(x if i == 0 or x.isupper() or '/' in x else x.lower() for i, x in enumerate(e['levels']))
+    fm = ', '.join(e['format']).lower()
+    if lv or fm:
+        both = ' · '.join(x for x in [lv, fm] if x)
+        parts.append(both[0].upper() + both[1:])
+    if e['fee'] and len(e['fee']) <= 40:
+        parts.append('Взнос ' + e['fee'][0].lower() + e['fee'][1:] if not re.match(r'\d', e['fee']) else 'Взнос ' + e['fee'])
+    if e['past']:
+        parts.append('Результаты и протокол' if e['res'] else 'Турнир прошёл')
+    elif e['deadline']:
+        parts.append('Регистрация до ' + fdate(e['deadline']))
+    head = '. '.join(parts) + '.'
+    rest = 160 - len(head) - 1
+    tail = plain(e['descr'], rest) if rest > 40 else ''
+    return plain(head + (' ' + tail if tail else ''), 160)
+
+
 def ev_url(e):
     return '/t/%s/' % e['id']
 
@@ -533,7 +559,7 @@ def event_page(e, city_pages, all_ev):
     reg = e['reg'] or e['link']
     where = 'онлайн' if e['online'] else e['city']
     title = '%s — %s, %s, %s' % (e['title'], kind_word(e), where, frange(e['start'], e['end']))
-    desc = plain('%s. %s. %s' % (frange(e['start'], e['end']), where, e['descr']), 160)
+    desc = ev_desc(e, where)
     facts = [('Когда', frange(e['start'], e['end']) + ', ' + WEEKDAYS[e['start'].weekday()])]
     place = e['place'] if (not e['place'] or e['city_short'].lower() in e['place'].lower()) else e['place'] + ', ' + e['city']
     facts.append(('Где', 'Онлайн' if e['online'] else (place or e['city'])))
@@ -1092,21 +1118,21 @@ def build(events):
         n = sum(1 for e in l if not e['past'])
         listing('/goroda/%s/' % s, 'Соревнования: %s' % c,
                 'Турниры по кроссфиту, функциональному многоборью и ГТО в городе %s — даты, уровни, взносы и регистрация. Сейчас предстоящих: %d.' % (c, n), l,
-                'Соревнования по кроссфиту и функциональному многоборью — %s, %d | %s' % (c, TODAY.year, BRAND),
+                'Соревнования по кроссфиту и функциональному многоборью — %s, %s | %s' % (c, season(), BRAND),
                 'Календарь турниров по кроссфиту, функциональному многоборью и ГТО: %s. Даты, уровни, взносы, ссылки на регистрацию.' % c)
         urls.append(('/goroda/%s/' % s, 'daily', '0.7'))
 
     for lv, (s, h1, lead) in LEVELS.items():
         l = [e for e in ru if lv in e['levels']]
         listing('/uroven/%s/' % s, h1, lead + ' Предстоящие турниры в России — со ссылками на регистрацию.', l,
-                '%s по кроссфиту и функциональному многоборью, %d | %s' % (h1, TODAY.year, BRAND),
+                '%s по кроссфиту и функциональному многоборью, %s | %s' % (h1, season(), BRAND),
                 '%s: кроссфит, функциональное многоборье, ГТО. Даты, города, взносы и регистрация.' % h1)
         urls.append(('/uroven/%s/' % s, 'daily', '0.7'))
 
     for sp, (s, h1, gen) in SPORTS.items():
         l = [e for e in ru if e['sport'] == sp]
         listing('/vid/%s/' % s, 'Соревнования по %s' % gen, 'Календарь турниров по %s в России: даты, города, уровни, взносы и регистрация.' % gen, l,
-                'Соревнования по %s %d — календарь турниров | %s' % (gen, TODAY.year, BRAND),
+                'Соревнования по %s %s — календарь турниров | %s' % (gen, season(), BRAND),
                 'Все предстоящие турниры по %s в России и СНГ: даты, города, уровни и ссылки на регистрацию.' % gen)
         urls.append(('/vid/%s/' % s, 'daily', '0.7'))
 
@@ -1118,7 +1144,7 @@ def build(events):
 
     ab = [e for e in events if e['abroad']]
     listing('/za-rubezhom/', 'Турниры за рубежом', 'Соревнования по кроссфиту и фитнес-гонкам в странах, куда просто доехать: ОАЭ, Турция, Израиль, Египет, Казахстан, Таиланд и другие.', ab,
-            'Турниры по кроссфиту за рубежом — %d | %s' % (TODAY.year, BRAND), 'Зарубежные турниры по кроссфиту и фитнес-гонкам: даты, города, взносы, регистрация.')
+            'Турниры по кроссфиту за рубежом — %s | %s' % (season(), BRAND), 'Зарубежные турниры по кроссфиту и фитнес-гонкам: даты, города, взносы, регистрация.')
     urls.append(('/za-rubezhom/', 'daily', '0.6'))
 
     past = sorted([e for e in events if e['past']], key=lambda e: e['start'], reverse=True)
@@ -1148,7 +1174,7 @@ def build(events):
         len(up), plural(len(up), 'турнир', 'турнира', 'турниров'), len([c for c, n in cities if n]), plural(len([c for c, n in cities if n]), 'городе', 'городах', 'городах'),
         MAIN, extra, list_html(up), cta())
     site_ld = {'@context': 'https://schema.org', '@type': 'WebSite', 'name': BRAND, 'url': SITE + '/', 'inLanguage': 'ru'}
-    write('/', page('/', 'Календарь соревнований по кроссфиту, функциональному многоборью и ГТО %d | %s' % (TODAY.year, BRAND),
+    write('/', page('/', 'Календарь соревнований по кроссфиту, функциональному многоборью и ГТО %s | %s' % (season(), BRAND),
                     'Все предстоящие турниры по кроссфиту, функциональному многоборью и ГТО в России и СНГ: даты, города, уровни и регистрация.', body,
                     og_card('/og/index.png', 'Кроссфит · функциональное многоборье · ГТО', 'Календарь соревнований в России и СНГ',
                             '%d %s впереди' % (len(up), plural(len(up), 'турнир', 'турнира', 'турниров'))), [site_ld]))

@@ -280,7 +280,7 @@ a{color:inherit}
 .logo img{display:block;height:44px;width:auto}
 .logo small{display:block;margin-left:14px;padding-left:14px;border-left:2px solid var(--ink);font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:700;line-height:1.5;letter-spacing:.02em;text-transform:uppercase;white-space:nowrap}
 .row.wi{grid-template-columns:56px 84px minmax(0,1fr) auto;gap:8px 16px}
-.thumbl{display:block;line-height:0}
+.thumbl{display:block;line-height:0;text-decoration:none}
 .row .thumb{display:block;width:56px;height:56px;object-fit:cover;border:1px solid var(--rule);background:var(--gray)}
 .row .thumb.none{display:flex;align-items:center;justify-content:center;line-height:1;font-family:var(--display);font-weight:700;color:#fff;background:var(--red);border-color:var(--red);font-size:22px}
 .top nav{display:flex;gap:8px;flex-wrap:wrap}

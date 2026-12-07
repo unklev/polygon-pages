@@ -284,6 +284,12 @@ a{color:inherit}
 .row .thumb{display:block;width:56px;height:56px;object-fit:cover;border:1px solid var(--rule);background:var(--gray)}
 .row .thumb.none{display:flex;align-items:center;justify-content:center;line-height:1;font-family:var(--display);font-weight:700;color:#fff;background:var(--red);border-color:var(--red);font-size:22px}
 .top nav{display:flex;gap:8px;flex-wrap:wrap}
+.srch{flex:1;max-width:440px;margin:0}
+.srch input{width:100%;box-sizing:border-box;height:40px;padding:0 14px 0 38px;border:1px solid var(--ink);border-radius:0;font:inherit;font-size:15px;background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%23131313' stroke-width='2'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='M12.5 12.5 17 17'/%3E%3C/svg%3E") no-repeat 12px center;-webkit-appearance:none;appearance:none}
+.srch input:focus{outline:2px solid var(--red);outline-offset:-1px}
+.srch.big{max-width:none;margin:8px 0 6px}.srch.big input{height:52px;font-size:18px}
+.row.sr{grid-template-columns:minmax(0,1fr) auto}
+#res h2{margin-top:28px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;font-family:var(--display);font-size:15px;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;border:1px solid var(--red);background:var(--red);color:#fff;cursor:pointer}
 .btn.ghost{background:var(--paper);border-color:var(--ink);color:var(--ink)}
 .btn.sm{min-height:36px;font-size:13px;padding:0 12px}
@@ -331,7 +337,7 @@ section{margin-top:44px}
 .foot a{color:var(--ink)}
 .cta{background:var(--gray);padding:22px;margin:40px 0 0;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
 .cta b{font-family:var(--display);font-size:22px;text-transform:uppercase;font-weight:500}
-@media (max-width:760px){.grid{grid-template-columns:1fr}.row{grid-template-columns:64px minmax(0,1fr)}.row .st{grid-column:2;justify-self:start}.day{font-size:30px}.top nav .btn.ghost{display:none}.logo img{height:34px}.logo small{font-size:10px;margin-left:10px;padding-left:10px}.row.wi{grid-template-columns:44px 56px minmax(0,1fr)}.row.wi .st{grid-column:3}.row .thumb{width:44px;height:44px}}
+@media (max-width:760px){.grid{grid-template-columns:1fr}.row{grid-template-columns:64px minmax(0,1fr)}.row .st{grid-column:2;justify-self:start}.day{font-size:30px}.top nav .btn.ghost{display:none}.logo img{height:34px}.logo small{font-size:10px;margin-left:10px;padding-left:10px}.top .wrap{flex-wrap:wrap;padding-top:10px;padding-bottom:10px}.srch{order:3;flex-basis:100%;max-width:none}.top .srch input{height:38px}.row.wi{grid-template-columns:44px 56px minmax(0,1fr)}.row.wi .st{grid-column:3}.row .thumb{width:44px;height:44px}}
 """
 
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
@@ -350,6 +356,7 @@ def page(path, title, desc, body, image='', jsonld=None, noindex=False):
             '<link rel="icon" href="%sfavicon.ico">%s<link rel="stylesheet" href="/assets/style.css">%s</head><body>'
             '<header class="top"><div class="wrap"><a class="logo" href="%s" title="Календарь соревнований «Полигон»"><img src="%s" alt="Полигон" height="44">'
             '<small>Встретимся<br>на соревнованиях!</small></a>'
+            '<form class="srch" action="/poisk/" role="search"><input type="search" name="q" placeholder="Поиск: турнир, город, организатор" aria-label="Поиск турниров и организаторов"></form>'
             '<nav><a class="btn sm" href="%sorganizers">Разместить турнир</a></nav></div></header>'
             '<main class="wrap">%s</main>'
             '<footer class="wrap foot">«Полигон» — бесплатная площадка с анонсами соревнований по кроссфиту, функциональному многоборью и ГТО в России и СНГ. '
@@ -1107,6 +1114,42 @@ def listing(path, h1, lead, evs, title, desc, extra=''):
     write(path, page(path, title, desc, body, og, [items], noindex=not evs))
 
 
+SEARCH_BODY = r'''<div class="crumbs"><a href="/">Все турниры</a></div><h1>Поиск</h1>
+<form class="srch big" action="/poisk/" role="search" onsubmit="return false"><input id="q" type="search" name="q" placeholder="Название турнира, город или организатор" aria-label="Поиск" autocomplete="off"></form>
+<p class="note" id="sum">Загружаю…</p><div id="res"></div>
+<script>
+(function () {
+  var q = document.getElementById('q'), res = document.getElementById('res'), sum = document.getElementById('sum'), data = null;
+  var n = function (s) { return String(s || '').toLowerCase().replace(/ё/g, 'е'); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var plural = function (k, a, b, c) { k = Math.abs(k) % 100; var m = k % 10; return (k > 10 && k < 20) ? c : m === 1 ? a : (m >= 2 && m <= 4) ? b : c; };
+  var row = function (r) {
+    var meta = r.k === 'o' ? [r.n + ' ' + plural(r.n, 'турнир', 'турнира', 'турниров'), r.c] : [r.d, r.c, r.o];
+    var st = r.k === 'o' ? '<span class="st off">организатор</span>' : r.p ? '<span class="st off">прошёл</span>' : '<span class="st hot">впереди</span>';
+    return '<li class="row sr"><div><a class="t" href="' + esc(r.u) + '">' + esc(r.t) + '</a><div class="meta">' + esc(meta.filter(Boolean).join(' · ')) + '</div></div>' + st + '</li>';
+  };
+  var block = function (h, list) { return list.length ? '<h2>' + h + ' · ' + list.length + '</h2><ul class="list">' + list.slice(0, 60).map(row).join('') + '</ul>' : ''; };
+  function run() {
+    var raw = q.value.trim(), v = n(raw);
+    try { history.replaceState(null, '', raw ? '?q=' + encodeURIComponent(raw) : location.pathname); } catch (e) {}
+    if (!data) return;
+    if (v.length < 2) { res.innerHTML = ''; sum.textContent = 'Введите хотя бы две буквы: название, город, клуб или год.'; return; }
+    var w = v.split(/s+/);
+    var hit = data.filter(function (r) { var h = n([r.t, r.c, r.o, r.x, r.d].join(' ')); return w.every(function (x) { return h.indexOf(x) >= 0; }); });
+    var org = hit.filter(function (r) { return r.k === 'o'; });
+    var up = hit.filter(function (r) { return r.k === 'e' && !r.p; }).sort(function (a, b) { return a.s < b.s ? -1 : 1; });
+    var past = hit.filter(function (r) { return r.k === 'e' && r.p; }).sort(function (a, b) { return a.s > b.s ? -1 : 1; });
+    sum.textContent = hit.length ? 'Найдено: ' + hit.length : 'Ничего не нашлось. Попробуйте часть названия или город.';
+    res.innerHTML = block('Организаторы', org) + block('Предстоящие турниры', up) + block('Прошедшие турниры', past);
+  }
+  try { q.value = new URLSearchParams(location.search).get('q') || ''; } catch (e) {}
+  var top = document.querySelector('.top .srch input'); if (top) top.value = q.value;
+  q.addEventListener('input', run);
+  fetch('/search.json').then(function (r) { return r.json(); }).then(function (d) { data = d; run(); }).catch(function () { sum.textContent = 'Не удалось загрузить список турниров. Обновите страницу.'; });
+})();
+</script>'''
+
+
 def build(events):
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
@@ -1197,6 +1240,15 @@ def build(events):
                     og_card('/og/index.png', 'Кроссфит · функциональное многоборье · ГТО', 'Календарь соревнований в России и СНГ',
                             '%d %s впереди' % (len(up), plural(len(up), 'турнир', 'турнира', 'турниров'))), [site_ld]))
     urls.insert(0, ('/', 'daily', '1.0'))
+
+    # поиск: индекс турниров и организаторов для страницы /poisk/ и формы в шапке
+    idx = [{'k': 'o', 't': o['name'], 'u': '/org/%s/' % o['slug'], 'n': len(o['events']),
+            'c': ', '.join(sorted({e['city_short'] for e in o['events'] if not e['online'] and e['city'] != 'Город уточняется'})[:4])} for o in ORG_PAGES.values()]
+    idx += [{'k': 'e', 't': e['title'], 'u': ev_url(e), 'd': frange(e['start'], e['end']), 's': e['start'].isoformat(), 'c': e['city'],
+             'o': e.get('org') or '', 'x': ' '.join([e['sport']] + list(e['levels']) + list(e['format'])), 'p': 1 if e['past'] else 0} for e in events]
+    write('/search.json', json.dumps(idx, ensure_ascii=False, separators=(',', ':')))
+    write('/poisk/', page('/poisk/', 'Поиск турниров и организаторов | ' + BRAND,
+                          'Поиск по турнирам и организаторам календаря «Полигон»: название, город, клуб.', SEARCH_BODY, noindex=True))
 
     write('/404.html', page('/404.html', 'Страница не найдена | ' + BRAND, 'Страница не найдена',
                             '<h1>Страница не найдена</h1><p class="lead">Возможно, турнир удалили или переименовали. <a href="/">Все турниры</a> · <a href="%s">Календарь</a></p>' % MAIN, noindex=True))

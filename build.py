@@ -356,7 +356,7 @@ def page(path, title, desc, body, image='', jsonld=None, noindex=False):
             '<link rel="icon" href="%sfavicon.ico">%s<link rel="stylesheet" href="/assets/style.css">%s</head><body>'
             '<header class="top"><div class="wrap"><a class="logo" href="%s" title="Календарь соревнований «Полигон»"><img src="%s" alt="Полигон" height="44">'
             '<small>Встретимся<br>на соревнованиях!</small></a>'
-            '<form class="srch" action="/poisk/" role="search"><input type="search" name="q" placeholder="Поиск: турнир, город, организатор" aria-label="Поиск турниров и организаторов"></form>'
+            '<form class="srch" action="/poisk/" role="search"><input type="search" name="q" placeholder="Поиск: турнир или город" aria-label="Поиск турнира или города"></form>'
             '<nav><a class="btn sm" href="%sorganizers">Разместить турнир</a></nav></div></header>'
             '<main class="wrap">%s</main>'
             '<footer class="wrap foot">«Полигон» — бесплатная площадка с анонсами соревнований по кроссфиту, функциональному многоборью и ГТО в России и СНГ. '
@@ -1115,7 +1115,7 @@ def listing(path, h1, lead, evs, title, desc, extra=''):
 
 
 SEARCH_BODY = r'''<div class="crumbs"><a href="/">Все турниры</a></div><h1>Поиск</h1>
-<form class="srch big" action="/poisk/" role="search" onsubmit="return false"><input id="q" type="search" name="q" placeholder="Название турнира, город или организатор" aria-label="Поиск" autocomplete="off"></form>
+<form class="srch big" action="/poisk/" role="search" onsubmit="return false"><input id="q" type="search" name="q" placeholder="Название турнира или город" aria-label="Поиск" autocomplete="off"></form>
 <p class="note" id="sum">Загружаю…</p><div id="res"></div>
 <script>
 (function () {
@@ -1133,7 +1133,7 @@ SEARCH_BODY = r'''<div class="crumbs"><a href="/">Все турниры</a></div
     var raw = q.value.trim(), v = n(raw);
     try { history.replaceState(null, '', raw ? '?q=' + encodeURIComponent(raw) : location.pathname); } catch (e) {}
     if (!data) return;
-    if (v.length < 2) { res.innerHTML = ''; sum.textContent = 'Введите хотя бы две буквы: название, город, клуб или год.'; return; }
+    if (v.length < 2) { res.innerHTML = ''; sum.textContent = 'Введите хотя бы две буквы: название турнира, город или год.'; return; }
     var w = v.split(/s+/);
     var hit = data.filter(function (r) { var h = n([r.t, r.c, r.o, r.x, r.d].join(' ')); return w.every(function (x) { return h.indexOf(x) >= 0; }); });
     var org = hit.filter(function (r) { return r.k === 'o'; });

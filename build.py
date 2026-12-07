@@ -276,8 +276,13 @@ a{color:inherit}
 .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
 .top{border-bottom:3px solid var(--ink)}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px}
-.logo{font-family:var(--display);font-weight:700;font-size:30px;letter-spacing:.02em;text-decoration:none;text-transform:uppercase}
-.logo small{display:inline-block;margin-left:12px;padding-left:12px;border-left:2px solid var(--ink);font-size:12px;line-height:1.2;vertical-align:middle;letter-spacing:.08em;font-weight:500;max-width:150px;white-space:normal}
+.logo{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
+.logo img{display:block;height:44px;width:auto}
+.logo small{display:block;margin-left:14px;padding-left:14px;border-left:2px solid var(--ink);font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:700;line-height:1.5;letter-spacing:.02em;text-transform:uppercase;white-space:nowrap}
+.row.wi{grid-template-columns:56px 84px minmax(0,1fr) auto;gap:8px 16px}
+.thumbl{display:block;line-height:0}
+.row .thumb{display:block;width:56px;height:56px;object-fit:cover;border:1px solid var(--rule);background:var(--gray)}
+.row .thumb.none{display:flex;align-items:center;justify-content:center;line-height:1;font-family:var(--display);font-weight:700;color:#fff;background:var(--red);border-color:var(--red);font-size:22px}
 .top nav{display:flex;gap:8px;flex-wrap:wrap}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;font-family:var(--display);font-size:15px;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;border:1px solid var(--red);background:var(--red);color:#fff;cursor:pointer}
 .btn.ghost{background:var(--paper);border-color:var(--ink);color:var(--ink)}
@@ -326,7 +331,7 @@ section{margin-top:44px}
 .foot a{color:var(--ink)}
 .cta{background:var(--gray);padding:22px;margin:40px 0 0;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
 .cta b{font-family:var(--display);font-size:22px;text-transform:uppercase;font-weight:500}
-@media (max-width:760px){.grid{grid-template-columns:1fr}.row{grid-template-columns:64px minmax(0,1fr)}.row .st{grid-column:2;justify-self:start}.day{font-size:30px}.top nav .btn.ghost{display:none}.logo small{display:none}}
+@media (max-width:760px){.grid{grid-template-columns:1fr}.row{grid-template-columns:64px minmax(0,1fr)}.row .st{grid-column:2;justify-self:start}.day{font-size:30px}.top nav .btn.ghost{display:none}.logo img{height:34px}.logo small{font-size:10px;margin-left:10px;padding-left:10px}.row.wi{grid-template-columns:44px 56px minmax(0,1fr)}.row.wi .st{grid-column:3}.row .thumb{width:44px;height:44px}}
 """
 
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
@@ -343,15 +348,20 @@ def page(path, title, desc, body, image='', jsonld=None, noindex=False):
             '<meta property="og:type" content="website"><meta property="og:site_name" content="%s"><meta property="og:title" content="%s">'
             '<meta property="og:description" content="%s"><meta property="og:url" content="%s">%s'
             '<link rel="icon" href="%sfavicon.ico">%s<link rel="stylesheet" href="/assets/style.css">%s</head><body>'
-            '<header class="top"><div class="wrap"><a class="logo" href="/">Полигон<small>Встретимся на соревнованиях!</small></a>'
-            '<nav><a class="btn ghost sm" href="%s">Календарь</a><a class="btn sm" href="%sorganizers">Разместить турнир</a></nav></div></header>'
+            '<header class="top"><div class="wrap"><a class="logo" href="%s" title="Календарь соревнований «Полигон»"><img src="%s" alt="Полигон" height="44">'
+            '<small>Встретимся<br>на соревнованиях!</small></a>'
+            '<nav><a class="btn sm" href="%sorganizers">Разместить турнир</a></nav></div></header>'
             '<main class="wrap">%s</main>'
             '<footer class="wrap foot">«Полигон» — бесплатная площадка с анонсами соревнований по кроссфиту, функциональному многоборью и ГТО в России и СНГ. '
             '<a href="%s">Интерактивный календарь</a> · <a href="%s">Telegram-канал</a> · <a href="/rezultaty/">Результаты</a> · <a href="/arhiv/">Архив</a> · <a href="/org/">Организаторы</a> · '
             '<a href="%sorganizers">Разместить турнир бесплатно</a></footer>' + METRIKA_JS + '</body></html>') % (
         E(title), E(desc), E(canon), '<meta name="robots" content="noindex">' if noindex else '',
         BRAND, E(title), E(desc), E(canon), (('<meta property="og:image" content="%s"><meta name="twitter:card" content="summary_large_image">' % E(image)) + ('<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' if '/og/' in image else '')) if image else '',
-        MAIN, FONTS, ld, MAIN, MAIN, body, MAIN, TG, MAIN)
+        MAIN, FONTS, ld, MAIN, LOGO_SVG, MAIN, body, MAIN, TG, MAIN)
+
+
+# баннер «Полигон | Встретимся на соревнованиях!» — тот же логотип, что в шапке thepolygon.ru (Tilda); ведёт на календарь
+LOGO_SVG = 'https://static.tildacdn.com/tild6433-3766-4264-b461-663931616135/photo.svg'
 
 
 BASE = urlparse(SITE).path.rstrip('/')  # для адреса вида user.github.io/polygon-pages
@@ -528,6 +538,12 @@ def row_html(e):
     return ('<li class="row"><div class="day">%s<small>%s</small></div><div><a class="t" href="%s">%s</a>'
             '<div class="meta">%s</div></div><span class="st %s">%s</span></li>') % (
         E(day), E(MONTHS[d.month - 1][:3] + ' ' + str(d.year)), ev_url(e), E(e['title']), E(meta), c, E(t))
+
+
+def row_img(e):
+    """Строка списка с афишей/логотипом турнира — для страниц организаторов."""
+    th = ('<img class="thumb" src="%s" alt="" loading="lazy" decoding="async">' % E(e['img'])) if e.get('img') else '<span class="thumb none">П</span>'
+    return row_html(e).replace('<li class="row">', '<li class="row wi"><a class="thumbl" href="%s" tabindex="-1" aria-hidden="true">%s</a>' % (ev_url(e), th), 1)
 
 
 def list_html(evs, by_month=True, row=None):
@@ -915,9 +931,9 @@ def org_page(o):
     home = ('<p><a class="btn ghost sm" data-goal="org_click" href="%s" target="_blank" rel="nofollow noopener">Страница организатора ↗</a></p>' % E(o['home'])) if o['home'] else ''
     body = ('<div class="crumbs"><a href="/">Все турниры</a> → <a href="/org/">Организаторы</a></div>'
             '<div class="kicker">Организатор</div><h1>%s</h1><p class="lead">%s</p>%s') % (E(o['name']), E(lead), home)
-    body += '<section><h2>Предстоящие · %d</h2>%s</section>' % (len(up), list_html(up) if up else '<p class="note">Новых анонсов пока нет.</p>')
+    body += '<section><h2>Предстоящие · %d</h2>%s</section>' % (len(up), list_html(up, row=row_img) if up else '<p class="note">Новых анонсов пока нет.</p>')
     if past:
-        body += '<section><h2>Прошедшие · %d</h2>%s</section>' % (len(past), list_html(past, False))
+        body += '<section><h2>Прошедшие · %d</h2>%s</section>' % (len(past), list_html(past, False, row_img))
     body += cta()
     path = '/org/%s/' % o['slug']
     ld = {'@context': 'https://schema.org', '@type': 'Organization', 'name': o['name'], 'url': SITE + path}

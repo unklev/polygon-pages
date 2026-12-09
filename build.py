@@ -290,6 +290,7 @@ a{color:inherit}
 .srch.big{max-width:none;margin:8px 0 6px}.srch.big input{height:52px;font-size:18px}
 .row.sr{grid-template-columns:minmax(0,1fr) auto}
 #res h2{margin-top:28px}
+.soon{margin:26px 0 8px;padding:6px 18px 2px;border:2px solid var(--red)}.soon h2{color:var(--red)}.soon .list{margin-bottom:8px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;font-family:var(--display);font-size:15px;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;border:1px solid var(--red);background:var(--red);color:#fff;cursor:pointer}
 .btn.ghost{background:var(--paper);border-color:var(--ink);color:var(--ink)}
 .btn.sm{min-height:36px;font-size:13px;padding:0 12px}
@@ -617,9 +618,14 @@ def event_page(e, city_pages, all_ev):
     city_link = ('<a href="/goroda/%s/">%s</a> → ' % (slug(e['city_short']), E(e['city_short']))) if slug(e['city_short']) in city_pages else ''
     if e['abroad']:
         city_link = '<a href="/za-rubezhom/">За рубежом</a> → ' + city_link
-    more = [x for x in all_ev if not x['past'] and x['id'] != e['id'] and x['city_short'] == e['city_short']][:5]
-    if len(more) < 3:
-        more += [x for x in all_ev if not x['past'] and x['id'] != e['id'] and x not in more and x['abroad'] == e['abroad']][:5 - len(more)]
+    # похожие: сначала тот же город, потом тот же вид спорта ближе по дате, потом просто ближайшие (Россия/зарубежье отдельно)
+    pool = [x for x in all_ev if not x['past'] and x['id'] != e['id']]
+    near = lambda x: abs((x['start'] - e['start']).days)
+    more = sorted([x for x in pool if not e['online'] and not x['online'] and x['city_short'] == e['city_short']], key=lambda x: x['start'])[:4]
+    if len(more) < 4:
+        more += sorted([x for x in pool if x not in more and x['abroad'] == e['abroad'] and x['sport'] == e['sport']], key=near)[:4 - len(more)]
+    if len(more) < 4:
+        more += sorted([x for x in pool if x not in more and x['abroad'] == e['abroad']], key=near)[:4 - len(more)]
     body = ('<div class="crumbs"><a href="/">Все турниры</a> → %s%s</div>'
             '<div class="kicker">%s · %s</div><h1>%s</h1>'
             '<div class="dateline"><span>%s, %s</span><span class="st %s">%s</span></div>'
@@ -630,7 +636,7 @@ def event_page(e, city_pages, all_ev):
         E(frange(e['start'], e['end'])), E(where), c, E(st),
         linkify(e['descr']) if e['descr'] else '<p class="note">Подробное описание — на странице организатора.</p>',
         ('<img class="poster" src="%s" alt="Афиша: %s" loading="lazy">' % (E(e['img']), E(e['title']))) if e['img'] else '',
-        dl, ''.join(acts), cal_html(e) + share_html(e) + res_form(e) + fix_form(e), 'Ещё турниры' if more else '', list_html(more, False) if more else '', cta())
+        dl, ''.join(acts), cal_html(e) + share_html(e) + res_form(e) + fix_form(e), 'Похожие турниры' if more else '', list_html(more, False, row_img) if more else '', cta())
     ld = {'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': e['title'], 'sport': e['sport'],
           'startDate': e['start'].isoformat(), 'endDate': e['end'].isoformat(), 'url': SITE + ev_url(e),
           'eventStatus': 'https://schema.org/EventScheduled',
@@ -1229,11 +1235,18 @@ def build(events):
              '<h2 style="margin-top:28px">Вид спорта</h2>' + chips([('/vid/%s/' % s, h, sum(1 for e in up if e['sport'] == sp)) for sp, (s, h, _) in SPORTS.items()] + [('/za-rubezhom/', 'За рубежом', sum(1 for e in ab if not e['past']))]) +
              ('<h2 style="margin-top:28px">Прошедшие</h2>' + chips([('/rezultaty/', 'Результаты', sum(1 for e in events if e['past'] and e.get('res'))), ('/arhiv/', 'Архив', len(past)), ('/org/', 'Организаторы', len(ORG_PAGES)),
                                                          ('/itogi-%d/' % (TODAY.year if TODAY.month >= 11 else TODAY.year - 1), 'Итоги %d' % (TODAY.year if TODAY.month >= 11 else TODAY.year - 1), sum(1 for e in events if e['start'].year == (TODAY.year if TODAY.month >= 11 else TODAY.year - 1)))])))
+    # «Скоро закрывается регистрация»: дедлайн в ближайшие 7 дней
+    def row_dl(x):
+        n = (x['deadline'] - TODAY).days
+        lab = 'последний день' if n == 0 else ('остался 1 день' if n == 1 else 'осталось %d %s' % (n, plural(n, 'день', 'дня', 'дней')))
+        return re.sub(r'<span class="st [^"]*">[^<]*</span></li>$', '<span class="st hot">%s</span></li>' % E('рег. — ' + lab), row_img(x))
+    soon = sorted([x for x in events if not x['past'] and x['deadline'] and 0 <= (x['deadline'] - TODAY).days <= 7], key=lambda x: (x['deadline'], x['start']))
+    soon_html = ('<section class="soon"><h2>Скоро закрывается регистрация</h2>%s</section>' % list_html(soon, False, row_dl)) if soon else ''
     body = ('<h1>Календарь соревнований по кроссфиту, функциональному многоборью и ГТО</h1>'
             '<p class="lead">%d %s впереди в %d %s России и СНГ. Новички, любители, RX, мастера и дети — выбирайте старт по уровню и городу. '
-            'Есть и <a href="%s">интерактивный календарь с фильтрами и картой</a>.</p>%s<section><h2>Ближайшие турниры</h2>%s</section>%s') % (
+            'Есть и <a href="%s">интерактивный календарь с фильтрами и картой</a>.</p>%s%s<section><h2>Ближайшие турниры</h2>%s</section>%s') % (
         len(up), plural(len(up), 'турнир', 'турнира', 'турниров'), len([c for c, n in cities if n]), plural(len([c for c, n in cities if n]), 'городе', 'городах', 'городах'),
-        MAIN, extra, list_html(up), cta())
+        MAIN, soon_html, extra, list_html(up), cta())
     site_ld = {'@context': 'https://schema.org', '@type': 'WebSite', 'name': BRAND, 'url': SITE + '/', 'inLanguage': 'ru'}
     write('/', page('/', 'Календарь соревнований по кроссфиту, функциональному многоборью и ГТО %s | %s' % (season(), BRAND),
                     'Все предстоящие турниры по кроссфиту, функциональному многоборью и ГТО в России и СНГ: даты, города, уровни и регистрация.', body,

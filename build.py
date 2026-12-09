@@ -85,7 +85,9 @@ COLS = {'id': 'ID', 'title': 'Название', 'start': 'Дата начала
         'qe': 'Онлайн-отбор до', 'city': 'Город', 'place': 'Место (подробно)', 'online': 'Онлайн', 'sport': 'Вид спорта',
         'levels': 'Уровни', 'format': 'Формат', 'fee': 'Взнос', 'prize': 'Призы', 'deadline': 'Регистрация до',
         'link': 'Ссылка организатора', 'img': 'Картинка', 'descr': 'Описание', 'show': 'Показывать',
-        'country': 'Страна', 'll': 'Координаты', 'reg': 'Ссылка на регистрацию', 'res': 'Ссылка на результаты', 'org': 'Организатор'}
+        'country': 'Страна', 'll': 'Координаты', 'reg': 'Ссылка на регистрацию', 'res': 'Ссылка на результаты', 'org': 'Организатор',
+        'promo': 'Промо'}
+PROMO_MAX = 3  # сколько турниров можно выделить одновременно (ближайшие по дате)
 
 TR = dict(zip('абвгдеёжзийклмнопрстуфхцчшщъыьэюя',
               ['a', 'b', 'v', 'g', 'd', 'e', 'e', 'zh', 'z', 'i', 'y', 'k', 'l', 'm', 'n', 'o', 'p', 'r', 's', 't', 'u', 'f',
@@ -136,6 +138,24 @@ def load_csv(argv):
     sys.exit('Не удалось загрузить таблицу: %s' % last)
 
 
+def promo_on(v, end):
+    """Колонка «Промо»: «да» — до конца турнира, «до 31.12» / «31.12.2026» — до этой даты, пусто или «нет» — выключено."""
+    v = (v or '').strip().lower()
+    if not v or v in ('нет', 'no', '0', '-', '—', '–') or end < TODAY:
+        return False
+    m = re.search(r'(\d{1,2})\.(\d{1,2})(?:\.(\d{4}))?', v)
+    if m:
+        y = int(m.group(3)) if m.group(3) else TODAY.year
+        try:
+            until = dt.date(y, int(m.group(2)), int(m.group(1)))
+        except ValueError:
+            return True
+        if not m.group(3) and until < TODAY - dt.timedelta(days=180):
+            until = until.replace(year=y + 1)
+        return until >= TODAY
+    return True
+
+
 def parse(text):
     rows = list(csv.reader(io.StringIO(text)))
     head = [h.strip() for h in rows[0]]
@@ -168,7 +188,7 @@ def parse(text):
             'fee': g('fee'), 'prize': g('prize'), 'deadline': pdate(g('deadline')),
             'link': url_ok(g('link')), 'reg': url_ok(g('reg')), 'res': url_ok(g('res')), 'img': url_ok(g('img')), 'descr': g('descr'),
             'org': '' if g('org') in ('—', '-', '–') else g('org'),
-            'past': end < TODAY,
+            'past': end < TODAY, 'promo': promo_on(g('promo'), end),
         })
     events.sort(key=lambda e: (e['start'], e['title']))
     return events
@@ -290,6 +310,19 @@ a{color:inherit}
 .srch.big{max-width:none;margin:8px 0 6px}.srch.big input{height:52px;font-size:18px}
 .row.sr{grid-template-columns:minmax(0,1fr) auto}
 #res h2{margin-top:28px}
+.row.promo{background:#FFF1F3;box-shadow:inset 6px 0 0 var(--red);padding-left:16px;padding-right:12px}
+.pbadge{display:inline-block;background:var(--red);color:#fff;font-family:var(--display);font-size:12px;letter-spacing:.1em;text-transform:uppercase;padding:3px 8px}
+.row .pbadge{font-size:11px;padding:2px 7px;margin-bottom:6px}
+.promo-sec{margin:26px 0 30px}.promo-sec .ph2{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;border-bottom:3px solid var(--ink);padding-bottom:8px;margin-bottom:18px}.promo-sec h2{margin:0}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:20px}
+.pcard{display:flex;border:2px solid var(--ink);background:var(--paper);min-height:220px}
+.pimg{flex:none;width:180px;background:var(--ink);display:flex;align-items:center;justify-content:center;overflow:hidden;text-decoration:none}
+.pimg img{width:100%;height:100%;object-fit:cover;display:block}
+.pimg .ph{color:#fff;font-family:var(--display);font-weight:700;font-size:22px;line-height:1.05;padding:16px;text-transform:uppercase}
+.pbody{padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0;flex:1}.pbody .pbadge{align-self:flex-start}
+.pbody a.t{font-family:var(--display);font-weight:500;font-size:24px;line-height:1.05;text-transform:uppercase;text-decoration:none}
+.pacts{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+@media(max-width:520px){.pgrid{grid-template-columns:1fr}.pcard{flex-direction:column}.pimg{width:100%;height:180px}}
 .soon{margin:26px 0 8px;padding:6px 18px 2px;border:2px solid var(--red)}.soon h2{color:var(--red)}.soon .list{margin-bottom:8px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;font-family:var(--display);font-size:15px;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;border:1px solid var(--red);background:var(--red);color:#fff;cursor:pointer}
 .btn.ghost{background:var(--paper);border-color:var(--ink);color:var(--ink)}
@@ -543,15 +576,31 @@ def row_html(e):
     d = e['start']
     day = ('%d–%d' % (d.day, e['end'].day)) if e['end'] != d and e['end'].month == d.month else str(d.day)
     meta = ' · '.join(x for x in [e['city'], e['sport'], ', '.join(e['levels']), ', '.join(e['format'])] if x)
-    return ('<li class="row"><div class="day">%s<small>%s</small></div><div><a class="t" href="%s">%s</a>'
+    return ('<li class="row%s"><div class="day">%s<small>%s</small></div><div>%s<a class="t" href="%s">%s</a>'
             '<div class="meta">%s</div></div><span class="st %s">%s</span></li>') % (
-        E(day), E(MONTHS[d.month - 1][:3] + ' ' + str(d.year)), ev_url(e), E(e['title']), E(meta), c, E(t))
+        ' promo' if e.get('promo') else '', E(day), E(MONTHS[d.month - 1][:3] + ' ' + str(d.year)),
+        '<span class="pbadge">★ Рекомендуем</span><br>' if e.get('promo') else '', ev_url(e), E(e['title']), E(meta), c, E(t))
 
 
 def row_img(e):
     """Строка списка с афишей/логотипом турнира — для страниц организаторов."""
     th = ('<img class="thumb" src="%s" alt="" loading="lazy" decoding="async">' % E(e['img'])) if e.get('img') else '<span class="thumb none">П</span>'
-    return row_html(e).replace('<li class="row">', '<li class="row wi"><a class="thumbl" href="%s" tabindex="-1" aria-hidden="true">%s</a>' % (ev_url(e), th), 1)
+    return re.sub(r'^<li class="row([^"]*)">', lambda m: '<li class="row wi%s"><a class="thumbl" href="%s" tabindex="-1" aria-hidden="true">%s</a>' % (m.group(1), ev_url(e), th), row_html(e), count=1)
+
+
+def promo_card(e):
+    """Крупная карточка для блока «Рекомендуем» на главной."""
+    reg = e['reg'] or e['link']
+    where = 'онлайн' if e['online'] else e['city']
+    facts = [frange(e['start'], e['end']) + ' · ' + where, ' · '.join(x for x in [e['sport'], ', '.join(e['format']), ', '.join(e['levels'])] if x)]
+    if e['fee']:
+        facts.append('Взнос: ' + e['fee'])
+    pic = ('<img src="%s" alt="Афиша: %s" loading="lazy">' % (E(e['img']), E(e['title']))) if e['img'] else '<span class="ph">%s</span>' % E(e['title'][:40])
+    btns = (('<a class="btn" data-goal="promo_reg" href="%s" target="_blank" rel="nofollow noopener">Регистрация</a>' % E(reg)) if reg else '') + \
+        '<a class="btn ghost" data-goal="promo_open" href="%s">Подробнее</a>' % ev_url(e)
+    return ('<article class="pcard"><a class="pimg" href="%s" tabindex="-1" aria-hidden="true">%s</a><div class="pbody"><span class="pbadge">★ Рекомендуем</span>'
+            '<a class="t" href="%s">%s</a><div class="meta">%s</div><div class="pacts">%s</div></div></article>') % (
+        ev_url(e), pic, ev_url(e), E(e['title']), '<br>'.join(E(x) for x in facts if x), btns)
 
 
 def list_html(evs, by_month=True, row=None):
@@ -626,6 +675,10 @@ def event_page(e, city_pages, all_ev):
         more += sorted([x for x in pool if x not in more and x['abroad'] == e['abroad'] and x['sport'] == e['sport']], key=near)[:4 - len(more)]
     if len(more) < 4:
         more += sorted([x for x in pool if x not in more and x['abroad'] == e['abroad']], key=near)[:4 - len(more)]
+    # промо-турнир ставим первым, если он подходит по виду спорта или городу
+    pr = sorted([x for x in pool if x.get('promo') and x['abroad'] == e['abroad'] and (x['sport'] == e['sport'] or x['city_short'] == e['city_short'])], key=near)[:1]
+    if pr:
+        more = (pr + [x for x in more if x is not pr[0]])[:4]
     body = ('<div class="crumbs"><a href="/">Все турниры</a> → %s%s</div>'
             '<div class="kicker">%s · %s</div><h1>%s</h1>'
             '<div class="dateline"><span>%s, %s</span><span class="st %s">%s</span></div>'
@@ -1157,6 +1210,10 @@ SEARCH_BODY = r'''<div class="crumbs"><a href="/">Все турниры</a></div
 
 
 def build(events):
+    # промо: не больше PROMO_MAX одновременно — ближайшие по дате, остальные ждут очереди
+    for i, x in enumerate(sorted([x for x in events if x.get('promo')], key=lambda x: x['start'])):
+        if i >= PROMO_MAX:
+            x['promo'] = False
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
     os.makedirs(os.path.join(OUT, 'assets'))
@@ -1241,7 +1298,10 @@ def build(events):
         lab = 'последний день' if n == 0 else ('остался 1 день' if n == 1 else 'осталось %d %s' % (n, plural(n, 'день', 'дня', 'дней')))
         return re.sub(r'<span class="st [^"]*">[^<]*</span></li>$', '<span class="st hot">%s</span></li>' % E('рег. — ' + lab), row_img(x))
     soon = sorted([x for x in events if not x['past'] and x['deadline'] and 0 <= (x['deadline'] - TODAY).days <= 7], key=lambda x: (x['deadline'], x['start']))
-    soon_html = ('<section class="soon"><h2>Скоро закрывается регистрация</h2>%s</section>' % list_html(soon, False, row_dl)) if soon else ''
+    promos = [x for x in events if x.get('promo')]
+    promo_html = ('<section class="promo-sec"><div class="ph2"><h2>Рекомендуем</h2><span class="note">Турниры, которые организаторы попросили выделить</span></div>'
+                  '<div class="pgrid">%s</div></section>' % ''.join(promo_card(x) for x in promos)) if promos else ''
+    soon_html = promo_html + ('<section class="soon"><h2>Скоро закрывается регистрация</h2>%s</section>' % list_html(soon, False, row_dl)) if soon else ''
     body = ('<h1>Календарь соревнований по кроссфиту, функциональному многоборью и ГТО</h1>'
             '<p class="lead">%d %s впереди в %d %s России и СНГ. Новички, любители, RX, мастера и дети — выбирайте старт по уровню и городу. '
             'Есть и <a href="%s">интерактивный календарь с фильтрами и картой</a>.</p>%s%s<section><h2>Ближайшие турниры</h2>%s</section>%s') % (

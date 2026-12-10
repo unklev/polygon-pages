@@ -388,7 +388,7 @@ def page(path, title, desc, body, image='', jsonld=None, noindex=False):
             '<meta property="og:type" content="website"><meta property="og:site_name" content="%s"><meta property="og:title" content="%s">'
             '<meta property="og:description" content="%s"><meta property="og:url" content="%s">%s'
             '<link rel="icon" href="%sfavicon.ico">%s<link rel="stylesheet" href="/assets/style.css">%s</head><body>'
-            '<header class="top"><div class="wrap"><a class="logo" href="%s" title="Календарь соревнований «Полигон»"><img src="%s" alt="Полигон" height="44">'
+            '<header class="top"><div class="wrap"><a class="logo" data-goal="calendar_open" href="%s" title="Календарь соревнований «Полигон»"><img src="%s" alt="Полигон" height="44">'
             '<small>Встретимся<br>на соревнованиях!</small></a>'
             '<form class="srch" action="/poisk/" role="search"><input type="search" name="q" placeholder="Поиск: турнир или город" aria-label="Поиск турнира или города"></form>'
             '<nav><a class="btn sm" href="%sorganizers">Разместить турнир</a></nav></div></header>'

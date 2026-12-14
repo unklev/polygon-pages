@@ -604,7 +604,7 @@ def promo_card(e):
 
 
 def list_html(evs, by_month=True, row=None):
-    row = row or row_html
+    row = row or row_img   # все списки — с миниатюрой афиши (нет картинки — заглушка)
     if not evs:
         return '<p class="lead">Пока нет турниров. Загляните позже или подпишитесь на <a href="%s">Telegram-канал</a>.</p>' % TG
     if not by_month:

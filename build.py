@@ -305,6 +305,16 @@ a{color:inherit}
 .row .thumb{display:block;width:56px;height:56px;object-fit:cover;border:1px solid var(--rule);background:var(--gray)}
 .row .thumb.none{display:flex;align-items:center;justify-content:center;line-height:1;font-family:var(--display);font-weight:700;color:#fff;background:var(--red);border-color:var(--red);font-size:22px}
 .top nav{display:flex;gap:8px;flex-wrap:wrap}
+.top{position:relative;z-index:40;background:var(--paper)}.brk{display:none}
+.cat>summary{list-style:none;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;font-family:var(--display);font-size:13px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer;user-select:none;white-space:nowrap}
+.cat>summary::-webkit-details-marker{display:none}.cat>summary::after{content:'';width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .15s}
+.cat[open]>summary{background:var(--ink);color:#fff}.cat[open]>summary::after{transform:translateY(2px) rotate(-135deg)}
+.catm{position:absolute;left:0;right:0;top:100%;margin-top:3px;background:var(--paper);border-bottom:3px solid var(--ink);box-shadow:0 18px 30px rgba(0,0,0,.12)}
+.catg{max-width:1180px;margin:0 auto;padding:22px 20px 24px;display:grid;grid-template-columns:1.8fr 1fr 1.3fr 1fr;gap:8px 32px}
+.catg b{display:block;font-family:var(--display);font-weight:500;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid var(--rule)}
+.catg a{display:flex;justify-content:space-between;gap:10px;padding:5px 0;text-decoration:none;font-size:15px;line-height:1.3}.catg a:hover{color:var(--red)}
+.catg a span{color:var(--muted);font-size:13px}.catg a.all{color:var(--red);font-weight:700;margin-top:4px}.catc{columns:2;column-gap:24px}.catc a{break-inside:avoid}
+@media (max-width:760px){.brk{display:block;order:2;flex-basis:100%;height:0}.cat{order:4}.top .srch{flex:1 1 0;min-width:0}.cat>summary{min-height:38px}.catg{grid-template-columns:1fr 1fr;gap:18px 20px;padding:16px 20px 18px}.catc{columns:1}.catm{max-height:calc(100vh - 110px);overflow:auto}.catg a{padding:7px 0}}
 .srch{flex:1;max-width:440px;margin:0}
 .srch input{width:100%;box-sizing:border-box;height:40px;padding:0 14px 0 38px;border:1px solid var(--ink);border-radius:0;font:inherit;font-size:15px;background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%23131313' stroke-width='2'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='M12.5 12.5 17 17'/%3E%3C/svg%3E") no-repeat 12px center;-webkit-appearance:none;appearance:none}
 .srch input:focus{outline:2px solid var(--red);outline-offset:-1px}
@@ -379,6 +389,50 @@ FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="
          '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=PT+Serif:ital,wght@0,400;0,700;1,400&display=swap">')
 
 
+MENU = ['']  # выпадающее меню «Каталог» в шапке; собирается в build()
+MENU_JS = ('<script>(function(){var d=document.querySelector(".cat");if(!d)return;var t;'
+           'var hov=window.matchMedia&&matchMedia("(hover:hover) and (pointer:fine)").matches;'
+           'if(hov){d.addEventListener("mouseenter",function(){clearTimeout(t);d.open=true});'
+           'd.addEventListener("mouseleave",function(){t=setTimeout(function(){d.open=false},250)})}'
+           'document.addEventListener("click",function(e){if(d.open&&!d.contains(e.target))d.open=false});'
+           'document.addEventListener("keydown",function(e){if(e.key==="Escape")d.open=false})})()</script>')
+
+
+def catalog_menu(events, city_pages, by_city):
+    """Каталог в шапке: города (по числу предстоящих), уровни, виды спорта, разделы."""
+    up = [e for e in events if not e['past'] and not e['abroad']]
+    a = lambda h, t, n=None: '<a href="%s">%s%s</a>' % (h, E(t), '<span>%d</span>' % n if n else '')
+    cities = sorted(((c, sum(1 for e in by_city[c] if not e['past'])) for c in city_pages.values()), key=lambda x: (-x[1], x[0]))
+    top = [x for x in cities if x[1]][:10]
+    col1 = ''.join(a('/goroda/%s/' % slug(c), c, n) for c, n in top) + a('/goroda/', 'Все города →').replace('<a ', '<a class="all" ', 1)
+    lv_n = [('/uroven/%s/' % s, {'Дети и подростки': 'Дети'}.get(lv, lv), sum(1 for e in up if lv in e['levels'])) for lv, (s, h, _) in LEVELS.items()]
+    sp_n = [('/vid/%s/' % s, h, sum(1 for e in up if e['sport'] == sp)) for sp, (s, h, _) in SPORTS.items()] + \
+        [('/za-rubezhom/', 'За рубежом', sum(1 for e in events if e['abroad'] and not e['past']))]
+    col2 = ''.join(a(*x) for x in lv_n if x[2])  # пустые разделы в меню не показываем
+    col3 = ''.join(a(*x) for x in sp_n if x[2])
+    iy = TODAY.year if TODAY.month >= 11 else TODAY.year - 1
+    col4 = (a('/', 'Все предстоящие') + a('/rezultaty/', 'Результаты') + a('/arhiv/', 'Архив') + a('/org/', 'Организаторы') +
+            a('/itogi-%d/' % iy, 'Итоги %d года' % iy) + a(MAIN, 'Календарь с картой'))
+    return ('<details class="cat"><summary data-goal="catalog_menu">Каталог</summary><div class="catm"><div class="catg" role="navigation" aria-label="Каталог турниров">'
+            '<div><b>Города</b><div class="catc">%s</div></div><div><b>Уровень</b>%s</div><div><b>Вид спорта</b>%s</div><div><b>Разделы</b>%s</div>'
+            '</div></div></details>') % (col1, col2, col3, col4)
+
+
+def cities_index(events, city_pages, by_city):
+    rows = [(c, sum(1 for e in by_city[c] if not e['past']), len(by_city[c])) for c in city_pages.values()]
+    chip = lambda c, n: '<a href="/goroda/%s/">%s<span>%d</span></a>' % (slug(c), E(c), n)
+    act = sorted([r for r in rows if r[1]], key=lambda r: (-r[1], r[0]))
+    arc = sorted([r for r in rows if not r[1]], key=lambda r: r[0])
+    body = ('<div class="crumbs"><a href="/">Все турниры</a></div><h1>Города</h1>'
+            '<p class="lead">Соревнования по кроссфиту, функциональному многоборью и ГТО в %d %s России. '
+            'Выберите город — там все турниры с датами, уровнями и ссылками на регистрацию.</p>'
+            '<h2 style="margin-top:28px">Есть предстоящие турниры</h2><div class="chips">%s</div>'
+            '%s') % (len(rows), plural(len(rows), 'городе', 'городах', 'городах'), ''.join(chip(c, n) for c, n, _ in act),
+                     ('<h2 style="margin-top:28px">Турниры уже прошли</h2><p class="note">Число — сколько турниров было в архиве «Полигона».</p><div class="chips">%s</div>' % ''.join(chip(c, t) for c, _, t in arc)) if arc else '')
+    write('/goroda/', page('/goroda/', 'Соревнования по кроссфиту и функциональному многоборью по городам России | ' + BRAND,
+                           'Турниры по кроссфиту, функциональному многоборью и ГТО в городах России: Москва, Санкт-Петербург, Новосибирск, Екатеринбург и другие.', body))
+
+
 def page(path, title, desc, body, image='', jsonld=None, noindex=False):
     canon = SITE + path
     ld = ''.join('<script type="application/ld+json">%s</script>' % json.dumps(x, ensure_ascii=False) for x in (jsonld or []))
@@ -391,15 +445,15 @@ def page(path, title, desc, body, image='', jsonld=None, noindex=False):
             '<link rel="icon" href="%sfavicon.ico">%s<link rel="stylesheet" href="/assets/style.css">%s</head><body>'
             '<header class="top"><div class="wrap"><a class="logo" data-goal="calendar_open" href="%s" title="Календарь соревнований «Полигон»"><img src="%s" alt="Полигон" height="44">'
             '<small>Встретимся<br>на соревнованиях!</small></a>'
-            '<form class="srch" action="/poisk/" role="search"><input type="search" name="q" placeholder="Поиск: турнир или город" aria-label="Поиск турнира или города"></form>'
-            '<nav><a class="btn sm" href="%sorganizers">Разместить турнир</a></nav></div></header>'
+            '<i class="brk"></i><form class="srch" action="/poisk/" role="search"><input type="search" name="q" placeholder="Поиск: турнир или город" aria-label="Поиск турнира или города"></form>'
+            '%s<nav><a class="btn sm" href="%sorganizers">Разместить турнир</a></nav></div></header>'
             '<main class="wrap">%s</main>'
             '<footer class="wrap foot">«Полигон» — бесплатная площадка с анонсами соревнований по кроссфиту, функциональному многоборью и ГТО в России и СНГ. '
             '<a href="%s">Интерактивный календарь</a> · <a href="%s">Telegram-канал</a> · <a href="/rezultaty/">Результаты</a> · <a href="/arhiv/">Архив</a> · <a href="/org/">Организаторы</a> · '
-            '<a href="%sorganizers">Разместить турнир бесплатно</a></footer>' + METRIKA_JS + '</body></html>') % (
+            '<a href="%sorganizers">Разместить турнир бесплатно</a></footer>' + METRIKA_JS + MENU_JS + '</body></html>') % (
         E(title), E(desc), E(canon), '<meta name="robots" content="noindex">' if noindex else '',
         BRAND, E(title), E(desc), E(canon), (('<meta property="og:image" content="%s"><meta name="twitter:card" content="summary_large_image">' % E(image)) + ('<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' if '/og/' in image else '')) if image else '',
-        MAIN, FONTS, ld, MAIN, LOGO_SVG, MAIN, body, MAIN, TG, MAIN)
+        MAIN, FONTS, ld, MAIN, LOGO_SVG, MENU[0], MAIN, body, MAIN, TG, MAIN)
 
 
 # баннер «Полигон | Встретимся на соревнованиях!» — тот же логотип, что в шапке thepolygon.ru (Tilda); ведёт на календарь
@@ -1371,6 +1425,9 @@ def build(events):
         if not e['online'] and e['city'] != 'Город уточняется':
             by_city[e['city_short']].append(e)
     city_pages = {slug(c): c for c, l in by_city.items() if len(l) >= 2 or any(not x['past'] for x in l)}
+    MENU[0] = catalog_menu(events, city_pages, by_city)
+    cities_index(events, city_pages, by_city)
+    urls.append(('/goroda/', 'daily', '0.6'))
 
     ORG_PAGES.clear()
     _STORIES.clear()

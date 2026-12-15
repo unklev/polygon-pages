@@ -74,6 +74,9 @@ SPORTS = {  # значение в таблице → (адрес, заголов
     'Фитнес-гонка': ('fitnes-gonki', 'Фитнес-гонки', 'фитнес-гонкам'),
     'Тяжёлая атлетика': ('tyazhelaya-atletika', 'Тяжёлая атлетика', 'тяжёлой атлетике'),
 }
+# заглушка миниатюры для турниров без афиши: класс цвета и сокращение вида спорта
+SPORT_BADGE = {'Кроссфит': ('cf', 'КФ'), 'Функциональное многоборье': ('fm', 'ФМ'), 'Многоборье ГТО': ('gto', 'ГТО'),
+               'Фитнес-гонка': ('fr', 'ФГ'), 'Тяжёлая атлетика': ('ta', 'ТА')}
 LEVELS = {
     'Новички': ('novichki', 'Турниры для новичков', 'Первые старты: базовые движения, умеренные веса, без сложной гимнастики.'),
     'Любители': ('lyubiteli', 'Турниры для любителей', 'Scaled и Intermediate: есть соревновательный опыт, подтягивания, двойные прыжки, штанга средних весов.'),
@@ -351,7 +354,8 @@ h2{font-family:var(--display);font-weight:500;font-size:30px;text-transform:uppe
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:36px;margin:28px 0 48px;border-top:6px solid var(--red);padding-top:22px}
 .text{font-family:var(--serif);font-size:18px;line-height:1.65;white-space:pre-line;overflow-wrap:anywhere}
 .text a{color:var(--red)}
-.poster{width:100%;display:block;margin-bottom:14px;background:var(--gray)}
+.poster{width:100%;display:block;margin-bottom:14px;background:var(--gray)}.poster.gen{height:auto;border:1px solid var(--rule)}
+.row .thumb.none.s-fm{background:var(--ink);border-color:var(--ink)}.row .thumb.none.s-gto{background:#1f5fae;border-color:#1f5fae;font-size:16px}.row .thumb.none.s-fr{background:#fff;color:var(--red);border-color:var(--red)}.row .thumb.none.s-ta{background:#555;border-color:#555}
 dl.facts{margin:0;border-top:3px solid var(--ink)}
 dl.facts div{padding:10px 0;border-bottom:1px solid var(--rule)}
 dt{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
@@ -639,7 +643,8 @@ def row_html(e):
 
 def row_img(e):
     """Строка списка с афишей/логотипом турнира — для страниц организаторов."""
-    th = ('<img class="thumb" src="%s" alt="" loading="lazy" decoding="async">' % E(e['img'])) if e.get('img') else '<span class="thumb none">П</span>'
+    th = ('<img class="thumb" src="%s" alt="" loading="lazy" decoding="async">' % E(e['img'])) if e.get('img') else \
+        '<span class="thumb none s-%s">%s</span>' % SPORT_BADGE.get(e.get('sport'), ('x', 'П'))
     return re.sub(r'^<li class="row([^"]*)">', lambda m: '<li class="row wi%s"><a class="thumbl" href="%s" tabindex="-1" aria-hidden="true">%s</a>' % (m.group(1), ev_url(e), th), row_html(e), count=1)
 
 
@@ -734,6 +739,7 @@ def event_page(e, city_pages, all_ev):
     pr = sorted([x for x in pool if x.get('promo') and x['abroad'] == e['abroad'] and (x['sport'] == e['sport'] or x['city_short'] == e['city_short'])], key=near)[:1]
     if pr:
         more = (pr + [x for x in more if x is not pr[0]])[:4]
+    og_url = event_og(e)  # своя афиша или нарисованная карточка
     body = ('<div class="crumbs"><a href="/">Все турниры</a> → %s%s</div>'
             '<div class="kicker">%s · %s</div><h1>%s</h1>'
             '<div class="dateline"><span>%s, %s</span><span class="st %s">%s</span></div>'
@@ -743,7 +749,8 @@ def event_page(e, city_pages, all_ev):
         city_link, E(e['title']), E(e['sport']), E(where), E(e['title']),
         E(frange(e['start'], e['end'])), E(where), c, E(st),
         linkify(e['descr']) if e['descr'] else '<p class="note">Подробное описание — на странице организатора.</p>',
-        ('<img class="poster" src="%s" alt="Афиша: %s" loading="lazy">' % (E(e['img']), E(e['title']))) if e['img'] else '',
+        ('<img class="poster" src="%s" alt="Афиша: %s" loading="lazy">' % (E(e['img']), E(e['title']))) if e['img'] else
+        (('<img class="poster gen" src="%s" alt="%s" loading="lazy" width="1200" height="630">' % (E(og_url), E(e['title']))) if og_url else ''),
         dl, ''.join(acts), cal_html(e) + share_html(e) + res_form(e) + fix_form(e), 'Похожие турниры' if more else '', list_html(more, False, row_img) if more else '', cta())
     ld = {'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': e['title'], 'sport': e['sport'],
           'startDate': e['start'].isoformat(), 'endDate': e['end'].isoformat(), 'url': SITE + ev_url(e),
@@ -759,7 +766,7 @@ def event_page(e, city_pages, all_ev):
         iso = country_iso(e['country'])
         if iso:
             ld['location']['address']['addressCountry'] = iso
-    og = event_og(e)
+    og = og_url
     if og:
         ld['image'] = [og]
     if reg:

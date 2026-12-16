@@ -3,7 +3,7 @@ name: Сборка страниц турниров
 on:
   schedule:
     - cron: '*/15 * * * *'   # проверка каждые 15 минут; сборка — только если данные изменились
-  workflow_dispatch: {}       # кнопка «Run workflow» во вкладке Actions
+  workflow_dispatch: {}       # кнопка «Run workflow» во вкладке Actions и запуск из таблицы (pagesKickTick в скрипте)
   push:
     branches: [main]
 
@@ -28,9 +28,12 @@ jobs:
         id: sum
         run: |
           URL=$(python3 -c "import re;s=open('build.py',encoding='utf-8').read();print(re.search(r\"or '(https://docs.google.com/[^']+)'\",s).group(1))")
-          curl -sSL --retry 3 "$URL" -o data.csv || true
+          EXEC='https://script.google.com/macros/s/AKfycbyGgRhjg6cIgroXVK4XWciZ-jAIpkbPZv9iB4nMYm0eYRG1O1Jdfd63bM8dzRZuonLYrQ/exec?csv=1'
+          # запуск из таблицы (workflow_dispatch): берём живые данные через скрипт — опубликованный CSV обновляется с задержкой
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then curl -sSL --retry 3 "$EXEC" -o data.csv || true; fi
+          if ! head -1 data.csv 2>/dev/null | grep -q 'Название'; then curl -sSL --retry 3 "$URL" -o data.csv || true; fi
           if ! head -1 data.csv | grep -q 'Название'; then
-            curl -sSL --retry 3 'https://script.google.com/macros/s/AKfycbyGgRhjg6cIgroXVK4XWciZ-jAIpkbPZv9iB4nMYm0eYRG1O1Jdfd63bM8dzRZuonLYrQ/exec?csv=1' -o data.csv || true
+            curl -sSL --retry 3 "$EXEC" -o data.csv || true
           fi
           head -1 data.csv | grep -q 'Название' || { echo 'Таблица не скачалась'; rm -f data.csv; }
           DAY=$(TZ=Asia/Yekaterinburg date +%F)

@@ -345,6 +345,9 @@ a{color:inherit}
 .fixform{margin-top:18px;border-top:1px solid var(--rule);padding-top:12px}.fixform summary{cursor:pointer;font-size:14px;color:var(--muted);text-decoration:underline}.fixform form{margin-top:10px}.fixform p{margin:0 0 8px;font-size:14px}.fixform select,.fixform textarea,.fixform input{width:100%;box-sizing:border-box;min-height:40px;margin:0 0 8px;padding:8px 10px;border:1px solid var(--ink);font:inherit;font-size:15px;background:#fff}.fixform .hp{position:absolute;left:-5000px;width:1px;height:1px;overflow:hidden}.fixform .ok{font-weight:700;color:var(--red)}
 .crumbs{font-size:13px;color:var(--muted);margin:22px 0 0}
 .crumbs a{color:var(--muted)}
+.orghead{display:flex;gap:22px;align-items:center;margin-top:18px}.orghead .kicker{margin-top:0}.orglogo{flex:none;width:104px;height:104px;object-fit:cover;border-radius:50%;border:1px solid var(--rule);background:#fff}
+.ologo{width:28px;height:28px;object-fit:cover;border-radius:50%;border:1px solid var(--rule);vertical-align:middle;margin-right:10px;background:#fff}.dlogo{width:24px;height:24px;object-fit:cover;border-radius:50%;vertical-align:-6px;margin-right:8px;border:1px solid var(--rule)}
+@media (max-width:760px){.orghead{gap:14px}.orglogo{width:64px;height:64px}}
 .kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--red);margin-top:18px}
 h1{font-family:var(--display);font-weight:500;font-size:clamp(34px,5vw,60px);line-height:1.02;text-transform:uppercase;margin:8px 0 10px;overflow-wrap:anywhere}
 h2{font-family:var(--display);font-weight:500;font-size:30px;text-transform:uppercase;margin:0;border-bottom:3px solid var(--ink);padding-bottom:6px}
@@ -711,7 +714,7 @@ def event_page(e, city_pages, all_ev):
     dl = ''.join('<div><dt>%s</dt><dd>%s</dd></div>' % (E(a), E(b)) for a, b in facts)
     op = ORG_PAGES.get(org_id(e))
     if e['org']:
-        dl += '<div><dt>Организатор</dt><dd>%s</dd></div>' % (('<a href="/org/%s/">%s</a><br><a href="/org/%s/" style="font-size:14px;color:var(--muted)">Все турниры организатора →</a>' % (op['slug'], E(op['name']), op['slug'])) if op else E(e['org']))
+        dl += '<div><dt>Организатор</dt><dd>%s</dd></div>' % (('<a href="/org/%s/">%s%s</a><br><a href="/org/%s/" style="font-size:14px;color:var(--muted)">Все турниры организатора →</a>' % (op['slug'], ('<img class="dlogo" src="%s" alt="" loading="lazy">' % E(op['logo'])) if op.get('logo') else '', E(op['name']), op['slug'])) if op else E(e['org']))
     acts = []
     if e['res']:
         acts.append('<a class="btn" data-goal="results_click" href="%s" target="_blank" rel="nofollow noopener">Результаты</a>' % E(e['res']))
@@ -987,7 +990,28 @@ _STORIES = set()
 
 
 # ---------------- организаторы ----------------
-ORG_PAGES = {}  # ключ организатора → {'slug', 'name', 'events', 'home'}
+ORG_PAGES = {}  # ключ организатора → {'slug', 'name', 'events', 'home', 'logo'}
+LOGOS = {}      # ключ организатора → ссылка на логотип (лист «Организаторы» в таблице)
+
+
+def load_logos():
+    """Логотипы организаторов из листа «Организаторы» (через скрипт таблицы). Не загрузились — страницы просто без логотипов."""
+    LOGOS.clear()
+    try:
+        if os.environ.get('POLYGON_LOGOS') and os.path.exists(os.environ['POLYGON_LOGOS']):
+            text = open(os.environ['POLYGON_LOGOS'], encoding='utf-8-sig').read()
+        else:
+            req = urllib.request.Request(EXEC_URL + '?logos=1', headers={'User-Agent': 'Mozilla/5.0 polygon-pages'})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                text = r.read().decode('utf-8-sig')
+        rows = list(csv.reader(io.StringIO(text)))
+        if not rows or rows[0][:1] != ['Организатор']:
+            return
+        for r in rows[1:]:
+            if len(r) > 2 and r[0].strip() and url_ok(r[2]):
+                LOGOS[_orgnorm(r[0])] = url_ok(r[2])
+    except Exception as ex:
+        print('Логотипы не загрузились:', ex)
 
 
 def _orgnorm(s):
@@ -1037,7 +1061,7 @@ def collect_orgs(events):
         while sl in used:
             sl, i = '%s-%d' % (base, i), i + 1
         used.add(sl)
-        ORG_PAGES[k] = {'slug': sl, 'name': name, 'events': evs, 'home': max(homes.items(), key=lambda x: x[1])[0] if homes else ''}
+        ORG_PAGES[k] = {'slug': sl, 'name': name, 'events': evs, 'home': max(homes.items(), key=lambda x: x[1])[0] if homes else '', 'logo': LOGOS.get(k, '')}
 
 
 def org_page(o):
@@ -1057,14 +1081,19 @@ def org_page(o):
     if nres:
         lead += ' С протоколами результатов: %d.' % nres
     home = ('<p><a class="btn ghost sm" data-goal="org_click" href="%s" target="_blank" rel="nofollow noopener">Страница организатора ↗</a></p>' % E(o['home'])) if o['home'] else ''
+    head = '<div class="kicker">Организатор</div><h1>%s</h1>' % E(o['name'])
+    if o.get('logo'):
+        head = '<div class="orghead"><img class="orglogo" src="%s" alt="Логотип: %s" width="104" height="104"><div>%s</div></div>' % (E(o['logo']), E(o['name']), head)
     body = ('<div class="crumbs"><a href="/">Все турниры</a> → <a href="/org/">Организаторы</a></div>'
-            '<div class="kicker">Организатор</div><h1>%s</h1><p class="lead">%s</p>%s') % (E(o['name']), E(lead), home)
+            '%s<p class="lead">%s</p>%s') % (head, E(lead), home)
     body += '<section><h2>Предстоящие · %d</h2>%s</section>' % (len(up), list_html(up, row=row_img) if up else '<p class="note">Новых анонсов пока нет.</p>')
     if past:
         body += '<section><h2>Прошедшие · %d</h2>%s</section>' % (len(past), list_html(past, False, row_img))
     body += cta()
     path = '/org/%s/' % o['slug']
     ld = {'@context': 'https://schema.org', '@type': 'Organization', 'name': o['name'], 'url': SITE + path}
+    if o.get('logo'):
+        ld['logo'] = o['logo']
     if o['home']:
         ld['sameAs'] = [o['home']]
     ld_events = {'@context': 'https://schema.org', '@type': 'ItemList', 'itemListElement': [
@@ -1077,9 +1106,10 @@ def org_page(o):
 
 def orgs_index():
     items = sorted(ORG_PAGES.values(), key=lambda o: (-sum(1 for e in o['events'] if not e['past']), -len(o['events']), o['name'].casefold()))
-    rows = ''.join('<li class="row"><div class="day">%d<small>%s</small></div><div><a class="t" href="/org/%s/">%s</a><div class="meta">%s</div></div>'
+    rows = ''.join('<li class="row"><div class="day">%d<small>%s</small></div><div><a class="t" href="/org/%s/">%s%s</a><div class="meta">%s</div></div>'
                    '<span class="st %s">%s</span></li>' % (
-                       len(o['events']), plural(len(o['events']), 'турнир', 'турнира', 'турниров'), o['slug'], E(o['name']),
+                       len(o['events']), plural(len(o['events']), 'турнир', 'турнира', 'турниров'), o['slug'],
+                       ('<img class="ologo" src="%s" alt="" loading="lazy">' % E(o['logo'])) if o.get('logo') else '', E(o['name']),
                        E(' · '.join(x for x in [', '.join(sorted({e['city_short'] for e in o['events'] if not e['online'] and e['city'] != 'Город уточняется'})[:4]),
                                                  ', '.join(sorted({e['sport'] for e in o['events']}))] if x)),
                        'hot' if any(not e['past'] for e in o['events']) else 'off',
@@ -1437,6 +1467,7 @@ def build(events):
     urls.append(('/goroda/', 'daily', '0.6'))
 
     ORG_PAGES.clear()
+    load_logos()
     _STORIES.clear()
     collect_orgs(events)
     for e in events:

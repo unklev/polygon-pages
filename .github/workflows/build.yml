@@ -19,6 +19,10 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # ключ сервисного аккаунта Яндекс Облака (Settings → Secrets → Actions); без него загрузка в облако пропускается
+      YC_KEY_ID: ${{ secrets.YC_KEY_ID }}
+      YC_SECRET: ${{ secrets.YC_SECRET }}
     outputs:
       changed: ${{ steps.check.outputs.changed }}
     steps:
@@ -84,6 +88,33 @@ jobs:
           POLYGON_NOINDEX: '1'
           POLYGON_OUT: public/_preview
           POLYGON_PAGES_URL: ${{ format('{0}/_preview', vars.POLYGON_PAGES_URL || 'https://unklev.github.io/polygon-pages') }}
+
+      # Сайт без Тильды для thepolygon.ru → бакет thepolygon.ru в Yandex Object Storage
+      - name: Собрать сайт для thepolygon.ru
+        if: steps.check.outputs.changed == 'true' && hashFiles('tilda/manifest.json') != '' && env.YC_KEY_ID != ''
+        run: if [ -f data.csv ]; then python build.py data.csv; else python build.py; fi
+        env:
+          POLYGON_ROOT: '1'
+          POLYGON_OUT: site
+          POLYGON_PAGES_URL: https://thepolygon.ru
+
+      - name: Загрузить сайт в Yandex Object Storage
+        if: steps.check.outputs.changed == 'true' && hashFiles('tilda/manifest.json') != '' && env.YC_KEY_ID != ''
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.YC_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.YC_SECRET }}
+          AWS_DEFAULT_REGION: ru-central1
+        run: |
+          S3="aws s3 --endpoint-url=https://storage.yandexcloud.net"
+          rm -f site/CNAME
+          # файлы Тильды и картинки меняются редко — кэш на сутки; страницы — на 5 минут
+          $S3 sync site s3://thepolygon.ru --delete --exclude '*.html' --exclude '*.xml' --exclude '*.json' --exclude '*.txt' --exclude '*.ics' --exclude 'organizers' --exclude 'privacy' --cache-control 'public, max-age=86400'
+          $S3 sync site s3://thepolygon.ru --exclude '*' --include '*.html' --include '*.xml' --include '*.json' --include '*.txt' --include '*.ics' --delete --cache-control 'public, max-age=300'
+          # адреса Тильды без .html: /organizers и /privacy
+          for p in organizers privacy; do
+            [ -f "site/$p.html" ] && $S3 cp "site/$p.html" "s3://thepolygon.ru/$p" --content-type 'text/html; charset=utf-8' --cache-control 'public, max-age=300'
+          done
+          echo "Загружено: $(find site -type f | wc -l) файлов"
 
       - uses: actions/upload-pages-artifact@v3
         if: steps.check.outputs.changed == 'true'

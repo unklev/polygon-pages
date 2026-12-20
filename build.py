@@ -56,6 +56,14 @@ VERIFY = {'yandex-verification': '39d51cf908f446ab'}
 VERIFY_META = ''.join('<meta name="%s" content="%s">' % kv for kv in VERIFY.items())
 SITE = (os.environ.get('POLYGON_PAGES_URL') or 'https://turniry.thepolygon.ru').rstrip('/')
 MAIN = 'https://thepolygon.ru/'
+# Режим «сайт без Тильды»: главная, «Организаторам», политика и 404 берутся из снимка tilda/ (tilda_snapshot.py),
+# каталог турниров переезжает с корня на /turniry/, все адреса — на одном домене SITE.
+ROOT = os.environ.get('POLYGON_ROOT') == '1'
+NOINDEX = os.environ.get('POLYGON_NOINDEX') == '1'  # тестовая копия: закрыть от поисковиков
+TILDA_DIR = os.environ.get('POLYGON_TILDA') or 'tilda'
+CAT = '/turniry/' if ROOT else '/'
+if ROOT:
+    MAIN = SITE + '/'
 TG = 'https://t.me/thepolygonnews'
 # веб-приложение Apps Script: принимает ссылки на результаты от посетителей
 BOT = 'polygoncalendarbot'  # бот напоминаний о дедлайнах
@@ -441,9 +449,10 @@ def cities_index(events, city_pages, by_city):
 
 
 def page(path, title, desc, body, image='', jsonld=None, noindex=False):
+    noindex = noindex or NOINDEX
     canon = SITE + path
     ld = ''.join('<script type="application/ld+json">%s</script>' % json.dumps(x, ensure_ascii=False) for x in (jsonld or []))
-    return ('<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8">'
+    out = ('<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width, initial-scale=1">'
             + VERIFY_META +
             '<title>%s</title><meta name="description" content="%s"><link rel="canonical" href="%s">%s'
@@ -461,6 +470,8 @@ def page(path, title, desc, body, image='', jsonld=None, noindex=False):
         E(title), E(desc), E(canon), '<meta name="robots" content="noindex">' if noindex else '',
         BRAND, E(title), E(desc), E(canon), (('<meta property="og:image" content="%s"><meta name="twitter:card" content="summary_large_image">' % E(image)) + ('<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' if '/og/' in image else '')) if image else '',
         MAIN, FONTS, ld, MAIN, LOGO_SVG, MENU[0], MAIN, body, MAIN, TG, MAIN)
+    # без Тильды корень сайта — главная с календарём, а «Все турниры» живут на /turniry/
+    return out.replace('href="/"', 'href="%s"' % CAT) if ROOT else out
 
 
 # баннер «Полигон | Встретимся на соревнованиях!» — тот же логотип, что в шапке thepolygon.ru (Tilda); ведёт на календарь
@@ -472,11 +483,73 @@ BASE = urlparse(SITE).path.rstrip('/')  # для адреса вида user.gith
 
 def write(path, content):
     if BASE and path.endswith(('/', '.html')):
-        content = content.replace('href="/', 'href="%s/' % BASE).replace('src="/', 'src="%s/' % BASE)
+        content = re.sub(r'(href|src)="/(?!/)', r'\1="%s/' % BASE, content)
     full = os.path.join(OUT, path.strip('/'), 'index.html') if path.endswith('/') else os.path.join(OUT, path.strip('/'))
     os.makedirs(os.path.dirname(full), exist_ok=True)
     with open(full, 'w', encoding='utf-8') as f:
         f.write(content)
+
+
+# ---------------- страницы из снимка Тильды (режим ROOT) ----------------
+# Форма «Разместить турнир»: вместо серверов Тильды заявка уходит в Apps Script (doPost, action=submit),
+# афиша — в том же запросе (base64). Проверку полей и окно «Спасибо» делает сам скрипт форм Тильды.
+FORMS_JS = r"""(function(){var EXEC=%s;
+function el(x){return x&&x.jquery?x[0]:(typeof x==='string'?document.querySelector(x):x)}
+function readFile(inp){return new Promise(function(res){var f=inp&&inp.files&&inp.files[0];if(!f)return res(null);
+if(f.size>8e6){alert('Файл больше 8 МБ — выберите картинку поменьше');return res(null)}
+var r=new FileReader();r.onload=function(){res({name:f.name,type:f.type,data:String(r.result).split(',')[1]})};r.onerror=function(){res(null)};r.readAsDataURL(f)})}
+function hook(){if(!(window.tildaForm&&window.tildaForm.send))return setTimeout(hook,200);
+window.tildaForm.send=function(formNode,btnNode){var form=el(formNode),btn=el(btnNode),data={};
+[].forEach.call(form.elements,function(x){if(!x.name||x.type==='file'||/^(formservices|tildaspec|form-spec)/.test(x.name))return;
+if((x.type==='checkbox'||x.type==='radio')&&!x.checked)return;var v=(x.value||'').trim();if(!v)return;data[x.name]=data[x.name]?data[x.name]+'; '+v:v});
+if(btn)btn.classList.add('t-btn_sending');
+readFile(form.querySelector('.pg-file-input')).then(function(file){
+return fetch(EXEC,{method:'POST',mode:'no-cors',body:JSON.stringify({action:'submit',form:(form.querySelector('[name="tildaspec-formname"]')||{}).value||form.id,page:location.href,data:data,file:file})})})
+.then(function(){if(btn)btn.classList.remove('t-btn_sending');
+try{if(window.ym)ym(%s,'reachGoal','event_submit')}catch(e){}
+window.tildaForm.successEnd(form,form.getAttribute('data-success-url')||'',form.getAttribute('data-success-callback')||'')})
+.catch(function(){if(btn)btn.classList.remove('t-btn_sending');alert('Не получилось отправить заявку. Попробуйте ещё раз или напишите нам в Telegram: t.me/polygoncalendarbot')});
+return false}}
+hook()})();
+"""
+
+
+def tilda_map():
+    try:
+        with open(os.path.join(TILDA_DIR, 'manifest.json'), encoding='utf-8') as f:
+            return json.load(f).get('map') or {}
+    except Exception:
+        return {}
+
+
+def tilda_pages():
+    """Кладёт в сайт страницы и файлы из снимка Тильды. Возвращает True, если снимок есть и включён ROOT."""
+    src = os.path.join(TILDA_DIR, 'pages')
+    if not (ROOT and os.path.isdir(src)):
+        return False
+    if os.path.isdir(os.path.join(TILDA_DIR, 'assets')):
+        shutil.copytree(os.path.join(TILDA_DIR, 'assets'), os.path.join(OUT, 'assets', 'tilda'), dirs_exist_ok=True)
+    if os.path.exists(os.path.join(TILDA_DIR, 'favicon.ico')):
+        shutil.copy(os.path.join(TILDA_DIR, 'favicon.ico'), os.path.join(OUT, 'favicon.ico'))
+    write('/assets/forms.js', FORMS_JS % (json.dumps(EXEC_URL), METRIKA_ID or '0'))
+    for name, path in (('index.html', '/'), ('organizers.html', '/organizers.html'), ('privacy.html', '/privacy.html'), ('404.html', '/404.html')):
+        f = os.path.join(src, name)
+        if not os.path.exists(f):
+            continue
+        h = open(f, encoding='utf-8').read()
+        # ссылки на каталог и страницы турниров — на этот же домен
+        # (одним проходом: SITE тестовой копии сам содержит turniry.thepolygon.ru)
+        h = re.sub(r'https?://(turniry\.)?thepolygon\.ru(/(?=["\'#?]))?',
+                   lambda m: SITE + (CAT if m.group(1) and m.group(2) else (m.group(2) or '')), h)
+        if NOINDEX:
+            h = re.sub(r'<meta name="robots"[^>]*>', '', h)
+            h = h.replace('<head>', '<head><meta name="robots" content="noindex, nofollow">', 1)
+        write(path, h)
+    return True
+
+
+if ROOT:  # логотип в шапке — локальная копия из снимка
+    LOGO_SVG = tilda_map().get(LOGO_SVG, LOGO_SVG)
 
 
 # ---------------- картинки для превью (og:image) ----------------
@@ -782,7 +855,7 @@ def event_page(e, city_pages, all_ev):
     ld['organizer'] = {'@type': 'Organization', 'name': e['org'] or (BRAND if not e['link'] else urlparse(e['link']).netloc),
                        'url': (SITE + '/org/%s/' % op['slug']) if op else (e['link'] or MAIN)}
     crumbs = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
-        {'@type': 'ListItem', 'position': 1, 'name': 'Все турниры', 'item': SITE + '/'},
+        {'@type': 'ListItem', 'position': 1, 'name': 'Все турниры', 'item': SITE + CAT},
         {'@type': 'ListItem', 'position': 2, 'name': e['title'], 'item': SITE + ev_url(e)}]}
     write(ev_url(e), page(ev_url(e), title + ' | ' + BRAND, desc, body, og, [ld, crumbs]))
     write(ev_url(e) + 'event.ics', ics(e))
@@ -1547,11 +1620,11 @@ def build(events):
         len(up), plural(len(up), 'турнир', 'турнира', 'турниров'), len([c for c, n in cities if n]), plural(len([c for c, n in cities if n]), 'городе', 'городах', 'городах'),
         MAIN, soon_html, extra, list_html(up), cta())
     site_ld = {'@context': 'https://schema.org', '@type': 'WebSite', 'name': BRAND, 'url': SITE + '/', 'inLanguage': 'ru'}
-    write('/', page('/', 'Календарь соревнований по кроссфиту, функциональному многоборью и ГТО %s | %s' % (season(), BRAND),
+    write(CAT, page(CAT, 'Календарь соревнований по кроссфиту, функциональному многоборью и ГТО %s | %s' % (season(), BRAND),
                     'Все предстоящие турниры по кроссфиту, функциональному многоборью и ГТО в России и СНГ: даты, города, уровни и регистрация.', body,
                     og_card('/og/index.png', 'Кроссфит · функциональное многоборье · ГТО', 'Календарь соревнований в России и СНГ',
                             '%d %s впереди' % (len(up), plural(len(up), 'турнир', 'турнира', 'турниров'))), [site_ld]))
-    urls.insert(0, ('/', 'daily', '1.0'))
+    urls.insert(0, (CAT, 'daily', '1.0'))
 
     # поиск: индекс турниров и организаторов для страницы /poisk/ и формы в шапке
     idx = [{'k': 'o', 't': o['name'], 'u': '/org/%s/' % o['slug'], 'n': len(o['events']),
@@ -1564,11 +1637,13 @@ def build(events):
 
     write('/404.html', page('/404.html', 'Страница не найдена | ' + BRAND, 'Страница не найдена',
                             '<h1>Страница не найдена</h1><p class="lead">Возможно, турнир удалили или переименовали. <a href="/">Все турниры</a> · <a href="%s">Календарь</a></p>' % MAIN, noindex=True))
+    if tilda_pages():
+        urls[0:0] = [('/', 'daily', '1.0'), ('/organizers', 'monthly', '0.6')]
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     sm += ['<url><loc>%s</loc><lastmod>%s</lastmod><changefreq>%s</changefreq><priority>%s</priority></url>' % (E(SITE + u), TODAY.isoformat(), f, p) for u, f, p in urls]
     sm.append('</urlset>')
     write('/sitemap.xml', '\n'.join(sm))
-    write('/robots.txt', 'User-agent: *\nAllow: /\nSitemap: %s/sitemap.xml\n' % SITE)
+    write('/robots.txt', ('User-agent: *\nDisallow: /\n' if NOINDEX else 'User-agent: *\nAllow: /\nDisallow: /_preview/\nSitemap: %s/sitemap.xml\n' % SITE))
     host = urlparse(SITE).netloc
     if host and not host.endswith('github.io'):
         write('/CNAME', host + '\n')

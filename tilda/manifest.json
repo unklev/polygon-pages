@@ -1,11 +1,11 @@
 {
  "source": "https://thepolygon.ru",
- "date": "2026-12-20 09:13:26",
+ "date": "2026-12-20 09:39:23",
  "pages": {
   "/": {
    "file": "index.html",
    "status": 200,
-   "bytes": 438287
+   "bytes": 430026
   },
   "/organizers": {
    "file": "organizers.html",
@@ -23,7 +23,7 @@
    "bytes": 211775
   }
  },
- "assets": 84,
+ "assets": 82,
  "failed": [],
  "map": {
   "https://static.tildacdn.com/css/fonts-arial.css": "/assets/tilda/static.tildacdn.com/css/fonts-arial.css",
@@ -71,7 +71,6 @@
   "https://static.tildacdn.com/tild3337-3533-4762-b266-376366646163/lTHs5bNhSf6TTn1VYmx2.jpg": "/assets/tilda/static.tildacdn.com/tild3337-3533-4762-b266-376366646163/lTHs5bNhSf6TTn1VYmx2.jpg",
   "https://static.tildacdn.com/tild3365-6437-4130-a431-313337666130/EcCtqUUGbxDmmNNPEsyE.jpg": "/assets/tilda/static.tildacdn.com/tild3365-6437-4130-a431-313337666130/EcCtqUUGbxDmmNNPEsyE.jpg",
   "https://static.tildacdn.com/tild3461-3261-4235-a531-323664636533/Vector_11.svg": "/assets/tilda/static.tildacdn.com/tild3461-3261-4235-a531-323664636533/Vector_11.svg",
-  "https://static.tildacdn.com/tild3536-6134-4230-b864-356637616634/photo_2025-08-14_13-.jpg": "/assets/tilda/static.tildacdn.com/tild3536-6134-4230-b864-356637616634/photo_2025-08-14_13-.jpg",
   "https://static.tildacdn.com/tild3538-6637-4131-a266-353437303363/photo.svg": "/assets/tilda/static.tildacdn.com/tild3538-6637-4131-a266-353437303363/photo.svg",
   "https://static.tildacdn.com/tild3661-6237-4666-b839-336537653333/UqU1akDilzoy9zEwhywN.jpg": "/assets/tilda/static.tildacdn.com/tild3661-6237-4666-b839-336537653333/UqU1akDilzoy9zEwhywN.jpg",
   "https://static.tildacdn.com/tild3732-3765-4136-b064-386365316461/telegram-poligon.png": "/assets/tilda/static.tildacdn.com/tild3732-3765-4136-b064-386365316461/telegram-poligon.png",
@@ -84,7 +83,6 @@
   "https://static.tildacdn.com/tild3933-6364-4863-b461-346562346265/gSELnELlC5xbs5n8Q1rr.jpg": "/assets/tilda/static.tildacdn.com/tild3933-6364-4863-b461-346562346265/gSELnELlC5xbs5n8Q1rr.jpg",
   "https://static.tildacdn.com/tild3939-6131-4262-b334-643133643363/Qbi7C-hspkN0RfXuvlsq.jpg": "/assets/tilda/static.tildacdn.com/tild3939-6131-4262-b334-643133643363/Qbi7C-hspkN0RfXuvlsq.jpg",
   "https://static.tildacdn.com/tild6132-6637-4431-a134-316238366430/Vector_9.svg": "/assets/tilda/static.tildacdn.com/tild6132-6637-4431-a134-316238366430/Vector_9.svg",
-  "https://static.tildacdn.com/tild6163-3362-4462-b832-643662643866/2025-01-30_222329.jpg": "/assets/tilda/static.tildacdn.com/tild6163-3362-4462-b832-643662643866/2025-01-30_222329.jpg",
   "https://static.tildacdn.com/tild6166-3065-4364-a137-313737303335/W-0TUNEnK7we9ZMo3o_Q.jpg": "/assets/tilda/static.tildacdn.com/tild6166-3065-4364-a137-313737303335/W-0TUNEnK7we9ZMo3o_Q.jpg",
   "https://static.tildacdn.com/tild6232-6634-4435-a337-306130383663/xj1OR6ahskxZK-_iw-Js.jpg": "/assets/tilda/static.tildacdn.com/tild6232-6634-4435-a337-306130383663/xj1OR6ahskxZK-_iw-Js.jpg",
   "https://static.tildacdn.com/tild6334-3439-4435-b735-623836396330/noroot.png": "/assets/tilda/static.tildacdn.com/tild6334-3439-4435-b735-623836396330/noroot.png",
@@ -92,8 +90,8 @@
   "https://static.tildacdn.com/tild6632-6163-4431-a131-333164393132/404.svg": "/assets/tilda/static.tildacdn.com/tild6632-6163-4431-a131-333164393132/404.svg",
   "https://static.tildacdn.com/ws/project11459881/tilda-blocks-page411719409.min.css?t=1797328623": "/assets/tilda/static.tildacdn.com/ws/project11459881/tilda-blocks-page411719409.min.css",
   "https://static.tildacdn.com/ws/project11459881/tilda-blocks-page411719409.min.js?t=1797328623": "/assets/tilda/static.tildacdn.com/ws/project11459881/tilda-blocks-page411719409.min.js",
-  "https://static.tildacdn.com/ws/project11459881/tilda-blocks-page59712183.min.css?t=1797329134": "/assets/tilda/static.tildacdn.com/ws/project11459881/tilda-blocks-page59712183.min.css",
-  "https://static.tildacdn.com/ws/project11459881/tilda-blocks-page59712183.min.js?t=1797329134": "/assets/tilda/static.tildacdn.com/ws/project11459881/tilda-blocks-page59712183.min.js",
+  "https://static.tildacdn.com/ws/project11459881/tilda-blocks-page59712183.min.css?t=1797759375": "/assets/tilda/static.tildacdn.com/ws/project11459881/tilda-blocks-page59712183.min.css",
+  "https://static.tildacdn.com/ws/project11459881/tilda-blocks-page59712183.min.js?t=1797759375": "/assets/tilda/static.tildacdn.com/ws/project11459881/tilda-blocks-page59712183.min.js",
   "https://static.tildacdn.com/ws/project11459881/tilda-blocks-page61090935.min.css?t=1797328659": "/assets/tilda/static.tildacdn.com/ws/project11459881/tilda-blocks-page61090935.min.css",
   "https://static.tildacdn.com/ws/project11459881/tilda-blocks-page61090935.min.js?t=1797328659": "/assets/tilda/static.tildacdn.com/ws/project11459881/tilda-blocks-page61090935.min.js",
   "https://static.tildacdn.com/ws/project11459881/tilda-blocks-page61092135.min.css?t=1797328641": "/assets/tilda/static.tildacdn.com/ws/project11459881/tilda-blocks-page61092135.min.css",

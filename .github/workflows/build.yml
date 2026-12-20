@@ -37,7 +37,7 @@ jobs:
           fi
           head -1 data.csv | grep -q 'Название' || { echo 'Таблица не скачалась'; rm -f data.csv; }
           DAY=$(TZ=Asia/Yekaterinburg date +%F)
-          SUM=$( (cat data.csv 2>/dev/null; echo "$DAY"; cat build.py .github/workflows/build.yml) | sha256sum | cut -c1-40)
+          SUM=$( (cat data.csv 2>/dev/null; echo "$DAY"; cat build.py .github/workflows/build.yml tilda/manifest.json 2>/dev/null) | sha256sum | cut -c1-40)
           echo "sum=$SUM" >> "$GITHUB_OUTPUT"
 
       - name: Проверить, менялись ли данные
@@ -74,6 +74,16 @@ jobs:
         run: if [ -f data.csv ]; then python build.py data.csv; else python build.py; fi
         env:
           POLYGON_PAGES_URL: ${{ vars.POLYGON_PAGES_URL || 'https://unklev.github.io/polygon-pages' }}
+
+      # Тестовая копия сайта без Тильды (главная из снимка tilda/, турниры на том же домене): …/_preview/, закрыта от поиска
+      - name: Собрать тестовую копию сайта без Тильды
+        if: steps.check.outputs.changed == 'true' && hashFiles('tilda/manifest.json') != ''
+        run: if [ -f data.csv ]; then python build.py data.csv; else python build.py; fi
+        env:
+          POLYGON_ROOT: '1'
+          POLYGON_NOINDEX: '1'
+          POLYGON_OUT: public/_preview
+          POLYGON_PAGES_URL: ${{ format('{0}/_preview', vars.POLYGON_PAGES_URL || 'https://unklev.github.io/polygon-pages') }}
 
       - uses: actions/upload-pages-artifact@v3
         if: steps.check.outputs.changed == 'true'

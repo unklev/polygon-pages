@@ -483,7 +483,7 @@ BASE = urlparse(SITE).path.rstrip('/')  # для адреса вида user.gith
 
 def write(path, content):
     if BASE and path.endswith(('/', '.html')):
-        content = re.sub(r'(href|src)="/(?!/)', r'\1="%s/' % BASE, content)
+        content = re.sub(r'(href|src)="/(?!/)(?!%s/)' % re.escape(BASE.strip('/')), r'\1="%s/' % BASE, content)
     full = os.path.join(OUT, path.strip('/'), 'index.html') if path.endswith('/') else os.path.join(OUT, path.strip('/'))
     os.makedirs(os.path.dirname(full), exist_ok=True)
     with open(full, 'w', encoding='utf-8') as f:
@@ -541,6 +541,8 @@ def tilda_pages():
         # (одним проходом: SITE тестовой копии сам содержит turniry.thepolygon.ru)
         h = re.sub(r'https?://(turniry\.)?thepolygon\.ru(/(?=["\'#?]))?',
                    lambda m: SITE + (CAT if m.group(1) and m.group(2) else (m.group(2) or '')), h)
+        # файлы Тильды упоминаются и вне href/src (data-original, url(...) в стилях и скриптах)
+        h = re.sub(r'(?<![\w/.-])/assets/tilda/', BASE + '/assets/tilda/', h)
         if NOINDEX:
             h = re.sub(r'<meta name="robots"[^>]*>', '', h)
             h = h.replace('<head>', '<head><meta name="robots" content="noindex, nofollow">', 1)

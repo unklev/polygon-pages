@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Снимок страниц Тильды для переезда с Тильды.
+
+Скачивает готовые страницы thepolygon.ru (главная, «Организаторам», политика, 404) и все файлы,
+которые они берут с серверов Тильды (стили, скрипты, картинки, шрифты), в папку tilda/:
+
+    tilda/pages/index.html, organizers.html, privacy.html, 404.html
+    tilda/assets/<хост>/<путь>     — копии файлов tildacdn
+    tilda/manifest.json            — что и откуда скачано
+
+Адреса файлов в HTML заменяются на /assets/tilda/…, в CSS — на относительные.
+Адреса turniry.thepolygon.ru и thepolygon.ru не трогаем: их подставляет build.py под нужный домен.
+Счётчик статистики Тильды убирается; форма заявки и загрузка афиши переводятся на наш обработчик
+(/assets/forms.js, отправка в Apps Script).
+
+Запуск: python tilda_snapshot.py  (нужен интернет; в репозитории — workflow «Снимок Тильды»).
+"""
+import hashlib
+import json
+import os
+import posixpath
+import re
+import sys
+import time
+import urllib.request
+from urllib.parse import urljoin, urlparse
+
+SRC = os.environ.get('TILDA_SITE', 'https://thepolygon.ru').rstrip('/')
+OUT = os.environ.get('TILDA_OUT', 'tilda')
+PAGES = {'/': 'index.html', '/organizers': 'organizers.html', '/privacy': 'privacy.html', '/404': '404.html'}
+HOSTS = ('static.tildacdn.com', 'thb.tildacdn.com', 'optim.tildacdn.com', 'ws.tildacdn.com')
+# файлы Тильды, которые на нашем хостинге не нужны или не работают
+DROP_SCRIPTS = re.compile(r'<script[^>]*src="[^"]*(tilda-stat-|neo\.tildaapi\.com|tilda-fallback-)[^"]*"[^>]*>\s*</script>', re.I)
+UA = 'Mozilla/5.0 (compatible; polygon-snapshot/1.0; +https://thepolygon.ru)'
+URL_RE = re.compile(r'https?://(?:%s)/[^"\'\s)<>\\]+' % '|'.join(re.escape(h) for h in HOSTS), re.I)
+CSS_URL_RE = re.compile(r'url\(\s*([\'"]?)([^\'")]+)\1\s*\)', re.I)
+
+done = {}      # исходный адрес → локальный путь от корня сайта (/assets/tilda/…)
+failed = []
+
+
+def get(url, tries=3):
+    for i in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': UA})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return r.status, r.read(), r.headers.get('Content-Type', '')
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return 404, e.read(), e.headers.get('Content-Type', '')
+            err = e
+        except Exception as e:  # noqa
+            err = e
+        time.sleep(2 * (i + 1))
+    raise RuntimeError('%s: %s' % (url, err))
+
+
+def local_path(url):
+    """https://static.tildacdn.com/tild…/photo.svg?x=1 → /assets/tilda/static.tildacdn.com/tild…/photo.svg"""
+    u = urlparse(url)
+    path = u.path
+    if path.endswith('/') or not posixpath.basename(path):
+        path += 'index'
+    if u.query and not path.endswith(('.css', '.js')):
+        # у thb.tildacdn.com размер в пути, у остальных query не влияет на файл; на всякий случай различаем
+        stem, ext = posixpath.splitext(path)
+        path = '%s-%s%s' % (stem, hashlib.sha1(u.query.encode()).hexdigest()[:8], ext)
+    return '/assets/tilda/%s%s' % (u.netloc.lower(), path)
+
+
+def save(rel, data):
+    full = os.path.join(OUT, 'assets', rel[len('/assets/tilda/'):])
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    with open(full, 'wb') as f:
+        f.write(data)
+
+
+def fetch_asset(url):
+    url = url.replace('&amp;', '&')
+    if url in done:
+        return done[url]
+    rel = local_path(url)
+    done[url] = rel
+    try:
+        st, data, ctype = get(url)
+    except Exception as e:  # noqa
+        failed.append(str(e))
+        done[url] = url  # оставляем исходный адрес
+        return url
+    if st != 200:
+        failed.append('%s: HTTP %s' % (url, st))
+        done[url] = url
+        return url
+    if rel.endswith('.css') or 'text/css' in ctype:
+        data = fix_css(data.decode('utf-8', 'replace'), url, rel).encode('utf-8')
+    save(rel, data)
+    return rel
+
+
+def fix_css(css, base_url, rel):
+    """Скачивает всё, на что ссылается CSS (картинки, шрифты, @import), и делает пути относительными."""
+    def sub(m):
+        q, u = m.group(1), m.group(2).strip()
+        if u.startswith('data:') or u.startswith('#'):
+            return m.group(0)
+        absu = urljoin(base_url, u)
+        if urlparse(absu).netloc.lower() not in HOSTS:
+            return m.group(0)
+        loc = fetch_asset(absu)
+        if loc.startswith('http'):
+            return m.group(0)
+        return 'url(%s%s%s)' % (q, posixpath.relpath(loc, posixpath.dirname(rel)), q)
+    css = CSS_URL_RE.sub(sub, css)
+    css = re.sub(r'@import\s+([\'"])([^\'"]+)\1', lambda m: '@import %s%s%s' % (m.group(1), posixpath.relpath(fetch_asset(urljoin(base_url, m.group(2))), posixpath.dirname(rel)) if urlparse(urljoin(base_url, m.group(2))).netloc.lower() in HOSTS else m.group(2), m.group(1)), css)
+    return css
+
+
+UPWIDGET_RE = re.compile(r'<div class="t-upwidget"[^>]*>\s*<input[^>]*?name="([^"]+)"[^>]*>\s*<script[^>]*tilda-upwidget[^>]*>\s*</script>\s*</div>', re.S)
+
+
+def fix_html(html):
+    html = DROP_SCRIPTS.sub('', html)
+    # загрузка афиши через виджет Тильды → обычное поле файла (отправляет наш forms.js)
+    html = UPWIDGET_RE.sub(lambda m: '<div class="t-upwidget pg-file"><input type="file" class="t-input pg-file-input" name="%s" '
+                                     'accept="image/*,.svg" style="padding:10px 0;height:auto"></div>' % m.group(1), html)
+    # inline-стили с url(...) внутри HTML
+    def sub_style(m):
+        absu = m.group(0).replace('&amp;', '&')
+        loc = fetch_asset(absu)
+        return loc
+    html = URL_RE.sub(sub_style, html)
+    # наш обработчик форм — последним скриптом
+    html = html.replace('</body>', '<script src="/assets/forms.js" defer></script></body>', 1)
+    return html
+
+
+def main():
+    os.makedirs(os.path.join(OUT, 'pages'), exist_ok=True)
+    manifest = {'source': SRC, 'date': time.strftime('%Y-%m-%d %H:%M:%S'), 'pages': {}, 'assets': 0, 'failed': []}
+    for path, name in PAGES.items():
+        st, data, _ = get(SRC + path)
+        if st not in (200, 404) or b'<html' not in data[:2000].lower() and b'<!doctype' not in data[:200].lower():
+            print('!! %s: HTTP %s' % (path, st))
+            continue
+        html = fix_html(data.decode('utf-8', 'replace'))
+        with open(os.path.join(OUT, 'pages', name), 'w', encoding='utf-8') as f:
+            f.write(html)
+        manifest['pages'][path] = {'file': name, 'status': st, 'bytes': len(html)}
+        print('%-12s → pages/%s (%d КБ)' % (path, name, len(html) // 1024))
+    try:  # значок сайта
+        st, data, _ = get(SRC + '/favicon.ico')
+        if st == 200 and data:
+            with open(os.path.join(OUT, 'favicon.ico'), 'wb') as f:
+                f.write(data)
+    except Exception as e:  # noqa
+        failed.append('favicon: %s' % e)
+    manifest['assets'] = sum(1 for v in done.values() if not v.startswith('http'))
+    manifest['failed'] = failed
+    manifest['map'] = {k: v for k, v in sorted(done.items())}
+    with open(os.path.join(OUT, 'manifest.json'), 'w', encoding='utf-8') as f:
+        json.dump(manifest, f, ensure_ascii=False, indent=1)
+    print('Файлов скачано: %d, ошибок: %d' % (manifest['assets'], len(failed)))
+    for x in failed[:30]:
+        print('  ', x)
+    if not manifest['pages'].get('/'):
+        sys.exit('Главная не скачалась')
+
+
+if __name__ == '__main__':
+    main()

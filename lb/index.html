@@ -34,6 +34,9 @@ button{cursor:pointer}
 .hero{background:var(--red);color:#fff}
 .hero .wrap{padding-top:28px;padding-bottom:24px;display:grid;gap:10px}
 .hero h1{font-size:clamp(32px,6vw,56px);font-weight:700}
+.head{display:flex;align-items:center;gap:clamp(14px,3vw,28px)}
+.head>div{display:grid;gap:10px}
+.logoimg{flex:none;width:clamp(76px,15vw,150px);aspect-ratio:1;object-fit:cover;background:#fff;border:3px solid #fff}
 .meta{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:15px}
 .live{display:inline-flex;align-items:center;gap:8px}
 .live i{width:9px;height:9px;border-radius:50%;background:#fff;animation:p 1.6s infinite}
@@ -129,8 +132,10 @@ table.lb{border-collapse:separate;border-spacing:0;width:100%;font-size:15px}
 </style>
 <div id="board" hidden>
   <section class="hero"><div class="wrap">
+    <div class="head"><img class="logoimg" id="tLogo" alt="" hidden><div>
     <h1 id="tName"></h1>
     <div class="meta"><span id="tWhen"></span><span id="tScheme"></span><span class="live" id="liveBox"><i></i><span id="tUpd"></span></span></div>
+    </div></div>
   </div></section>
   <nav class="bar"><div class="wrap">
     <div class="tabs" id="divTabs" role="group" aria-label="Категории"></div>
@@ -269,12 +274,14 @@ async function run(){
   if(busy||!queue.length)return;busy=true;
   const op=queue[0];setSave('Сохраняем…');
   try{
-    const body=op.kind==='save'?{action:'lb_save',id:ID,key:KEYV,base:REV,state:S}:{action:'lb_score',id:ID,key:KEYV,ev:op.ev,ath:op.ath,v:op.v};
+    const body=op.kind==='save'?{action:'lb_save',id:ID,key:KEYV,base:REV,state:S}:op.kind==='logo'?{action:'lb_logo',id:ID,key:KEYV,file:op.file}:{action:'lb_score',id:ID,key:KEYV,ev:op.ev,ath:op.ath,v:op.v};
     const r=await api(body);
     if(r.ok){queue.shift();REV=r.data.rev;UPD=r.data.upd;lastOk=Date.now();
+      if(op.kind==='logo'){S.t.logo=r.data.state.t.logo;render(true)}
       if(!queue.length){take(r.data);setSave('Сохранено в '+hm(Date.now()))}}
     else if(r.error==='conflict'){queue=[];take(r.data);hist=[];render(true);setSave('Категории, комплексы или участников только что изменили с другого устройства — показаны свежие данные. Повторите последнее действие.',true)}
     else if(r.error==='bad_key'){queue=[];setSave('Ссылка организатора не подходит — изменения не сохраняются.',true)}
+    else if(r.error==='bad_file'){queue.shift();setSave('Картинка не подошла: нужен PNG, JPG, WebP или SVG.',true)}
     else if(r.error==='too_big'){queue.shift();setSave('Слишком много данных для одного турнира — разделите его.',true)}
     else{queue.shift();setSave('Не сохранилось ('+(r.error||'ошибка')+'). Повторите.',true)}
   }catch(e){setSave('Нет связи — повторим через 5 секунд. Не закрывайте страницу.',true);busy=false;setTimeout(run,5000);return}
@@ -290,7 +297,8 @@ function change(fn,soft){
 /* ---------- таблица ---------- */
 function renderBoard(){
   const t=S.t;
-  $('tName').textContent=t.name||'Без названия';document.title=(t.name||'Лидерборд')+' — результаты онлайн · Полигон';
+  $('tName').textContent=t.name||'Без названия';
+  const lg=$('tLogo');if(t.logo){if(lg.getAttribute('src')!==t.logo)lg.src=t.logo;lg.alt='Логотип: '+(t.name||'');lg.hidden=false}else lg.hidden=true;document.title=(t.name||'Лидерборд')+' — результаты онлайн · Полигон';
   $('tWhen').textContent=[dateRu(t.date),t.city].filter(Boolean).join(' · ');
   $('tScheme').textContent='Зачёт: '+SCHEMES[t.scheme].name.toLowerCase();
   const fresh=Date.now()-lastOk<POLL*3;
@@ -356,6 +364,10 @@ function renderAdmin(){
   }
   if(aTab==='t'){
     h=`<div class="row"><label class="f">Название<input id="tn" value="${esc(S.t.name)}"></label><label class="f s">Дата<input id="td" type="date" value="${esc(S.t.date)}"></label><label class="f">Город<input id="tc" value="${esc(S.t.city)}"></label></div>
+    <p class="note" style="margin:8px 0">Логотип или афиша турнира — показывается рядом с названием</p>
+    <div class="row" style="align-items:center">${S.t.logo?`<img src="${esc(S.t.logo)}" alt="" style="width:88px;height:88px;object-fit:cover;border:1px solid var(--rule)">`:''}
+      <label class="btn" style="cursor:pointer">${S.t.logo?'Заменить':'Загрузить'} картинку<input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label>
+      ${S.t.logo?'<button class="btn" type="button" id="logoDel">Убрать</button>':''}<span class="note" id="logoMsg"></span></div>
     <p class="note" style="margin:8px 0">Как считать общий зачёт</p><div class="radio">${schemeRadios('sch',S.t.scheme)}</div>`;
   }
   $('aPane').innerHTML=h;
@@ -413,6 +425,7 @@ P.addEventListener('change',e=>{
   if(d.df)return change(()=>{const x=S.divs.find(x=>x.id===d.df);if(x)x.name=t.value.trim()||'Категория'},true);
   if(['tn','td','tc'].includes(t.id))return change(()=>{S.t[{tn:'name',td:'date',tc:'city'}[t.id]]=t.value.trim()},true);
   if(t.name==='sch')return change(()=>{S.t.scheme=t.value});
+  if(t.id==='logoFile'&&t.files[0]){$('logoMsg').textContent='Загружаем…';shrink(t.files[0]).then(file=>push({kind:'logo',file})).catch(()=>{$('logoMsg').textContent='Не получилось прочитать картинку.'})}
 });
 P.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||t.tagName!=='INPUT')return;
   if(t.dataset.sc){e.preventDefault();t.dispatchEvent(new Event('change',{bubbles:true}));const nx=[...P.querySelectorAll('[data-sc]')];nx[nx.indexOf(t)+1]?.focus();return}
@@ -422,12 +435,22 @@ P.addEventListener('click',e=>{
   if(d.delA){const a=S.ath.find(x=>x.id===d.delA);if(a&&!confirm('Удалить «'+a.name+'» и его результаты?'))return;return change(()=>{S.ath=S.ath.filter(a=>a.id!==d.delA);for(const k in S.sc)delete S.sc[k][d.delA]})}
   if(d.delE){const ev=S.evs.find(x=>x.id===d.delE);if(ev&&Object.keys(S.sc[ev.id]||{}).length&&!confirm('Удалить комплекс «'+ev.name+'» вместе с результатами?'))return;return change(()=>{S.evs=S.evs.filter(x=>x.id!==d.delE);delete S.sc[d.delE];delete S.done[d.delE]})}
   if(d.delD)return change(()=>{S.divs=S.divs.filter(x=>x.id!==d.delD)});
+  if(b.id==='logoDel')return push({kind:'logo',file:null});
   if(d.up)return change(()=>{const i=+d.up;[S.evs[i-1],S.evs[i]]=[S.evs[i],S.evs[i-1]]});
   if(b.id==='addE')return change(()=>{const id=uid();S.evs.push({id,name:'Комплекс '+(S.evs.length+1),type:'time',cap:600,unit:''});aEv=id});
   if(b.id==='addD'){const n=$('newDiv').value.trim();if(!n)return $('newDiv').focus();return change(()=>{const id=uid();S.divs.push({id,name:n});aDiv=id;if(!div)div=id})}
   if(b.id==='addA'){const lines=$('bulk').value.split('\n').map(l=>l.split(/[;\t]/).map(s=>s.trim())).filter(p=>p[0]);
     if(!lines.length)return $('bulk').focus();change(()=>{for(const [name,club='',city=''] of lines)S.ath.push({id:uid(),name:name.slice(0,80),club,city,div:aDiv})})}
 });
+// Картинку уменьшаем до 800 px по большей стороне, чтобы быстро грузилась; SVG отправляем как есть.
+function shrink(f){
+  const b64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(blob)});
+  if(f.type==='image/svg+xml')return b64(f).then(data=>({data,type:f.type,name:f.name}));
+  return new Promise((ok,no)=>{const img=new Image(),u=URL.createObjectURL(f);img.onerror=no;img.onload=()=>{
+    const k=Math.min(1,800/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
+    const type=f.type==='image/png'?'image/png':'image/jpeg';c.toBlob(bl=>bl?b64(bl).then(data=>ok({data,type,name:f.name})):no(),type,.88)};img.src=u});
+}
 addEventListener('beforeunload',e=>{if(queue.length){e.preventDefault();e.returnValue=''}});
 
 /* ---------- запуск ---------- */

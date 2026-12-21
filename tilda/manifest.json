@@ -1,29 +1,29 @@
 {
- "source": "https://thepolygon.ru",
- "date": "2026-12-20 09:39:23",
+ "source": "https://project11459881.tilda.ws",
+ "date": "2026-12-21 06:28:37",
  "pages": {
   "/": {
    "file": "index.html",
    "status": 200,
-   "bytes": 430026
+   "bytes": 429892
   },
   "/organizers": {
    "file": "organizers.html",
    "status": 200,
-   "bytes": 216216
+   "bytes": 216082
   },
   "/privacy": {
    "file": "privacy.html",
    "status": 200,
-   "bytes": 224345
+   "bytes": 224211
   },
   "/404": {
    "file": "404.html",
    "status": 404,
-   "bytes": 211775
+   "bytes": 211641
   }
  },
- "assets": 82,
+ "assets": 88,
  "failed": [],
  "map": {
   "https://static.tildacdn.com/css/fonts-arial.css": "/assets/tilda/static.tildacdn.com/css/fonts-arial.css",
@@ -35,7 +35,10 @@
   "https://static.tildacdn.com/css/tilda-menusub-1.0.min.css": "/assets/tilda/static.tildacdn.com/css/tilda-menusub-1.0.min.css",
   "https://static.tildacdn.com/css/tilda-popup-1.1.min.css": "/assets/tilda/static.tildacdn.com/css/tilda-popup-1.1.min.css",
   "https://static.tildacdn.com/css/tilda-slds-1.4.min.css": "/assets/tilda/static.tildacdn.com/css/tilda-slds-1.4.min.css",
+  "https://static.tildacdn.com/css/tilda-submenublocks-1.0.min.css": "/assets/tilda/static.tildacdn.com/css/tilda-submenublocks-1.0.min.css",
   "https://static.tildacdn.com/css/tilda-zoom-2.0.min.css": "/assets/tilda/static.tildacdn.com/css/tilda-zoom-2.0.min.css",
+  "https://static.tildacdn.com/fonts/arial/arial-bold.woff2": "/assets/tilda/static.tildacdn.com/fonts/arial/arial-bold.woff2",
+  "https://static.tildacdn.com/fonts/arial/arial.woff2": "/assets/tilda/static.tildacdn.com/fonts/arial/arial.woff2",
   "https://static.tildacdn.com/js/hammer.min.js": "/assets/tilda/static.tildacdn.com/js/hammer.min.js",
   "https://static.tildacdn.com/js/jquery-1.10.2.min.js": "/assets/tilda/static.tildacdn.com/js/jquery-1.10.2.min.js",
   "https://static.tildacdn.com/js/masonry-imagesloaded.min.js": "/assets/tilda/static.tildacdn.com/js/masonry-imagesloaded.min.js",
@@ -43,12 +46,14 @@
   "https://static.tildacdn.com/js/tilda-animation-sbs-1.0.min.js": "/assets/tilda/static.tildacdn.com/js/tilda-animation-sbs-1.0.min.js",
   "https://static.tildacdn.com/js/tilda-conditional-form-1.0.min.js": "/assets/tilda/static.tildacdn.com/js/tilda-conditional-form-1.0.min.js",
   "https://static.tildacdn.com/js/tilda-date-picker-1.0.min.js": "/assets/tilda/static.tildacdn.com/js/tilda-date-picker-1.0.min.js",
-  "https://static.tildacdn.com/js/tilda-events-1.0.min.js": "/assets/tilda/static.tildacdn.com/js/tilda-events-1.0.min.js",
+  "https://static.tildacdn.com/js/tilda-errors-1.0.min.js": "/assets/tilda/static.tildacdn.com/js/tilda-errors-1.0.min.js",
   "https://static.tildacdn.com/js/tilda-forms-1.0.min.js": "/assets/tilda/static.tildacdn.com/js/tilda-forms-1.0.min.js",
+  "https://static.tildacdn.com/js/tilda-forms-custommask-1.0.min.js": "/assets/tilda/static.tildacdn.com/js/tilda-forms-custommask-1.0.min.js",
   "https://static.tildacdn.com/js/tilda-lazyload-1.0.min.js": "/assets/tilda/static.tildacdn.com/js/tilda-lazyload-1.0.min.js",
   "https://static.tildacdn.com/js/tilda-menu-1.0.min.js": "/assets/tilda/static.tildacdn.com/js/tilda-menu-1.0.min.js",
   "https://static.tildacdn.com/js/tilda-menu-widgeticons-1.0.min.js": "/assets/tilda/static.tildacdn.com/js/tilda-menu-widgeticons-1.0.min.js",
   "https://static.tildacdn.com/js/tilda-menusub-1.0.min.js": "/assets/tilda/static.tildacdn.com/js/tilda-menusub-1.0.min.js",
+  "https://static.tildacdn.com/js/tilda-performance-1.0.min.js": "/assets/tilda/static.tildacdn.com/js/tilda-performance-1.0.min.js",
   "https://static.tildacdn.com/js/tilda-phone-mask-1.1.min.js": "/assets/tilda/static.tildacdn.com/js/tilda-phone-mask-1.1.min.js",
   "https://static.tildacdn.com/js/tilda-polyfill-1.0.min.js": "/assets/tilda/static.tildacdn.com/js/tilda-polyfill-1.0.min.js",
   "https://static.tildacdn.com/js/tilda-popup-1.0.min.js": "/assets/tilda/static.tildacdn.com/js/tilda-popup-1.0.min.js",
@@ -57,6 +62,7 @@
   "https://static.tildacdn.com/js/tilda-slds-1.4.min.js": "/assets/tilda/static.tildacdn.com/js/tilda-slds-1.4.min.js",
   "https://static.tildacdn.com/js/tilda-stat-1.0.min.js": "/assets/tilda/static.tildacdn.com/js/tilda-stat-1.0.min.js",
   "https://static.tildacdn.com/js/tilda-submenublocks-1.0.min.js": "/assets/tilda/static.tildacdn.com/js/tilda-submenublocks-1.0.min.js",
+  "https://static.tildacdn.com/js/tilda-undercut-1.0.min.js": "/assets/tilda/static.tildacdn.com/js/tilda-undercut-1.0.min.js",
   "https://static.tildacdn.com/js/tilda-variant-select-1.0.min.js": "/assets/tilda/static.tildacdn.com/js/tilda-variant-select-1.0.min.js",
   "https://static.tildacdn.com/js/tilda-zero-1.2.min.js": "/assets/tilda/static.tildacdn.com/js/tilda-zero-1.2.min.js",
   "https://static.tildacdn.com/js/tilda-zero-scale-1.0.min.js": "/assets/tilda/static.tildacdn.com/js/tilda-zero-scale-1.0.min.js",

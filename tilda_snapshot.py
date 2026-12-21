@@ -21,6 +21,7 @@ import json
 import os
 import posixpath
 import re
+import shutil
 import sys
 import time
 import urllib.request
@@ -192,11 +193,58 @@ def fix_libs():
             f.write(body)
 
 
+def refix():
+    """Тильда не отдаёт страницы (защита от ботов) — чиним уже сохранённый снимок: распаковываем сжатые
+    файлы, убираем статистику, докачиваем библиотеки. Страницы и картинки остаются прежними."""
+    mpath = os.path.join(OUT, 'manifest.json')
+    manifest = json.load(open(mpath, encoding='utf-8'))
+    done.update(manifest.get('map') or {})
+    n = 0
+    for d, _, fs in os.walk(os.path.join(OUT, 'assets')):
+        for fn in fs:
+            full = os.path.join(d, fn)
+            data = open(full, 'rb').read()
+            if data[:2] == b'\x1f\x8b':
+                with open(full, 'wb') as f:
+                    f.write(unzip(data))
+                n += 1
+    for name in os.listdir(os.path.join(OUT, 'pages')):
+        full = os.path.join(OUT, 'pages', name)
+        html = open(full, encoding='utf-8').read()
+        new = re.sub(r'<script[^>]*src="[^"]*(tilda-stat-|tilda-events-)[^"]*"[^>]*>\s*</script>', '', html)
+        if new != html:
+            with open(full, 'w', encoding='utf-8') as f:
+                f.write(new)
+    fix_libs()
+    manifest['refixed'] = time.strftime('%Y-%m-%d %H:%M:%S')
+    manifest['assets'] = sum(1 for v in done.values() if not v.startswith('http'))
+    manifest['failed'] = (manifest.get('failed') or []) + failed
+    manifest['map'] = {k: v for k, v in sorted(done.items())}
+    with open(mpath, 'w', encoding='utf-8') as f:
+        json.dump(manifest, f, ensure_ascii=False, indent=1)
+    print('Снимок исправлен: распаковано %d файлов, библиотек всего %d, ошибок %d' % (n, manifest['assets'], len(failed)))
+    for x in failed[:30]:
+        print('  ', x)
+
+
 def main():
+    pages = {}
+    for path, name in PAGES.items():
+        try:
+            pages[path] = get(SRC + path)
+        except Exception as e:  # noqa
+            pages = None
+            print('!! Тильда не отдала %s: %s' % (path, e))
+            break
+    if pages is None:
+        if os.path.exists(os.path.join(OUT, 'manifest.json')):
+            return refix()
+        sys.exit('Тильда недоступна, а прежнего снимка нет')
+    shutil.rmtree(OUT, ignore_errors=True)
     os.makedirs(os.path.join(OUT, 'pages'), exist_ok=True)
     manifest = {'source': SRC, 'date': time.strftime('%Y-%m-%d %H:%M:%S'), 'pages': {}, 'assets': 0, 'failed': []}
     for path, name in PAGES.items():
-        st, data, _ = get(SRC + path)
+        st, data, _ = pages[path]
         if b'/assets/tilda/' in data:  # домен уже смотрит на наш сайт, а не на Тильду
             sys.exit('По адресу %s уже наша копия, а не Тильда — задайте TILDA_SITE (адрес проекта на tilda.ws)' % (SRC + path))
         if st not in (200, 404) or b'<html' not in data[:2000].lower() and b'<!doctype' not in data[:200].lower():

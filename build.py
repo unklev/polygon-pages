@@ -522,6 +522,13 @@ def tilda_map():
         return {}
 
 
+NO_MAIL = (
+    ('на адрес электронной почты Оператора info@thepolygon.ru', 'по телефону Оператора +7 (902) 879-54-55'),
+    ('посредством электронной почты на электронный адрес Оператора info@thepolygon.ru', 'по телефону Оператора +7 (902) 879-54-55'),
+    ('с помощью электронной почты info@thepolygon.ru', 'по телефону +7 (902) 879-54-55'),
+)
+
+
 def tilda_pages():
     """Кладёт в сайт страницы и файлы из снимка Тильды. Возвращает True, если снимок есть и включён ROOT."""
     src = os.path.join(TILDA_DIR, 'pages')
@@ -537,6 +544,11 @@ def tilda_pages():
         if not os.path.exists(f):
             continue
         h = open(f, encoding='utf-8').read()
+        # почта info@thepolygon.ru не настроена — убираем её из подвала, а в политике оставляем телефон
+        h = re.sub(r"<div class='tn-atom'><a[^>]*mailto:info@thepolygon\.ru[^>]*>[^<]*</a></div>",
+                   "<div class='tn-atom'></div>", h)
+        for a, b in NO_MAIL:
+            h = h.replace(a, b)
         # ссылки на каталог и страницы турниров — на этот же домен
         # (одним проходом: SITE тестовой копии сам содержит turniry.thepolygon.ru)
         h = re.sub(r'https?://(turniry\.)?thepolygon\.ru(/(?=["\'#?]))?',

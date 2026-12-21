@@ -25,7 +25,7 @@ jobs:
           python-version: '3.12'
 
       - name: Скачать страницы и файлы Тильды
-        run: rm -rf tilda && python tilda_snapshot.py
+        run: python tilda_snapshot.py   # если Тильда не отдаёт страницы — чинит уже сохранённый снимок
 
       - name: Сохранить снимок в репозиторий
         run: |

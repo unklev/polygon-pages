@@ -539,6 +539,8 @@ def tilda_pages():
     if os.path.exists(os.path.join(TILDA_DIR, 'favicon.ico')):
         shutil.copy(os.path.join(TILDA_DIR, 'favicon.ico'), os.path.join(OUT, 'favicon.ico'))
     write('/assets/forms.js', FORMS_JS % (json.dumps(EXEC_URL), METRIKA_ID or '0'))
+    if os.path.isdir('lb'):  # лидерборды: статическая страница, данные берёт из Apps Script
+        shutil.copytree('lb', os.path.join(OUT, 'lb'), dirs_exist_ok=True)
     for name, path in (('index.html', '/'), ('organizers.html', '/organizers.html'), ('privacy.html', '/privacy.html'), ('404.html', '/404.html')):
         f = os.path.join(src, name)
         if not os.path.exists(f):

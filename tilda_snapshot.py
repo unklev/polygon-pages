@@ -15,6 +15,7 @@
 
 Запуск: python tilda_snapshot.py  (нужен интернет; в репозитории — workflow «Снимок Тильды»).
 """
+import gzip
 import hashlib
 import json
 import os
@@ -25,12 +26,13 @@ import time
 import urllib.request
 from urllib.parse import urljoin, urlparse
 
-SRC = os.environ.get('TILDA_SITE', 'https://thepolygon.ru').rstrip('/')
+# технический адрес проекта на Тильде: thepolygon.ru теперь смотрит на наш сайт в Яндексе
+SRC = os.environ.get('TILDA_SITE', 'https://project11459881.tilda.ws').rstrip('/')
 OUT = os.environ.get('TILDA_OUT', 'tilda')
 PAGES = {'/': 'index.html', '/organizers': 'organizers.html', '/privacy': 'privacy.html', '/404': '404.html'}
 HOSTS = ('static.tildacdn.com', 'thb.tildacdn.com', 'optim.tildacdn.com', 'ws.tildacdn.com')
 # файлы Тильды, которые на нашем хостинге не нужны или не работают
-DROP_SCRIPTS = re.compile(r'<script[^>]*src="[^"]*(tilda-stat-|neo\.tildaapi\.com|tilda-fallback-)[^"]*"[^>]*>\s*</script>', re.I)
+DROP_SCRIPTS = re.compile(r'<script[^>]*src="[^"]*(tilda-stat-|tilda-events-|neo\.tildaapi\.com|tilda-fallback-)[^"]*"[^>]*>\s*</script>', re.I)
 UA = 'Mozilla/5.0 (compatible; polygon-snapshot/1.0; +https://thepolygon.ru)'
 URL_RE = re.compile(r'https?://(?:%s)/[^"\'\s)<>\\]+' % '|'.join(re.escape(h) for h in HOSTS), re.I)
 CSS_URL_RE = re.compile(r'url\(\s*([\'"]?)([^\'")]+)\1\s*\)', re.I)
@@ -39,15 +41,25 @@ done = {}      # исходный адрес → локальный путь о�
 failed = []
 
 
+def unzip(data):
+    """CDN Тильды иногда отдаёт файлы сжатыми (gzip) даже без запроса — распаковываем."""
+    if data[:2] == b'\x1f\x8b':
+        try:
+            return gzip.decompress(data)
+        except Exception:  # noqa
+            pass
+    return data
+
+
 def get(url, tries=3):
     for i in range(tries):
         try:
             req = urllib.request.Request(url, headers={'User-Agent': UA})
             with urllib.request.urlopen(req, timeout=60) as r:
-                return r.status, r.read(), r.headers.get('Content-Type', '')
+                return r.status, unzip(r.read()), r.headers.get('Content-Type', '')
         except urllib.error.HTTPError as e:
             if e.code == 404:
-                return 404, e.read(), e.headers.get('Content-Type', '')
+                return 404, unzip(e.read()), e.headers.get('Content-Type', '')
             err = e
         except Exception as e:  # noqa
             err = e
@@ -134,11 +146,59 @@ def fix_html(html):
     return html
 
 
+# Скрипты Тильды подгружают библиотеки сами: "https://static.tildacdn."+зона()+"/js/<имя>.min.js".
+# Переводим такие адреса на наши копии и докачиваем все упомянутые библиотеки.
+DYN_RE = re.compile(r'"https://static\.tildacdn\."\+[\w$.]+\(\)\+')
+LIB_RE = re.compile(r'(tilda-[a-z0-9-]+-\d\.\d+\.min\.(?:js|css))')
+FILE_RE = re.compile(r'["\']/((?:lib|js|css)/[\w./-]+\.(?:png|svg|gif|js|css))')
+# статистика, ошибки и замеры скорости уходят на серверы Тильды — заменяем пустышками
+STUBS = {'tilda-stat-1.0.min.js': 'window.tildastat=function(){};',
+         'tilda-events-1.0.min.js': '', 'tilda-errors-1.0.min.js': '', 'tilda-performance-1.0.min.js': ''}
+LOCAL = '/assets/tilda/static.tildacdn.com'
+
+
+def fix_libs():
+    root = os.path.join(OUT, 'assets', 'static.tildacdn.com')
+    seen = set()
+    for _ in range(3):  # докачанные библиотеки тоже могут что-то подгружать
+        want = set()
+        for d, _, fs in os.walk(root):
+            for fn in fs:
+                if not fn.endswith('.js'):
+                    continue
+                path = os.path.join(d, fn)
+                js = open(path, encoding='utf-8', errors='replace').read()
+                want.update(LIB_RE.findall(js))
+                for m in DYN_RE.finditer(js):
+                    fm = FILE_RE.match(js[m.end():])
+                    if fm:
+                        want.add(fm.group(1))
+                new = DYN_RE.sub('"' + LOCAL + '"+', js)
+                if new != js:
+                    with open(path, 'w', encoding='utf-8') as f:
+                        f.write(new)
+        todo = sorted(w for w in want - seen)
+        if not todo:
+            break
+        for w in todo:
+            seen.add(w)
+            rel = w if '/' in w else (('css/' if w.endswith('.css') else 'js/') + w)
+            if not os.path.exists(os.path.join(root, rel)):
+                fetch_asset('https://static.tildacdn.com/' + rel)
+    for name, body in STUBS.items():
+        full = os.path.join(root, 'js', name)
+        os.makedirs(os.path.dirname(full), exist_ok=True)
+        with open(full, 'w', encoding='utf-8') as f:
+            f.write(body)
+
+
 def main():
     os.makedirs(os.path.join(OUT, 'pages'), exist_ok=True)
     manifest = {'source': SRC, 'date': time.strftime('%Y-%m-%d %H:%M:%S'), 'pages': {}, 'assets': 0, 'failed': []}
     for path, name in PAGES.items():
         st, data, _ = get(SRC + path)
+        if b'/assets/tilda/' in data:  # домен уже смотрит на наш сайт, а не на Тильду
+            sys.exit('По адресу %s уже наша копия, а не Тильда — задайте TILDA_SITE (адрес проекта на tilda.ws)' % (SRC + path))
         if st not in (200, 404) or b'<html' not in data[:2000].lower() and b'<!doctype' not in data[:200].lower():
             print('!! %s: HTTP %s' % (path, st))
             continue
@@ -147,6 +207,7 @@ def main():
             f.write(html)
         manifest['pages'][path] = {'file': name, 'status': st, 'bytes': len(html)}
         print('%-12s → pages/%s (%d КБ)' % (path, name, len(html) // 1024))
+    fix_libs()
     try:  # значок сайта
         st, data, _ = get(SRC + '/favicon.ico')
         if st == 200 and data:

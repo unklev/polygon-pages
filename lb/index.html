@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лидерборд — Полигон</title>
+<meta name="description" content="Онлайн-лидерборд для соревнований по кроссфиту и функциональному многоборью: места, очки и результаты по категориям в реальном времени. Бесплатно для организаторов.">
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&display=swap">
+<style>
+:root{--red:#E20B2D;--bg:#fff;--ink:#131313;--gray:#F5F5F5;--rule:#D9D9D9;--muted:#666;--pale:#FFF1F3;--display:'Oswald','Arial Narrow',sans-serif;--sans:Arial,'Helvetica Neue',sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);font-weight:600;text-transform:uppercase;line-height:1.05;margin:0}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.scroll{overflow-x:auto}
+.note{font-size:13px;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--ink);background:var(--bg);font-family:var(--display);font-size:14px;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:var(--ink)}
+.btn.dark{background:var(--ink);color:#fff}.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{border-bottom:3px solid var(--ink)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
+.logo{display:flex;align-items:center;gap:14px;font-family:var(--display);font-size:26px;font-weight:700;letter-spacing:.02em;text-decoration:none}
+.logo small{font:700 12px/1.4 var(--sans);text-transform:uppercase;border-left:2px solid var(--ink);padding-left:14px}
+.hero{background:var(--red);color:#fff}
+.hero .wrap{padding-top:28px;padding-bottom:24px;display:grid;gap:10px}
+.hero h1{font-size:clamp(32px,6vw,56px);font-weight:700}
+.meta{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:15px}
+.live{display:inline-flex;align-items:center;gap:8px}
+.live i{width:9px;height:9px;border-radius:50%;background:#fff;animation:p 1.6s infinite}
+.live.off i{animation:none;opacity:.4}
+@keyframes p{50%{opacity:.25}}
+@media(max-width:600px){.logo{font-size:22px}.logo small{display:none}.top .btn{min-height:40px;padding:0 10px;font-size:12px;white-space:nowrap}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="https://thepolygon.ru/">ПОЛИГОН<small>Лидерборд</small></a>
+  <button class="btn" id="mode" type="button" hidden>Панель организатора</button>
+</div></header>
+
+<!-- ================= создание ================= -->
+<style>
+#start .hero h1{max-width:900px}
+#start .hero p{margin:0;max-width:720px;font-size:18px}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;padding-top:28px;padding-bottom:8px}
+.how div{border-top:3px solid var(--ink);padding-top:10px}
+.how b{display:block;font:600 20px/1.2 var(--display);text-transform:uppercase;margin-bottom:4px}
+.make{background:var(--gray);border-top:1px solid var(--rule);margin-top:28px;padding:28px 0 56px}
+.make h2{font-size:30px;margin-bottom:16px}
+.card{background:#fff;border:1px solid var(--rule);padding:20px;max-width:820px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:12px}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--muted);flex:1 1 200px}
+label.f.s{flex:0 1 160px}
+.f input,.f select,.f textarea,.cell input,.cell select{min-height:44px;border:1px solid var(--rule);background:#fff;padding:0 10px;font-size:16px;color:var(--ink);width:100%}
+.f textarea{padding:10px;min-height:110px;resize:vertical}
+.radio{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.radio label{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--rule);padding:12px;flex:1 1 260px;cursor:pointer;background:#fff}
+.radio input{margin-top:4px}.radio b{display:block}
+.err{color:var(--red);font-size:14px;min-height:21px;margin:8px 0 0}
+.keybox{border:2px solid var(--red);background:var(--pale);padding:16px;margin:0 0 16px;display:grid;gap:10px}
+.keybox code{font-size:14px;overflow-wrap:anywhere;background:#fff;padding:8px;border:1px solid var(--rule)}
+</style>
+<div id="start" hidden>
+  <section class="hero"><div class="wrap">
+    <h1>Онлайн-лидерборд для вашего турнира</h1>
+    <p>Бесплатно. Вносите результаты с телефона — места и очки считаются сами, участники и зрители видят таблицу сразу.</p>
+  </div></section>
+  <div class="wrap how">
+    <div><b>Любой формат</b>Комплексы на время с тайм-капом и на максимум: килограммы, повторения, баллы.</div>
+    <div><b>Свой зачёт</b>Сумма мест или очки по таблице CrossFit Games — выбираете для каждого турнира.</div>
+    <div><b>Несколько судей</b>Ссылку организатора можно дать судьям — каждый вносит свой комплекс со своего телефона.</div>
+  </div>
+  <section class="make"><div class="wrap">
+    <h2>Создать лидерборд</h2>
+    <form class="card" id="newForm" novalidate>
+      <div class="row"><label class="f">Название турнира<input id="nName" required maxlength="150" placeholder="Кубок Урала 2027"></label></div>
+      <div class="row"><label class="f s">Дата<input id="nDate" type="date"></label><label class="f">Город<input id="nCity" maxlength="80"></label></div>
+      <p class="note" style="margin:4px 0 8px">Как считать общий зачёт (можно поменять позже)</p>
+      <div class="radio" id="nScheme"></div>
+      <div class="row"><label class="f">Ваше имя и телефон или Telegram — чтобы мы могли помочь, если что-то пойдёт не так<input id="nContact" required maxlength="200" placeholder="Иван, @ivan или +7 900 000-00-00"></label></div>
+      <button class="btn red" type="submit" id="nGo">Создать</button>
+      <p class="err" id="nErr" role="alert"></p>
+    </form>
+  </div></section>
+</div>
+
+<!-- ================= лидерборд ================= -->
+<style>
+.bar{border-bottom:1px solid var(--rule);position:sticky;top:0;background:#fff;z-index:5}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-top:12px;padding-bottom:12px}
+.tabs{display:flex;gap:6px;overflow-x:auto;flex:1 1 420px;scrollbar-width:none}
+.tabs button{flex:none;min-height:40px;padding:0 14px;border:1px solid var(--ink);background:#fff;font-family:var(--display);font-size:14px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
+.tabs button span{opacity:.6;margin-left:6px}
+.find{flex:0 1 260px;min-height:40px;border:1px solid var(--rule);padding:0 12px;font-size:16px;background:#fff}
+main{padding:20px 0 48px}
+table.lb{border-collapse:separate;border-spacing:0;width:100%;font-size:15px}
+.lb th{font:500 12px/1.2 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 12px;border-bottom:2px solid var(--ink);white-space:nowrap;vertical-align:bottom;background:#fff}
+.lb th small{display:block;font:11px var(--sans);text-transform:none;letter-spacing:0;margin-top:3px}
+.lb th small.live{color:var(--red)}
+.lb td{padding:10px 12px;border-bottom:1px solid var(--rule);vertical-align:middle;background:#fff}
+.lb tr:hover td{background:var(--gray)}
+.lb .pl{font:700 24px/1 var(--display);width:56px;text-align:center}
+.lb tr.p1 .pl{color:var(--red)}
+.lb .who{min-width:180px}
+.lb .who b{display:block;font-weight:700}
+.lb .who span{font-size:13px;color:var(--muted)}
+.lb .tot{font:700 22px/1 var(--display);white-space:nowrap}
+.lb .ev{white-space:nowrap;min-width:92px}
+.lb .ev b{font:600 18px/1 var(--display)}
+.lb .ev span{display:block;font-size:13px;color:var(--muted);margin-top:3px}
+.lb .ev.best b{color:var(--red)}
+.lb .ev.none,.lb .ev.prov b{color:var(--muted)}
+.lb th.sk,.lb td.sk{position:sticky;left:0;z-index:1}
+.lb td.sk2,.lb th.sk2{position:sticky;left:56px;z-index:1;box-shadow:6px 0 6px -6px rgba(0,0,0,.25)}
+.lb tr.hit td{background:var(--pale)}
+.empty{padding:40px 0;color:var(--muted)}
+@media(max-width:600px){.lb{font-size:14px}.lb td,.lb th{padding:8px}.lb .pl{width:44px;font-size:20px}.lb td.sk2,.lb th.sk2{left:44px}.lb .who{min-width:140px}}
+</style>
+<div id="board" hidden>
+  <section class="hero"><div class="wrap">
+    <h1 id="tName"></h1>
+    <div class="meta"><span id="tWhen"></span><span id="tScheme"></span><span class="live" id="liveBox"><i></i><span id="tUpd"></span></span></div>
+  </div></section>
+  <nav class="bar"><div class="wrap">
+    <div class="tabs" id="divTabs" role="group" aria-label="Категории"></div>
+    <input class="find" id="find" type="search" placeholder="Найти участника или клуб" aria-label="Поиск">
+  </div></nav>
+  <main class="wrap">
+    <div class="scroll"><table class="lb" id="tbl"></table></div>
+    <p class="empty" id="empty" hidden></p>
+    <p class="note" id="rules"></p>
+    <p class="note">Лидерборд ведёт организатор турнира. <a href="/lb/">Сделать такой для своего турнира</a></p>
+  </main>
+</div>
+
+<!-- ================= панель организатора ================= -->
+<style>
+#admin{border-top:3px solid var(--ink);background:var(--gray);padding:24px 0 56px}
+#admin h2{font-size:28px;margin-bottom:6px}
+.atabs{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 18px}
+.pane{background:#fff;border:1px solid var(--rule);padding:18px}
+table.ed{border-collapse:collapse;width:100%}
+.ed td,.ed th{border-bottom:1px solid var(--rule);padding:6px;text-align:left;vertical-align:middle}
+.ed th{font:500 12px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.ed .num{width:48px;font:700 18px var(--display);text-align:center}
+.ed input.bad{border-color:var(--red);background:var(--pale)}
+.x{min-width:44px;min-height:44px;border:1px solid var(--rule);background:#fff}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;align-items:center}
+.msg{min-height:20px;font-size:13px;color:var(--red);margin-top:6px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;margin-top:10px}
+.chk input{width:20px;height:20px}
+#saveState{font-size:13px;color:var(--muted)}
+#saveState.bad{color:var(--red)}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<section id="admin" hidden><div class="wrap">
+  <div class="keybox" id="newKey" hidden>
+    <b>Лидерборд создан. Сохраните ссылку организатора — только по ней можно вносить результаты:</b>
+    <code id="keyLink"></code>
+    <div><button class="btn dark" type="button" id="copyKey">Скопировать ссылку</button> <span class="note">Её можно дать судьям. Всем остальным давайте обычную ссылку на страницу без «#k=…».</span></div>
+  </div>
+  <h2>Панель организатора</h2>
+  <p class="note">Изменения сохраняются сами и сразу видны в таблице выше. Начните с категорий и комплексов, потом добавьте участников.</p>
+  <div class="atabs" id="aTabs" role="group" aria-label="Разделы"></div>
+  <div class="pane" id="aPane"></div>
+  <div class="tools">
+    <button class="btn" id="undo" type="button">Отменить</button>
+    <button class="btn" id="copyPub" type="button">Скопировать ссылку для зрителей</button>
+    <span id="saveState" role="status"></span>
+  </div>
+</div></section>
+
+<div class="wrap" id="loading"><p class="empty">Загружаем…</p></div>
+
+<script>
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table');c.dataset.l=t.tHead?.rows[0]?.cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});
+{
+const API='https://script.google.com/macros/s/AKfycbyGgRhjg6cIgroXVK4XWciZ-jAIpkbPZv9iB4nMYm0eYRG1O1Jdfd63bM8dzRZuonLYrQ/exec';
+const POLL=20000;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const GAMES=[100,94,88,84,80,76,72,68,64,60,58,56,54,52,50,48,46,44,42,40,38,36,34,32,30,28,26,24,22,20,18,16,14,12,10,8,6,4,2];
+const SCHEMES={places:{name:'Сумма мест',hint:'Место в каждом комплексе = очки. Побеждает тот, у кого сумма меньше.'},
+  points:{name:'Очки по таблице',hint:'1 место — 100 очков, 2 — 94, 3 — 88 и дальше по таблице CrossFit Games. Побеждает тот, у кого больше очков.'}};
+const TYPES={time:'На время (меньше — лучше)',max:'Максимум (больше — лучше)'};
+const months=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const dateRu=s=>{const m=String(s||'').match(/^(\d{4})-(\d\d)-(\d\d)$/);return m?+m[3]+' '+months[+m[2]-1]+' '+m[1]:''};
+const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+
+/* ---------- результаты ---------- */
+const sec=s=>{const m=String(s).trim().match(/^(?:(\d+):)?(\d{1,3})[:.,](\d{1,2})$/);if(!m)return null;return (+m[1]||0)*3600+ +m[2]*60+ +m[3]};
+const clock=t=>{t=Math.round(t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
+function parse(ev,str){
+  str=String(str??'').trim();if(!str)return {ok:true,v:null};
+  if(ev.type==='time'){
+    const c=str.match(/^(?:cap|кап|к)\s*\+?\s*(\d+)$/i)||str.match(/^\+\s*(\d+)$/);
+    if(c){if(!ev.cap)return {ok:false,err:'У комплекса не задан тайм-кап (раздел «Комплексы»)'};return {ok:true,v:{r:+c[1]}}}
+    const t=sec(str);if(t==null)return {ok:false,err:'Время пишите как 9:45, не уложился в кап — CAP 145'};
+    if(ev.cap&&t>ev.cap)return {ok:false,err:'Больше тайм-капа '+clock(ev.cap)+' — впишите CAP и повторения'};
+    return {ok:true,v:{t}};
+  }
+  const n=Number(str.replace(',','.').replace(/\s/g,''));
+  if(!isFinite(n)||n<0)return {ok:false,err:'Нужно число'};
+  return {ok:true,v:{n}};
+}
+const show=(ev,v)=>v==null?'':ev.type==='time'?(v.t!=null?clock(v.t):'CAP '+v.r):(String(v.n).replace('.',',')+(ev.unit?' '+ev.unit:''));
+const raw=(ev,v)=>v==null?'':ev.type==='time'?(v.t!=null?clock(v.t):'CAP '+v.r):String(v.n).replace('.',',');
+const rank=(ev,v)=>ev.type==='time'?(v.t!=null?v.t:1e7-v.r):-v.n;
+
+/* ---------- подсчёт ---------- */
+function eventPlaces(ev,list){
+  const sc=S.sc[ev.id]||{};
+  const got=list.filter(a=>sc[a.id]!=null).map(a=>({id:a.id,k:rank(ev,sc[a.id])})).sort((x,y)=>x.k-y.k);
+  const pl={};got.forEach((g,i)=>{pl[g.id]=i&&g.k===got[i-1].k?pl[got[i-1].id]:i+1});
+  return {pl,count:got.length};
+}
+// Комплекс идёт в зачёт, когда он отмечен завершённым или результат есть у всех в категории.
+function standings(divId){
+  const list=S.ath.filter(a=>a.div===divId),N=list.length,pts=S.t.scheme==='points';
+  const evs=S.evs.map(ev=>{const e=eventPlaces(ev,list);return {ev,...e,counts:e.count>0&&(S.done[ev.id]||e.count===N)}});
+  const rows=list.map(a=>{
+    const per=evs.map(e=>{const p=e.pl[a.id];const place=p??N;return {p,place,pts:pts?(p?GAMES[p-1]||0:0):place,counts:e.counts}});
+    const c=per.filter(x=>x.counts);
+    return {a,per,total:c.reduce((s,x)=>s+x.pts,0),sorted:c.map(x=>x.place).sort((x,y)=>x-y)};
+  });
+  const cmp=(x,y)=>{if(x.total!==y.total)return pts?y.total-x.total:x.total-y.total;
+    for(let i=0;i<x.sorted.length;i++)if(x.sorted[i]!==y.sorted[i])return x.sorted[i]-y.sorted[i];return 0};
+  rows.sort(cmp);rows.forEach((r,i)=>{r.place=i&&cmp(r,rows[i-1])===0?rows[i-1].place:i+1});
+  return {rows,evs};
+}
+
+/* ---------- связь с сервером ---------- */
+async function api(body){
+  const r=await fetch(API,{method:'POST',body:JSON.stringify(body)});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  return r.json();
+}
+async function load(){
+  const r=await fetch(API+'?lb='+encodeURIComponent(ID)+'&_='+Date.now());
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  return r.json();
+}
+
+/* ---------- состояние ---------- */
+const params=new URLSearchParams(location.search);
+const ID=(params.get('id')||'').toLowerCase().replace(/[^a-z0-9-]/g,'');
+let S=null,REV=0,UPD=0,KEYV=null,admin=false,hist=[],queue=[],busy=false,lastOk=0;
+let div=null,q='',aTab='res',aEv=null,aDiv=null;
+const blank=()=>({t:{name:'',date:'',city:'',scheme:'places'},divs:[],evs:[],ath:[],sc:{},done:{}});
+const norm=s=>{s=Object.assign(blank(),s||{});s.sc=s.sc||{};s.done=s.done||{};return s};
+function take(data){S=norm(data.state);REV=data.rev;UPD=data.upd||Date.now();lastOk=Date.now()}
+
+function setSave(t,bad){const e=$('saveState');e.textContent=t;e.classList.toggle('bad',!!bad)}
+function push(op){queue.push(op);run()}
+async function run(){
+  if(busy||!queue.length)return;busy=true;
+  const op=queue[0];setSave('Сохраняем…');
+  try{
+    const body=op.kind==='save'?{action:'lb_save',id:ID,key:KEYV,base:REV,state:S}:{action:'lb_score',id:ID,key:KEYV,ev:op.ev,ath:op.ath,v:op.v};
+    const r=await api(body);
+    if(r.ok){queue.shift();REV=r.data.rev;UPD=r.data.upd;lastOk=Date.now();
+      if(!queue.length){take(r.data);setSave('Сохранено в '+hm(Date.now()))}}
+    else if(r.error==='conflict'){queue=[];take(r.data);hist=[];render(true);setSave('Категории, комплексы или участников только что изменили с другого устройства — показаны свежие данные. Повторите последнее действие.',true)}
+    else if(r.error==='bad_key'){queue=[];setSave('Ссылка организатора не подходит — изменения не сохраняются.',true)}
+    else if(r.error==='too_big'){queue.shift();setSave('Слишком много данных для одного турнира — разделите его.',true)}
+    else{queue.shift();setSave('Не сохранилось ('+(r.error||'ошибка')+'). Повторите.',true)}
+  }catch(e){setSave('Нет связи — повторим через 5 секунд. Не закрывайте страницу.',true);busy=false;setTimeout(run,5000);return}
+  busy=false;renderBoard();run();
+}
+// Изменение устройства турнира: применяем у себя и отправляем всё целиком.
+function change(fn,soft){
+  const {sc,...rest}=S;hist.push({k:'s',st:JSON.stringify(rest)});if(hist.length>40)hist.shift();
+  fn();UPD=Date.now();if(soft){renderBoard();$('undo').disabled=false}else render(true);
+  if(!queue.slice(busy?1:0).some(o=>o.kind==='save'))push({kind:'save'});
+}
+
+/* ---------- таблица ---------- */
+function renderBoard(){
+  const t=S.t;
+  $('tName').textContent=t.name||'Без названия';document.title=(t.name||'Лидерборд')+' — результаты онлайн · Полигон';
+  $('tWhen').textContent=[dateRu(t.date),t.city].filter(Boolean).join(' · ');
+  $('tScheme').textContent='Зачёт: '+SCHEMES[t.scheme].name.toLowerCase();
+  const fresh=Date.now()-lastOk<POLL*3;
+  $('liveBox').classList.toggle('off',!fresh);$('tUpd').textContent=UPD?'обновлено в '+hm(UPD):'';
+  if(!S.divs.some(x=>x.id===div))div=S.divs[0]?.id;
+  $('divTabs').innerHTML=S.divs.map(x=>`<button type="button" data-d="${esc(x.id)}" aria-pressed="${x.id===div}">${esc(x.name)}<span>${S.ath.filter(a=>a.div===x.id).length}</span></button>`).join('');
+  if(!S.divs.length){$('tbl').innerHTML='';$('empty').hidden=false;$('empty').textContent='Организатор ещё не заполнил лидерборд.';$('rules').textContent='';return}
+  const {rows,evs}=standings(div),pts=t.scheme==='points';
+  const ql=q.trim().toLowerCase();
+  const shown=ql?rows.filter(r=>(r.a.name+' '+r.a.club+' '+r.a.city).toLowerCase().includes(ql)):rows;
+  $('empty').hidden=!!shown.length;$('empty').textContent=rows.length?'Никого не нашлось.':'В этой категории пока нет участников.';
+  const head=e=>{const ev=e.ev,kind=ev.type==='time'?'время'+(ev.cap?', кап '+clock(ev.cap):''):(ev.unit||'максимум');
+    return `<th>${esc(ev.name)}${!e.count?'<small>ещё не начался</small>':e.counts?`<small>${esc(kind)}</small>`:'<small class="live">идёт · в зачёт после завершения</small>'}</th>`};
+  $('tbl').innerHTML=shown.length?`<thead><tr><th class="sk">Место</th><th class="sk2">Участник</th><th>${pts?'Очки':'Сумма мест'}</th>${evs.map(head).join('')}</tr></thead><tbody>${
+    shown.map(r=>`<tr class="p${r.place}${ql?' hit':''}"><td class="pl sk">${r.place}</td><td class="who sk2"><b>${esc(r.a.name)}</b><span>${esc([r.a.club,r.a.city].filter(Boolean).join(' · '))}</span></td><td class="tot">${r.total}</td>${
+      r.per.map((x,i)=>{const e=evs[i],ev=e.ev,v=(S.sc[ev.id]||{})[r.a.id];
+        if(!e.count)return '<td class="ev none">—</td>';
+        return x.p?`<td class="ev${e.counts?'':' prov'}${x.p===1&&e.counts?' best':''}"><b>${x.p} место</b><span>${esc(show(ev,v))}${pts&&e.counts?' · '+x.pts+' очк.':''}</span></td>`:`<td class="ev none"><b>—</b><span>нет результата</span></td>`}).join('')
+    }</tr>`).join('')}</tbody>`:'';
+  $('rules').textContent=SCHEMES[t.scheme].hint+' Комплекс идёт в общий зачёт, когда у всех в категории есть результат или организатор отметил его завершённым. После этого у кого нет результата — '+(pts?'0 очков':'последнее место в категории')+'. При равенстве выше тот, у кого лучше места в комплексах.';
+}
+
+/* ---------- панель организатора ---------- */
+const ATABS=[['res','Результаты'],['ath','Участники'],['evs','Комплексы'],['divs','Категории'],['t','Турнир']];
+const opt=(list,sel)=>list.map(x=>`<option value="${esc(x.id)}"${x.id===sel?' selected':''}>${esc(x.name)}</option>`).join('');
+const schemeRadios=(name,cur)=>Object.entries(SCHEMES).map(([k,s])=>`<label><input type="radio" name="${name}" value="${k}"${cur===k?' checked':''}><span><b>${s.name}</b><span class="note">${s.hint}</span></span></label>`).join('');
+function renderAdmin(){
+  $('mode').hidden=!KEYV;$('mode').textContent=admin?'Закрыть панель':'Панель организатора';
+  $('admin').hidden=!admin;if(!admin)return;
+  $('undo').disabled=!hist.length;
+  if(!aTab||(aTab==='res'&&!S.evs.length))aTab=S.divs.length?(S.evs.length?(S.ath.length?'res':'ath'):'evs'):'divs';
+  $('aTabs').innerHTML=ATABS.map(([k,n])=>`<button class="btn${k===aTab?' dark':''}" type="button" data-a="${k}">${n}</button>`).join('');
+  if(!S.evs.some(e=>e.id===aEv))aEv=S.evs[0]?.id;if(!S.divs.some(d=>d.id===aDiv))aDiv=div||S.divs[0]?.id;
+  let h='';
+  const needDiv='<p class="note">Сначала добавьте категорию — раздел «Категории».</p>';
+  if(aTab==='res'){
+    const ev=S.evs.find(e=>e.id===aEv);
+    h=`<div class="row"><label class="f">Комплекс<select id="aEv">${opt(S.evs,aEv)}</select></label><label class="f">Категория<select id="aDiv">${opt(S.divs,aDiv)}</select></label></div>`;
+    if(!ev)h+='<p class="note">Сначала добавьте комплекс — раздел «Комплексы».</p>';
+    else{
+      const list=S.ath.filter(a=>a.div===aDiv),{pl}=eventPlaces(ev,list),sc=S.sc[ev.id]||{};
+      h+=`<p class="note">${ev.type==='time'?'Время — 9:45 или 1:02:30. Не уложился в кап'+(ev.cap?' '+clock(ev.cap):'')+' — CAP и число повторений, например CAP 145.':'Число'+(ev.unit?', '+esc(ev.unit):'')+'. Дробное — через запятую.'} Пустое поле — результата нет. Enter — к следующему участнику.</p>
+      <table class="ed"><thead><tr><th>Место</th><th>Участник</th><th>Результат</th></tr></thead><tbody>${list.map(a=>`<tr><td class="num">${pl[a.id]??''}</td><td>${esc(a.name)}<div class="note">${esc(a.club)}</div></td><td class="cell" style="width:170px"><input data-sc="${esc(a.id)}" value="${esc(raw(ev,sc[a.id]))}" inputmode="${ev.type==='time'?'text':'decimal'}" autocomplete="off" aria-label="Результат: ${esc(a.name)}"></td></tr>`).join('')||'<tr><td colspan="3" class="note">В категории нет участников.</td></tr>'}</tbody></table><div class="msg" id="msg"></div>
+      <label class="chk"><input type="checkbox" id="evDone"${S.done[ev.id]?' checked':''}> Комплекс завершён во всех категориях — считать в общем зачёте, даже если у кого-то нет результата</label>`;
+    }
+  }
+  if(aTab==='ath'){
+    if(!S.divs.length)h=needDiv;else{
+    const list=S.ath.filter(a=>a.div===aDiv),dn=esc(S.divs.find(d=>d.id===aDiv)?.name||'');
+    h=`<div class="row"><label class="f">Категория<select id="aDiv">${opt(S.divs,aDiv)}</select></label></div>
+    ${list.length?`<table class="ed stack"><thead><tr><th>Имя</th><th>Клуб</th><th>Город</th><th>Категория</th><th></th></tr></thead><tbody>${list.map(a=>`<tr><td class="cell"><input data-af="name" data-id="${esc(a.id)}" value="${esc(a.name)}" aria-label="Имя"></td><td class="cell"><input data-af="club" data-id="${esc(a.id)}" value="${esc(a.club)}" aria-label="Клуб"></td><td class="cell"><input data-af="city" data-id="${esc(a.id)}" value="${esc(a.city)}" aria-label="Город"></td><td class="cell"><select data-af="div" data-id="${esc(a.id)}" aria-label="Категория">${opt(S.divs,a.div)}</select></td><td><button class="x" type="button" data-del-a="${esc(a.id)}" aria-label="Удалить ${esc(a.name)}">✕</button></td></tr>`).join('')}</tbody></table>`:`<p class="note">В категории «${dn}» пока нет участников.</p>`}
+    <div class="row" style="margin-top:16px"><label class="f">Добавить — по строке на участника или команду: имя; клуб; город. Можно вставить столбцы из таблицы.<textarea id="bulk" placeholder="Иван Петров; Iron Box; Екатеринбург"></textarea></label></div>
+    <button class="btn red" type="button" id="addA">Добавить в «${dn}»</button>`}
+  }
+  if(aTab==='evs'){
+    h=`${S.evs.length?`<table class="ed stack"><thead><tr><th>Комплекс</th><th>Как считается</th><th>Тайм-кап</th><th>Единица</th><th>Завершён</th><th></th></tr></thead><tbody>${S.evs.map((e,i)=>`<tr><td class="cell"><input data-ef="name" data-id="${e.id}" value="${esc(e.name)}" aria-label="Название"></td><td class="cell"><select data-ef="type" data-id="${e.id}" aria-label="Как считается">${Object.entries(TYPES).map(([k,n])=>`<option value="${k}"${k===e.type?' selected':''}>${n}</option>`).join('')}</select></td><td class="cell">${e.type==='time'?`<input data-ef="cap" data-id="${e.id}" value="${e.cap?clock(e.cap):''}" placeholder="12:00" aria-label="Тайм-кап">`:''}</td><td class="cell">${e.type==='max'?`<input data-ef="unit" data-id="${e.id}" value="${esc(e.unit)}" placeholder="кг, повт." aria-label="Единица">`:''}</td><td><input type="checkbox" data-done="${e.id}"${S.done[e.id]?' checked':''} aria-label="Завершён" style="width:22px;height:22px"></td><td style="white-space:nowrap"><button class="x" type="button" data-up="${i}" aria-label="Выше"${i?'':' disabled'}>↑</button> <button class="x" type="button" data-del-e="${e.id}" aria-label="Удалить">✕</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">Комплексов пока нет.</p>'}
+    <div class="msg" id="msg"></div><button class="btn red" type="button" id="addE">Добавить комплекс</button>
+    <p class="note">Если поменять «как считается» у комплекса с результатами, его результаты удалятся.</p>`;
+  }
+  if(aTab==='divs'){
+    h=`${S.divs.length?`<table class="ed"><tbody>${S.divs.map(d=>{const n=S.ath.filter(a=>a.div===d.id).length;return `<tr><td class="cell"><input data-df="${d.id}" value="${esc(d.name)}" aria-label="Название категории"></td><td class="note" style="width:110px">${n} уч.</td><td style="width:56px"><button class="x" type="button" data-del-d="${d.id}" aria-label="Удалить"${n?' disabled title="Сначала перенесите или удалите участников"':''}>✕</button></td></tr>`}).join('')}</tbody></table>`:'<p class="note">Категорий пока нет. Например: «Мужчины · Профи», «Женщины · Любители», «Команды».</p>'}
+    <div class="row" style="margin-top:14px"><label class="f">Новая категория<input id="newDiv" placeholder="Мужчины · Профи"></label><button class="btn red" type="button" id="addD">Добавить</button></div>`;
+  }
+  if(aTab==='t'){
+    h=`<div class="row"><label class="f">Название<input id="tn" value="${esc(S.t.name)}"></label><label class="f s">Дата<input id="td" type="date" value="${esc(S.t.date)}"></label><label class="f">Город<input id="tc" value="${esc(S.t.city)}"></label></div>
+    <p class="note" style="margin:8px 0">Как считать общий зачёт</p><div class="radio">${schemeRadios('sch',S.t.scheme)}</div>`;
+  }
+  $('aPane').innerHTML=h;
+}
+// force: перерисовать и панель, даже если в ней сейчас печатают
+function render(force){
+  renderBoard();
+  const a=document.activeElement,inPane=$('aPane').contains(a);
+  if(!force&&inPane&&a.tagName!=='BUTTON'){$('mode').hidden=!KEYV;$('undo').disabled=!hist.length;return}
+  // после перерисовки возвращаем фокус в то же поле
+  let sel=null;
+  if(inPane){if(a.id)sel='#'+a.id;else{const k=Object.keys(a.dataset)[0];if(k){const att='data-'+k.replace(/[A-Z]/g,c=>'-'+c.toLowerCase());sel='['+att+'="'+CSS.escape(a.dataset[k])+'"]'+(a.dataset.af?'[data-af="'+a.dataset.af+'"]':'')+(a.dataset.ef?'[data-ef="'+a.dataset.ef+'"]':'')}}}
+  renderAdmin();
+  if(sel){const b=$('aPane').querySelector(sel);if(b)b.focus()}
+}
+
+/* ---------- события панели ---------- */
+$('mode').onclick=()=>{admin=!admin;aDiv=div;renderAdmin();if(admin)$('admin').scrollIntoView({behavior:'smooth'})};
+$('divTabs').onclick=e=>{const b=e.target.closest('[data-d]');if(b){div=b.dataset.d;renderBoard()}};
+$('find').oninput=e=>{q=e.target.value;renderBoard()};
+// Отмена последнего действия: результат возвращаем прежним, устройство турнира — целиком.
+$('undo').onclick=()=>{const u=hist.pop();if(!u)return;
+  if(u.k==='r'){const sc=(S.sc[u.ev]??={});if(u.old==null)delete sc[u.ath];else sc[u.ath]=u.old;
+    if(S.evs.some(e=>e.id===u.ev)&&S.ath.some(a=>a.id===u.ath))push({kind:'score',ev:u.ev,ath:u.ath,v:u.old})}
+  else{const prev=JSON.parse(u.st);S=norm({...prev,sc:S.sc});if(!queue.slice(busy?1:0).some(o=>o.kind==='save'))push({kind:'save'})}
+  UPD=Date.now();render(true)};
+const copy=async(text,btn)=>{try{await navigator.clipboard.writeText(text);const o=btn.textContent;btn.textContent='Скопировано';setTimeout(()=>btn.textContent=o,1500)}catch(e){prompt('Скопируйте ссылку:',text)}};
+const pubUrl=()=>location.origin+'/lb/?id='+ID;
+$('copyPub').onclick=e=>copy(pubUrl(),e.currentTarget);
+$('copyKey').onclick=e=>copy($('keyLink').textContent,e.currentTarget);
+$('aTabs').onclick=e=>{const b=e.target.closest('[data-a]');if(b){aTab=b.dataset.a;renderAdmin()}};
+const P=$('aPane');
+P.addEventListener('change',e=>{
+  const t=e.target,d=t.dataset;
+  if(t.id==='aEv'){aEv=t.value;return renderAdmin()}
+  if(t.id==='aDiv'){aDiv=t.value;div=aDiv;renderBoard();return renderAdmin()}
+  if(t.id==='evDone')return change(()=>{if(t.checked)S.done[aEv]=true;else delete S.done[aEv]});
+  if(d.done)return change(()=>{if(t.checked)S.done[d.done]=true;else delete S.done[d.done]});
+  if(d.sc){const ev=S.evs.find(x=>x.id===aEv),r=parse(ev,t.value);
+    if(!r.ok){t.classList.add('bad');$('msg').textContent=r.err;return}
+    t.classList.remove('bad');$('msg').textContent='';
+    const sc=(S.sc[ev.id]??={}),old=sc[d.sc]??null;
+    if(JSON.stringify(old)===JSON.stringify(r.v))return;
+    hist.push({k:'r',ev:ev.id,ath:d.sc,old});if(hist.length>40)hist.shift();if(r.v==null)delete sc[d.sc];else sc[d.sc]=r.v;
+    UPD=Date.now();push({kind:'score',ev:ev.id,ath:d.sc,v:r.v});
+    const list=S.ath.filter(a=>a.div===aDiv),{pl}=eventPlaces(ev,list);
+    P.querySelectorAll('[data-sc]').forEach(x=>{x.closest('tr').querySelector('.num').textContent=pl[x.dataset.sc]??''});
+    $('undo').disabled=false;renderBoard();return}
+  if(d.af)return change(()=>{const a=S.ath.find(x=>x.id===d.id);if(a)a[d.af]=t.value.trim()},d.af!=='div');
+  if(d.ef){const ev=S.evs.find(x=>x.id===d.id);if(!ev)return;
+    if(d.ef==='cap'){const c=t.value.trim()?sec(t.value):0;if(c==null){t.classList.add('bad');$('msg').textContent='Кап пишите как 12:00';return}
+      t.classList.remove('bad');return change(()=>{ev.cap=c},true)}
+    if(d.ef==='type')return change(()=>{ev.type=t.value;S.sc[ev.id]={}});
+    return change(()=>{ev[d.ef]=t.value.trim()},true)}
+  if(d.df)return change(()=>{const x=S.divs.find(x=>x.id===d.df);if(x)x.name=t.value.trim()||'Категория'},true);
+  if(['tn','td','tc'].includes(t.id))return change(()=>{S.t[{tn:'name',td:'date',tc:'city'}[t.id]]=t.value.trim()},true);
+  if(t.name==='sch')return change(()=>{S.t.scheme=t.value});
+});
+P.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||t.tagName!=='INPUT')return;
+  if(t.dataset.sc){e.preventDefault();t.dispatchEvent(new Event('change',{bubbles:true}));const nx=[...P.querySelectorAll('[data-sc]')];nx[nx.indexOf(t)+1]?.focus();return}
+  if(t.id==='newDiv'){e.preventDefault();$('addD').click()}});
+P.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.delA){const a=S.ath.find(x=>x.id===d.delA);if(a&&!confirm('Удалить «'+a.name+'» и его результаты?'))return;return change(()=>{S.ath=S.ath.filter(a=>a.id!==d.delA);for(const k in S.sc)delete S.sc[k][d.delA]})}
+  if(d.delE){const ev=S.evs.find(x=>x.id===d.delE);if(ev&&Object.keys(S.sc[ev.id]||{}).length&&!confirm('Удалить комплекс «'+ev.name+'» вместе с результатами?'))return;return change(()=>{S.evs=S.evs.filter(x=>x.id!==d.delE);delete S.sc[d.delE];delete S.done[d.delE]})}
+  if(d.delD)return change(()=>{S.divs=S.divs.filter(x=>x.id!==d.delD)});
+  if(d.up)return change(()=>{const i=+d.up;[S.evs[i-1],S.evs[i]]=[S.evs[i],S.evs[i-1]]});
+  if(b.id==='addE')return change(()=>{const id=uid();S.evs.push({id,name:'Комплекс '+(S.evs.length+1),type:'time',cap:600,unit:''});aEv=id});
+  if(b.id==='addD'){const n=$('newDiv').value.trim();if(!n)return $('newDiv').focus();return change(()=>{const id=uid();S.divs.push({id,name:n});aDiv=id;if(!div)div=id})}
+  if(b.id==='addA'){const lines=$('bulk').value.split('\n').map(l=>l.split(/[;\t]/).map(s=>s.trim())).filter(p=>p[0]);
+    if(!lines.length)return $('bulk').focus();change(()=>{for(const [name,club='',city=''] of lines)S.ath.push({id:uid(),name:name.slice(0,80),club,city,div:aDiv})})}
+});
+addEventListener('beforeunload',e=>{if(queue.length){e.preventDefault();e.returnValue=''}});
+
+/* ---------- запуск ---------- */
+async function poll(){
+  if(document.hidden||busy||queue.length)return;
+  try{const r=await load();if(r&&r.state){if(r.rev!==REV){take(r);render()}else{lastOk=Date.now();renderBoard()}}}catch(e){renderBoard()}
+}
+async function openBoard(){
+  $('loading').hidden=false;
+  let r;
+  try{r=await load()}catch(e){$('loading').innerHTML='<p class="empty">Не получилось загрузить лидерборд. Проверьте интернет и обновите страницу.</p>';return}
+  if(!r||r.error){$('loading').innerHTML='<p class="empty">Такого лидерборда нет. <a href="/lb/">Создать новый</a></p>';return}
+  take(r);$('loading').hidden=true;$('board').hidden=false;
+  const m=location.hash.match(/k=([a-f0-9]{20,})/i),saved=store.get('lb-key:'+ID);
+  const k=m?m[1]:saved;
+  if(m)history.replaceState(null,'',location.pathname+location.search);
+  if(k){try{const c=await api({action:'lb_check',id:ID,key:k});if(c.ok){KEYV=k;store.set('lb-key:'+ID,k);admin=!!m||!S.divs.length}}catch(e){}}
+  render(true);
+  setInterval(poll,POLL);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+}
+function openStart(){
+  $('loading').hidden=true;$('start').hidden=false;
+  $('nScheme').innerHTML=schemeRadios('nsch','places');
+  $('newForm').onsubmit=async e=>{
+    e.preventDefault();const err=$('nErr'),go=$('nGo');
+    const name=$('nName').value.trim(),contact=$('nContact').value.trim();
+    if(name.length<3){err.textContent='Напишите название турнира.';return $('nName').focus()}
+    if(contact.length<3){err.textContent='Оставьте контакт — имя и телефон или Telegram.';return $('nContact').focus()}
+    err.textContent='';go.disabled=true;go.textContent='Создаём…';
+    try{
+      const r=await api({action:'lb_create',contact,state:{t:{name,date:$('nDate').value,city:$('nCity').value.trim(),scheme:document.querySelector('[name=nsch]:checked')?.value||'places'}}});
+      if(!r.ok)throw new Error(r.error==='busy'?'Сервис сейчас занят, попробуйте через минуту.':'Не получилось создать лидерборд.');
+      store.set('lb-key:'+r.id,r.key);store.set('lb-new:'+r.id,'1');
+      location.href='/lb/?id='+r.id+'#k='+r.key;
+    }catch(x){err.textContent=x.message||'Нет связи. Попробуйте ещё раз.';go.disabled=false;go.textContent='Создать'}
+  };
+}
+if(ID){
+  openBoard().then(()=>{if(KEYV&&store.get('lb-new:'+ID)){$('keyLink').textContent=pubUrl()+'#k='+KEYV;$('newKey').hidden=false;try{localStorage.removeItem('lb-new:'+ID)}catch(e){}}});
+}else openStart();
+}
+</script>
+</body>
+</html>

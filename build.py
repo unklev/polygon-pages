@@ -544,8 +544,9 @@ def tilda_pages():
         if not os.path.exists(f):
             continue
         h = open(f, encoding='utf-8').read()
-        # почта info@thepolygon.ru не настроена — убираем её из подвала, а в политике оставляем телефон
-        h = re.sub(r"<div class='tn-atom'><a[^>]*mailto:info@thepolygon\.ru[^>]*>[^<]*</a></div>",
+        # из подвала убираем почту info@thepolygon.ru (не настроена; в политике вместо неё телефон)
+        # и ссылку «сайт сделали в punks»
+        h = re.sub(r"<div class='tn-atom'><a[^>]*(?:mailto:info@thepolygon\.ru|punksdesign\.ru)[^>]*>[^<]*</a></div>",
                    "<div class='tn-atom'></div>", h)
         for a, b in NO_MAIL:
             h = h.replace(a, b)

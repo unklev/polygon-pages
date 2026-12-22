@@ -806,6 +806,9 @@ def event_page(e, city_pages, all_ev):
     if e['org']:
         dl += '<div><dt>Организатор</dt><dd>%s</dd></div>' % (('<a href="/org/%s/">%s%s</a><br><a href="/org/%s/" style="font-size:14px;color:var(--muted)">Все турниры организатора →</a>' % (op['slug'], ('<img class="dlogo" src="%s" alt="" loading="lazy">' % E(op['logo'])) if op.get('logo') else '', E(op['name']), op['slug'])) if op else E(e['org']))
     acts = []
+    lb = lb_for(e)
+    if lb:
+        acts.append('<a class="btn" data-goal="lb_click" href="https://thepolygon.ru/lb/?id=%s">Лидерборд онлайн</a>' % E(lb))
     if e['res']:
         acts.append('<a class="btn" data-goal="results_click" href="%s" target="_blank" rel="nofollow noopener">Результаты</a>' % E(e['res']))
     if not e['past'] and reg:
@@ -1082,6 +1085,7 @@ _STORIES = set()
 # ---------------- организаторы ----------------
 ORG_PAGES = {}  # ключ организатора → {'slug', 'name', 'events', 'home', 'logo'}
 LOGOS = {}      # ключ организатора → ссылка на логотип (лист «Организаторы» в таблице)
+LBS = {}        # (название, дата) → id лидерборда на thepolygon.ru/lb/
 
 
 def load_logos():
@@ -1102,6 +1106,29 @@ def load_logos():
                 LOGOS[_orgnorm(r[0])] = url_ok(r[2])
     except Exception as ex:
         print('Логотипы не загрузились:', ex)
+
+
+def _lbnorm(s):
+    return re.sub(r'[^0-9a-zа-яё]+', ' ', (s or '').casefold().replace('ё', 'е')).strip()
+
+
+def load_lbs():
+    """Список лидербордов (скрипт таблицы, ?lbs=1). Турнир связывается с лидербордом по названию и дате."""
+    LBS.clear()
+    try:
+        req = urllib.request.Request(EXEC_URL + '?lbs=1', headers={'User-Agent': 'Mozilla/5.0 polygon-pages'})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            data = json.loads(r.read().decode('utf-8-sig'))
+        for x in data if isinstance(data, list) else []:
+            if re.fullmatch(r'[a-z0-9-]{1,60}', str(x.get('id', ''))) and x.get('name'):
+                LBS[(_lbnorm(x['name']), str(x.get('date') or ''))] = x['id']
+    except Exception as ex:
+        print('Лидерборды не загрузились:', ex)
+
+
+def lb_for(e):
+    n = _lbnorm(e['title'])
+    return LBS.get((n, e['start'].isoformat())) or LBS.get((n, ''))
 
 
 def _orgnorm(s):
@@ -1558,6 +1585,7 @@ def build(events):
 
     ORG_PAGES.clear()
     load_logos()
+    load_lbs()
     _STORIES.clear()
     collect_orgs(events)
     for e in events:

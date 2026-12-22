@@ -509,7 +509,7 @@ async function load(){
 /* ---------- состояние ---------- */
 const params=new URLSearchParams(location.search);
 const ID=(params.get('id')||'').toLowerCase().replace(/[^a-z0-9-]/g,'');
-let S=null,REV=0,UPD=0,KEYV=null,ROLE='',SCOPE=null,admin=false,hist=[],queue=[],busy=false,lastOk=0,JUDGES=null,newJudge=null,LOG=null,REGS=null;
+let jMoving=false,S=null,REV=0,UPD=0,KEYV=null,ROLE='',SCOPE=null,admin=false,hist=[],queue=[],busy=false,lastOk=0,JUDGES=null,newJudge=null,LOG=null,REGS=null;
 const PN=(params.get('p')||'').trim().slice(0,100),QN=params.has('q')?(params.get('q')||'').trim().slice(0,100):null;
 const TV=params.get('tv')==='1';
 let div=null,q='',sortBy='',swiped=false,aTab='res',aEv=null,aDiv=null,view='table',hEv=null,hCfg={n:6,src:'total',o:'up',fill:'even'};
@@ -670,7 +670,7 @@ function renderAdmin(){
   $('undo').disabled=!hist.length;
   document.querySelectorAll('#admin .owner').forEach(x=>x.hidden=!isOwner());
   $('aTitle').textContent=isOwner()?'Панель организатора':'Мои забеги'+(SCOPE?.name?' — '+SCOPE.name:'');
-  if(!isOwner())aTab='jv';
+  if(!isOwner())aTab='jv';else if(aTab==='jv')aTab='res';
   else if(!aTab||(aTab==='res'&&!S.evs.length))aTab=S.divs.length?(S.evs.length?(S.ath.length?'res':'ath'):'evs'):'divs';
   $('aTabs').hidden=!isOwner();$('aIntro').hidden=!isOwner();
   $('aTabs').innerHTML=ATABS.map(([k,n])=>`<button class="btn${k===aTab?' dark':''}" type="button" data-a="${k}">${n}${k==='regs'&&REGS&&REGS.length?' ('+REGS.length+')':''}</button>`).join('');
@@ -735,7 +735,7 @@ function renderAdmin(){
       <label class="f s" style="flex:0 1 230px">Сильнейшие<select id="hO"><option value="up"${c.o!=='down'?' selected':''}>в последнем забеге</option><option value="down"${c.o==='down'?' selected':''}>в первом забеге</option></select></label>
       <label class="f s" style="flex:0 1 260px">Если не делится поровну<select id="hFill"><option value="even"${c.fill!=='full'?' selected':''}>выровнять забеги</option><option value="full"${c.fill==='full'?' selected':''}>полные, остаток отдельно</option></select></label></div>
       <p class="note">${N?`${N} уч. → ${z.length} ${z.length===1?'забег':z.length<5?'забега':'забегов'} (${(c.o==='down'?z:z.slice().reverse()).join(', ')} по порядку). Дорожки: лучший на ${lo[0]}-й, дальше ${lo.slice(1,5).join(', ')}${lo.length>5?'…':'.'}`:'В категории нет участников.'} При смене настроек забеги расставляются заново. Новые результаты забеги сами не меняют — чтобы учесть их, нажмите «Сформировать заново».</p>
-      <div class="row" style="gap:8px"><button class="btn red" type="button" id="hMake"${N?'':' disabled'}>${cur?'Сформировать заново':'Сформировать забеги'}</button><button class="btn" type="button" id="hMakeAll">Для всех категорий</button>${cur?'<button class="btn" type="button" id="hJ">Расставить судей по порядку</button><button class="btn" type="button" id="hDel">Удалить забеги</button>':''}${S.divs.some(d=>heatOf(ev.id,d.id))?'<button class="btn" type="button" id="hPrint">Печать стартовых листов</button>':''}</div>
+      <div class="row" style="gap:8px"><button class="btn red" type="button" id="hMake"${N?'':' disabled'}>${cur?'Сформировать заново':'Сформировать забеги'}</button><button class="btn" type="button" id="hMakeAll">Для всех категорий</button>${cur?'<button class="btn" type="button" id="hJ" title="Во всех категориях этого комплекса">Расставить судей по порядку</button><button class="btn" type="button" id="hDel">Удалить забеги</button>':''}${S.divs.some(d=>heatOf(ev.id,d.id))?'<button class="btn" type="button" id="hPrint">Печать стартовых листов</button>':''}</div>
       ${cur?`<p class="note" style="margin-top:14px">Поменять вручную: выберите участника на дорожке — если он уже стоит в другом месте, они поменяются местами. Судьи встают на дорожки сами по порядку списка «Судьи» (1-й — на 1-ю дорожку…), у любой дорожки судью можно сменить. Судей видите только вы и сами судьи; зрители видят забеги без судей.</p>${heatsHtml(ev,aDiv,true)}`:'<p class="note" style="margin-top:14px">Для этого комплекса и категории забегов ещё нет.</p>'}`}
   }
   if(aTab==='regs'){
@@ -897,7 +897,7 @@ P.addEventListener('click',e=>{
     if(!confirm('Вернуть этот вариант состава турнира? Текущий тоже сохранится в истории.'))return;b.disabled=true;
     return api({action:'lb_restore',id:ID,key:KEYV,i:+d.snap}).then(r=>{if(!r.ok)throw 0;take(r.data);hist=[];LOG=null;render(true);setSave('Состав турнира возвращён.')}).catch(()=>{b.disabled=false;setSave('Не получилось вернуть.',true)})}
   if(b.id==='jPrint'&&newJudge){$('print').innerHTML=`<div class="qrp"><h2>${esc(S.t.name)}</h2><p>Ссылка судьи «${esc(newJudge.name)}»: ${esc(newJudge.scope)}</p>${qrSvg(newJudge.link,320)}<p>${esc(newJudge.link)}</p><p>Не передавайте эту ссылку участникам.</p></div>`;window.print();return}
-  if(b.id==='hJ'){const cur=heatOf(hEv,aDiv);if(!cur)return;if(!(JUDGES||[]).length){alert('Сначала добавьте судей во вкладке «Судьи».');return}return change(()=>{cur.j=autoJ(cur.h)})}
+  if(b.id==='hJ'){if(!(JUDGES||[]).length){alert('Сначала добавьте судей во вкладке «Судьи».');return}const all=Object.values(S.heats[hEv]||{});if(!all.length)return;return change(()=>{for(const H of all)H.j=autoJ(H.h)})}
   if(b.id==='hMake'){if(heatOf(hEv,aDiv)&&!confirm('Расставить забеги заново? Ручные перестановки пропадут.'))return;return change(()=>{const h=makeHeats(aDiv,hCfg);(S.heats[hEv]=S.heats[hEv]||{})[aDiv]={...hCfg,h,j:autoJ(h)}})}
   if(b.id==='hMakeAll'){const hev=S.evs.find(e=>e.id===hEv);const ds=S.divs.filter(d=>S.ath.some(a=>a.div===d.id)&&(!hev||evIn(hev,d.id)));if(ds.some(d=>heatOf(hEv,d.id))&&!confirm('Расставить забеги заново во всех категориях? Ручные перестановки пропадут.'))return;
     return change(()=>{S.heats[hEv]=S.heats[hEv]||{};for(const d of ds){const h=makeHeats(d.id,hCfg);S.heats[hEv][d.id]={...hCfg,h,j:autoJ(h)}}})}
@@ -916,7 +916,8 @@ P.addEventListener('click',e=>{
     $('impMsg').textContent='Добавлено: '+added+(made?', новых категорий: '+made:'')+(skip?', уже были: '+skip:'')+'.';$('bulk').value=''}
   if(b.id==='jAdd'){b.disabled=true;api({action:'lb_judge_add',id:ID,key:KEYV,name:$('jName').value}).then(r=>{
       if(!r.ok)throw 0;JUDGES=r.judges;newJudge={name:$('jName').value.trim()||'Судья',link:pubUrl()+'#j='+r.key,scope:'свои забеги и дорожки'};renderAdmin()}).catch(()=>{b.disabled=false;setSave('Не получилось создать ссылку судьи.',true)});return}
-  if(d.jup){api({action:'lb_judge_move',id:ID,key:KEYV,jid:d.jup,dir:-1}).then(r=>{if(r.ok){JUDGES=r.judges;renderAdmin()}}).catch(()=>{});return}
+  if(d.jup){if(jMoving)return;const i=JUDGES.findIndex(j=>j.id===d.jup);if(i<1)return;jMoving=true;JUDGES=JUDGES.slice();[JUDGES[i-1],JUDGES[i]]=[JUDGES[i],JUDGES[i-1]];renderAdmin();setSave('Сохраняем порядок судей…');
+    api({action:'lb_judge_move',id:ID,key:KEYV,jid:d.jup,dir:-1}).then(r=>{if(r.ok){JUDGES=r.judges;setSave('Порядок судей сохранён')}else setSave('Порядок судей не сохранился — обновите страницу',true)}).catch(()=>setSave('Нет связи — порядок судей не сохранился',true)).finally(()=>{jMoving=false;renderAdmin()});return}
   if(d.jdel){if(!confirm('Удалить судью? Его ссылка перестанет работать, дорожки останутся без судьи.'))return;api({action:'lb_judge_del',id:ID,key:KEYV,jid:d.jdel}).then(r=>{if(r.ok){JUDGES=r.judges;renderAdmin()}});return}
   if(b.id==='jCopy')return copy($('jLink').textContent,b);
 });
@@ -1192,10 +1193,11 @@ async function openBoard(){
   try{r=await load()}catch(e){$('loading').innerHTML='<p class="empty">Не получилось загрузить лидерборд. Проверьте интернет и обновите страницу.</p>';return}
   if(!r||r.error){$('loading').innerHTML='<p class="empty">Такого лидерборда нет. <a href="/lb/">Создать новый</a></p>';return}
   take(r);$('loading').hidden=true;$('board').hidden=false;
-  const m=TV?null:location.hash.match(/[kj]=([a-f0-9]{20,})/i),saved=TV?null:store.get('lb-key:'+ID);
+  // ключ организатора и ключ судьи хранятся раздельно: открыв ссылку судьи, организатор не теряет свою
+  const m=TV?null:location.hash.match(/[kj]=([a-f0-9]{20,})/i),savedK=TV?null:store.get('lb-key:'+ID),savedJ=TV?null:store.get('lb-jkey:'+ID),saved=savedK||savedJ;
   const k=m?m[1]:saved;
   if(m)history.replaceState(null,'',location.pathname+location.search);
-  if(k){try{const c=await api({action:'lb_check',id:ID,key:k});if(c.ok){KEYV=k;ROLE=c.role||'owner';SCOPE=c.scope||null;store.set('lb-key:'+ID,k);admin=!!m||(isOwner()&&!S.divs.length)}else if(saved&&!m)try{localStorage.removeItem('lb-key:'+ID)}catch(e){}}catch(e){}}
+  if(k){try{const c=await api({action:'lb_check',id:ID,key:k});if(c.ok){KEYV=k;ROLE=c.role||'owner';SCOPE=c.scope||null;store.set((isOwner()?'lb-key:':'lb-jkey:')+ID,k);admin=!!m||(isOwner()&&!S.divs.length)}else if(saved&&!m)try{localStorage.removeItem((savedK?'lb-key:':'lb-jkey:')+ID)}catch(e){}}catch(e){}}
   render(true);
   if(TV)startTV();
   const am=location.hash.match(/a=([A-Za-z0-9_-]{1,20})/);if(am)openAth(am[1]);

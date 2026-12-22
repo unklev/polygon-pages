@@ -31,7 +31,8 @@ button{cursor:pointer}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px}
 .logo{display:flex;align-items:center;gap:14px;font-family:var(--display);font-size:26px;font-weight:700;letter-spacing:.02em;text-decoration:none}
 .topr{display:flex;align-items:center;gap:16px}.tfind{font:700 13px var(--sans);text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
-@media (max-width:520px){.tfind{font-size:12px}.top .logo small{display:none}}
+body.tv .topr .tfind{display:none}.tnew{color:var(--red)}
+@media (max-width:520px){.tfind{font-size:12px}.tnew{display:none}.top .logo small{display:none}}
 .logo small{font:700 12px/1.4 var(--sans);text-transform:uppercase;border-left:2px solid var(--ink);padding-left:14px}
 .hero{background:var(--red);color:#fff}
 .hero .wrap{padding-top:28px;padding-bottom:24px;display:grid;gap:10px}
@@ -50,7 +51,7 @@ button{cursor:pointer}
 <body>
 <header class="top"><div class="wrap">
   <a class="logo" href="https://thepolygon.ru/">ПОЛИГОН<small>Лидерборд</small></a>
-  <span class="topr"><a class="tfind" href="/lb/?q=">Найти атлета</a><button class="btn" id="mode" type="button" hidden>Панель организатора</button></span>
+  <span class="topr"><a class="tfind" href="/lb/?q=">Найти атлета</a><a class="tfind tnew" href="/lb/?new=1">Создать лидерборд</a><button class="btn" id="mode" type="button" hidden>Панель организатора</button></span>
 </div></header>
 
 <!-- ================= создание ================= -->
@@ -140,6 +141,7 @@ dialog.desc{border:0;padding:0;max-width:min(560px,calc(100vw - 32px));width:100
 dialog.desc::backdrop{background:rgba(0,0,0,.5)}
 dialog.desc h3{font-size:24px;padding:20px 20px 0}
 dialog.desc .tx{white-space:pre-wrap;padding:14px 20px;line-height:1.55;max-height:65vh;overflow:auto}
+#newDlg{max-height:calc(100vh - 24px);overflow:auto}#newDlg .nd{padding:10px 20px 6px;line-height:1.5}#newDlg ol{margin:6px 0 10px;padding-left:22px}#newDlg li{margin:0 0 6px}#capW{min-height:102px}#newDlg .err{min-height:0}
 dialog.desc .ft{padding:0 20px 20px;text-align:right}
 .sexes{display:flex;gap:6px;flex:0 0 auto}
 .sexes button{min-height:40px;padding:0 14px;border:1px solid var(--rule);background:#fff;font:500 14px var(--display);letter-spacing:.04em;text-transform:uppercase;border-radius:20px}
@@ -293,6 +295,16 @@ table.ed{border-collapse:collapse;width:100%}
   <section class="hero"><div class="wrap"><h1 id="pName"></h1><div class="meta"><span id="pMeta">Все старты в лидербордах Полигона</span></div></div></section>
   <main class="wrap"><form class="find" id="pFind" role="search"><input id="pQ" type="search" placeholder="Фамилия или имя и фамилия" aria-label="Найти атлета" maxlength="100"><button class="btn dark" type="submit">Найти атлета</button></form><div id="pBody"><p class="empty">Загружаем…</p></div></main>
 </div>
+<dialog class="desc" id="newDlg" aria-labelledby="newDlgT"><h3 id="newDlgT">Перед созданием</h3><div class="nd">
+  <p>Как это работает:</p>
+  <ol><li>После создания откроется <b>ссылка организатора</b> — сохраните её: только по ней можно менять турнир.</li>
+  <li>Заполните категории, комплексы и участников — можно вставить список из Excel.</li>
+  <li>Судьям дайте отдельные ссылки, зрителям — обычную ссылку на турнир.</li>
+  <li>В день турнира вносите результаты с телефона, выведите таблицу на экран в зале.</li></ol>
+  <p><a href="/lb/help/" target="_blank" rel="noopener">Полная инструкция для организаторов →</a></p>
+  <div id="capBox"><p class="note" id="capNote">Подтвердите, что вы не робот:</p><div id="capW"></div></div>
+  <p class="err" id="ndErr" role="alert"></p></div>
+  <div class="ft"><button class="btn" type="button" id="ndNo">Отмена</button> <button class="btn red" type="button" id="ndGo">Создать лидерборд</button></div></dialog>
 <dialog class="desc" id="descDlg"><h3 id="descT"></h3><div class="tx" id="descX"></div><div class="ft"><button class="btn dark" type="button" id="descClose">Закрыть</button></div></dialog>
 <div class="wrap" id="loading"><p class="empty">Загружаем…</p></div>
 
@@ -589,7 +601,7 @@ function renderBoard(){
   const hEvs=evsFor(div).filter(ev=>heatOf(ev.id,div));if(!hEvs.length||TV)view='table';
   $('viewTabs').hidden=!hEvs.length||TV;$('viewTabs').innerHTML=hEvs.length?[['table','Таблица'],['heats','Забеги']].map(([k,n])=>`<button type="button" data-v="${k}" aria-pressed="${view===k}">${n}</button>`).join(''):'';
   const hv=view==='heats';$('heatsView').hidden=!hv;$('tw').hidden=hv;
-  if(hv){$('heatsView').innerHTML=hEvs.map(ev=>`<h2>${esc(ev.name)}</h2>${schedText(ev)?`<p class="note"><b>${esc(schedText(ev))}</b></p>`:''}<p class="note">Дорожки от центра: лучший — в центре, второй — слева от него, третий — справа и дальше по очереди. Нажмите на участника, чтобы увидеть его результаты.</p>${heatsHtml(ev,div,false)}`).join('')}
+  if(hv){$('heatsView').innerHTML=hEvs.map(ev=>`<h2>${esc(ev.name)}</h2>${schedText(ev)?`<p class="note"><b>${esc(schedText(ev))}</b></p>`:''}<p class="note">Нажмите на участника, чтобы увидеть его результаты.</p>${heatsHtml(ev,div,false)}`).join('')}
   const {rows,evs}=standings(div),pts=t.scheme==='points';
   const ql=q.trim().toLowerCase();
   if(sortBy&&!evs.some(e=>e.ev.id===sortBy))sortBy='';
@@ -909,14 +921,16 @@ $('regForm').onsubmit=async e=>{e.preventDefault();const m=$('regMsg'),name=$('r
 /* ---------- страница участника: все старты в лидербордах Полигона ---------- */
 $('pFind').onsubmit=e=>{e.preventDefault();const v=$('pQ').value.trim();if(v)location.href='/lb/?q='+encodeURIComponent(v)};
 /* ---------- поиск атлета по всем лидербордам Полигона: каждое слово запроса — начало слова в имени ---------- */
+// участники команды: поле «Состав» через запятую, точку с запятой или с новой строки
+const members=b=>String(b.members||'').split(/[,;\n]+/).map(x=>x.replace(/^\s*\d+[.)]\s*/,'').trim()).filter(x=>ntok(x).length>=2);
 const ntok=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9]+/g,' ').trim().split(' ').filter(Boolean);
 async function openFind(q){
   $('loading').hidden=true;$('profile').hidden=false;$('pName').textContent='Поиск атлета';$('pMeta').textContent='Во всех турнирах с лидербордом Полигона';$('pQ').value=q;document.title=(q?q+' — ':'')+'поиск атлета · Полигон';
   const qt=ntok(q);if(!qt.join('').length||qt.join('').length<2){$('pBody').innerHTML='<p class="empty">Напишите фамилию — можно с именем.</p>';$('pQ').focus();return}
   $('pBody').innerHTML='<p class="empty">Ищем во всех турнирах…</p>';
   const list=await loadOthers(),found=new Map();
-  for(const o of list)for(const b of o.state.ath){const nt=ntok(b.name);if(!qt.every(t=>nt.some(w=>w.startsWith(t))))continue;const k=nkey(b.name);
-    const f=found.get(k)||{name:b.name,t:[],clubs:new Set()};f.t.push({name:o.state.t.name||o.name,date:o.state.t.date||o.date||''});if(b.club)f.clubs.add(b.club);if(b.name.length>f.name.length)f.name=b.name;found.set(k,f)}
+  for(const o of list)for(const b of o.state.ath)for(const nm of [b.name,...members(b)]){const nt=ntok(nm);if(!qt.every(t=>nt.some(w=>w.startsWith(t))))continue;const k=nkey(nm);
+    const f=found.get(k)||{name:nm,t:[],clubs:new Set()};f.t.push({name:(o.state.t.name||o.name)+(nm!==b.name?' — команда «'+b.name+'»':''),date:o.state.t.date||o.date||''});if(b.club)f.clubs.add(b.club);if(nm.length>f.name.length)f.name=nm;found.set(k,f)}
   const res=[...found.values()].sort((a,b)=>b.t.length-a.t.length||a.name.localeCompare(b.name,'ru'));
   const tw=n=>n%10===1&&n%100!==11?'турнир':n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?'турнира':'турниров';
   $('pBody').innerHTML=res.length?`<p class="note">Найдено: ${res.length}${res.length>60?', показаны первые 60 — уточните запрос':''}</p>`+res.slice(0,60).map(f=>{const t=f.t.sort((a,b)=>String(b.date).localeCompare(String(a.date)));
@@ -925,7 +939,7 @@ async function openFind(q){
 async function openProfile(name){
   $('loading').hidden=true;$('profile').hidden=false;$('pName').textContent=name;document.title=name+' — все старты · Полигон';
   const list=await loadOthers(),st=otherStarts({name},list);
-  $('pBody').innerHTML=st.length?st.map(x=>`<div class="start"><h3><a href="/lb/?id=${encodeURIComponent(x.id)}#a=${encodeURIComponent(x.b.id)}">${esc(x.name)}</a></h3><div class="note">${esc([dateRu(x.date),x.city,x.div,[x.b.club,x.b.city].filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</div>
+  $('pBody').innerHTML=st.length?st.map(x=>`<div class="start"><h3><a href="/lb/?id=${encodeURIComponent(x.id)}#a=${encodeURIComponent(x.b.id)}">${esc(x.name)}</a></h3><div class="note">${esc([dateRu(x.date),x.city,x.div,x.team?'в команде «'+x.team+'»':'',[x.b.club,x.b.city].filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</div>
     <div><span class="place">${x.place?x.place+' место':'—'}</span> <span class="note">${x.place?'из '+x.n:'итогов пока нет'}</span></div>
     ${x.evs.length?`<table><thead><tr><th>Комплекс</th><th>Результат</th><th>Место</th></tr></thead><tbody>${x.evs.map(e=>`<tr><td>${esc(e.name)}</td><td>${esc(e.res||'—')}</td><td>${e.p||'—'}</td></tr>`).join('')}</tbody></table>`:''}</div>`).join('')+'<p class="note">Ищем по имени и фамилии среди турниров, которые вели в лидерборде Полигона — у тёзок проверьте клуб.</p>'
     :'<p class="empty">Стартов с таким именем в лидербордах Полигона не нашли.</p>'}
@@ -953,8 +967,8 @@ function loadOthers(){
     return out})().catch(()=>{OTHERS=null;return []});
   return OTHERS}
 function otherStarts(a,list){const k=nkey(a.name),res=[],keep=S;if(!k)return res;
-  try{for(const o of list){S=o.state;for(const b of S.ath){if(nkey(b.name)!==k)continue;const {rows,evs}=standings(b.div),r=rows.find(x=>x.a.id===b.id);
-    res.push({id:o.id,name:S.t.name||o.name,date:S.t.date||o.date,city:S.t.city||o.city,b,div:S.divs.find(d=>d.id===b.div)?.name||'',place:r&&evs.some(e=>e.counts)?r.place:null,n:rows.length,
+  try{for(const o of list){S=o.state;for(const b of S.ath){const inTeam=nkey(b.name)!==k;if(inTeam&&!members(b).some(m=>nkey(m)===k))continue;const {rows,evs}=standings(b.div),r=rows.find(x=>x.a.id===b.id);
+    res.push({team:inTeam?b.name:'',id:o.id,name:S.t.name||o.name,date:S.t.date||o.date,city:S.t.city||o.city,b,div:S.divs.find(d=>d.id===b.div)?.name||'',place:r&&evs.some(e=>e.counts)?r.place:null,n:rows.length,
       evs:evs.filter(e=>e.count).map((e,i)=>{const v=(S.sc[e.ev.id]||{})[b.id],k=evs.indexOf(e);return {name:e.ev.name,res:v?show(e.ev,v):'',p:r&&r.per[k]?r.per[k].p:null}})})}}}
   finally{S=keep}
   return res.sort((x,y)=>String(y.date).localeCompare(String(x.date)))}
@@ -1069,18 +1083,40 @@ async function openBoard(){
 function openStart(){
   $('loading').hidden=true;$('start').hidden=false;
   $('nScheme').innerHTML=schemeRadios('nsch','places');
-  $('newForm').onsubmit=async e=>{
-    e.preventDefault();const err=$('nErr'),go=$('nGo');
+  if(params.has('new'))setTimeout(()=>{$('newForm').scrollIntoView({block:'start'});$('nName').focus({preventScroll:true})},50);
+  // «Создать» → окно: коротко как работает, ссылка на инструкцию, капча (если включена) → создание
+  let cap={key:null,id:null,token:''};
+  const capLoad=async()=>{
+    if(cap.key===null){try{const r=await api({action:'lb_cap'});cap.key=r.ok?r.client||'':''}catch(x){cap.key=''}}
+    $('capBox').hidden=!cap.key;if(!cap.key)return;
+    const draw=()=>{if(cap.id!=null){window.smartCaptcha.reset(cap.id);cap.token='';return}
+      cap.id=window.smartCaptcha.render('capW',{sitekey:cap.key,hl:'ru',callback:t=>{cap.token=t;$('ndErr').textContent=''}});
+      window.smartCaptcha.subscribe(cap.id,'token-expired',()=>{cap.token=''})};
+    if(window.smartCaptcha)return draw();
+    await new Promise((ok,no)=>{window.lbCapReady=ok;const sc=document.createElement('script');sc.src='https://smartcaptcha.cloud.yandex.ru/captcha.js?render=onload&onload=lbCapReady';sc.async=true;sc.onerror=no;document.head.appendChild(sc)})
+      .then(draw,()=>{$('capNote').textContent='Не удалось загрузить проверку «Я не робот». Проверьте интернет и откройте окно ещё раз.'})};
+  $('newForm').onsubmit=e=>{
+    e.preventDefault();const err=$('nErr');
     const name=$('nName').value.trim(),contact=$('nContact').value.trim();
     if(name.length<3){err.textContent='Напишите название турнира.';return $('nName').focus()}
     if(contact.length<3){err.textContent='Оставьте контакт — имя и телефон или Telegram.';return $('nContact').focus()}
-    err.textContent='';go.disabled=true;go.textContent='Создаём…';
+    err.textContent='';$('ndErr').textContent='';$('ndGo').disabled=false;$('ndGo').textContent='Создать лидерборд';
+    $('newDlg').showModal();capLoad();
+  };
+  $('ndNo').onclick=()=>$('newDlg').close();
+  $('newDlg').addEventListener('click',e=>{if(e.target===$('newDlg'))$('newDlg').close()});
+  $('ndGo').onclick=async()=>{
+    const err=$('ndErr'),go=$('ndGo');
+    if(cap.key&&!cap.token){err.textContent='Отметьте «Я не робот».';return}
+    const name=$('nName').value.trim(),contact=$('nContact').value.trim();
+    go.disabled=true;go.textContent='Создаём…';
     try{
-      const r=await api({action:'lb_create',contact,state:{t:{name,date:$('nDate').value,city:$('nCity').value.trim(),scheme:document.querySelector('[name=nsch]:checked')?.value||'places'}}});
-      if(!r.ok)throw new Error(r.error==='busy'?'Сервис сейчас занят, попробуйте через минуту.':'Не получилось создать лидерборд.');
+      const r=await api({action:'lb_create',contact,captcha:cap.token,state:{t:{name,date:$('nDate').value,city:$('nCity').value.trim(),scheme:document.querySelector('[name=nsch]:checked')?.value||'places'}}});
+      if(!r.ok){if(r.error==='captcha'){cap.token='';if(cap.id!=null&&window.smartCaptcha)window.smartCaptcha.reset(cap.id);throw new Error('Проверка «Я не робот» не прошла — отметьте ещё раз.')}
+        throw new Error(r.error==='busy'?'Сервис сейчас занят, попробуйте через минуту.':'Не получилось создать лидерборд.')}
       store.set('lb-key:'+r.id,r.key);store.set('lb-new:'+r.id,'1');
       location.href='/lb/?id='+r.id+'#k='+r.key;
-    }catch(x){err.textContent=x.message||'Нет связи. Попробуйте ещё раз.';go.disabled=false;go.textContent='Создать'}
+    }catch(x){err.textContent=x.message||'Нет связи. Попробуйте ещё раз.';go.disabled=false;go.textContent='Создать лидерборд'}
   };
 }
 if(ID){

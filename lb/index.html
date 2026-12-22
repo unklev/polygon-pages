@@ -153,6 +153,8 @@ dialog.desc th{font:500 12px var(--display);letter-spacing:.06em;text-transform:
 @media print{body>*:not(#print){display:none!important}#print{display:block}#print h2{font:700 18px Arial;margin:18px 0 6px;text-transform:none}#print table{border-collapse:collapse;width:100%;font:11px Arial}#print td,#print th{border:1px solid #999;padding:3px 5px;text-align:left}}
 body.tv .top,body.tv .bar,body.tv #rules,body.tv main>.note,body.tv #swipe,body.tv #admin{display:none!important}
 body.tv{font-size:20px}body.tv .hero h1{font-size:56px}body.tv .lb{font-size:20px}body.tv .lb .pl{font-size:34px;width:80px}body.tv .lb td.sk2,body.tv .lb th.sk2{left:80px}body.tv .lb .ev b{font-size:24px}body.tv .lb .tot{font-size:30px}
+.tvgo{min-height:40px;margin-left:auto}@media(max-width:700px){.tvgo{display:none}}
+#tvExit{display:none;position:fixed;right:16px;bottom:16px;z-index:20;opacity:0;transition:opacity .3s}body.tv #tvExit{display:inline-flex}body.tv.mv #tvExit{opacity:1}body.tv.mv{cursor:auto}body.tv{cursor:none}
 #tvCat{display:none;font:700 40px/1.1 var(--display);text-transform:uppercase;margin:6px 0 14px}body.tv #tvCat{display:block}
 .rfind{width:100%;min-height:48px;border:1px solid var(--rule);padding:0 12px;font-size:17px;margin:0 0 10px}
 .ed input[data-sc]{min-height:52px;font-size:20px;font-family:var(--display)}
@@ -183,9 +185,11 @@ body.tv{font-size:20px}body.tv .hero h1{font-size:56px}body.tv .lb{font-size:20p
     <div class="sexes" id="sexTabs" role="group" aria-label="Пол" hidden></div>
     <input class="find" id="find" type="search" placeholder="Найти участника или клуб" aria-label="Поиск">
     <select class="sortby" id="sortBy" aria-label="Сортировка"></select>
+    <button class="btn tvgo" id="tvGo" type="button" title="Крупная таблица на весь экран, категории сменяются сами">⛶ Экран для зала</button>
   </div></nav>
   <main class="wrap">
     <div id="tvCat"></div>
+    <button class="btn dark" id="tvExit" type="button">✕ Выйти (Esc)</button>
     <p class="swipe" id="swipe" hidden>Проведите по таблице влево — там результаты комплексов <i>→</i></p>
     <div class="tw" id="tw"><div class="scroll" id="tscroll"><table class="lb" id="tbl"></table></div></div>
     <p class="empty" id="empty" hidden></p>
@@ -639,14 +643,29 @@ $('printBtn').onclick=()=>{
 $('tvBtn').onclick=()=>window.open(pubUrl()+'&tv=1','_blank');
 
 /* ---------- экран для зала: категории по кругу, таблица прокручивается сама ---------- */
+let tvTimer=0,tvMove=0;
 function startTV(){
+  if(tvTimer)return;
   document.body.classList.add('tv');let i=0,t0=Date.now();
   const order=()=>groups().flatMap(g=>g.divs).filter(d=>S.ath.some(a=>a.div===d.id));
-  setInterval(()=>{const o=order();if(!o.length)return;const dur=Math.max(15000,Math.min(60000,S.ath.filter(a=>a.div===div).length*1500));
+  tvTimer=setInterval(()=>{const o=order();if(!o.length)return;const dur=Math.max(15000,Math.min(60000,S.ath.filter(a=>a.div===div).length*1500));
     const el=document.scrollingElement,max=el.scrollHeight-innerHeight,pass=Date.now()-t0;
     if(pass<dur){if(max>0&&pass>3000)el.scrollTop=Math.min(max,max*(pass-3000)/(dur-6000));return}
     i=(o.findIndex(d=>d.id===div)+1)%o.length;div=o[i].id;t0=Date.now();el.scrollTop=0;renderBoard()},200);
+  renderBoard();
 }
+function stopTV(){
+  clearInterval(tvTimer);tvTimer=0;document.body.classList.remove('tv','mv');
+  if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
+  if(params.get('tv')==='1'){params.delete('tv');history.replaceState(null,'',location.pathname+'?'+params.toString())}
+  scrollTo(0,0);renderBoard();
+}
+// Кнопка «Экран для зала»: на весь экран, выход — кнопкой, Esc или выходом из полноэкранного режима.
+$('tvGo').onclick=()=>{const d=document.documentElement;if(d.requestFullscreen)d.requestFullscreen().catch(()=>{});startTV()};
+$('tvExit').onclick=stopTV;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&tvTimer)stopTV()});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&tvTimer)stopTV()});
+document.addEventListener('mousemove',()=>{if(!tvTimer)return;document.body.classList.add('mv');clearTimeout(tvMove);tvMove=setTimeout(()=>document.body.classList.remove('mv'),2500)});
 // Картинку уменьшаем до 800 px по большей стороне, чтобы быстро грузилась; SVG отправляем как есть.
 function shrink(f){
   const b64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(blob)});

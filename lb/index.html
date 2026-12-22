@@ -511,7 +511,7 @@ async function load(){
 /* ---------- состояние ---------- */
 const params=new URLSearchParams(location.search);
 const ID=(params.get('id')||'').toLowerCase().replace(/[^a-z0-9-]/g,'');
-let jMoving=false,S=null,REV=0,UPD=0,KEYV=null,ROLE='',SCOPE=null,admin=false,hist=[],queue=[],busy=false,lastOk=0,JUDGES=null,newJudge=null,LOG=null,REGS=null;
+let jMoving=false,newJudges=null,jBulk='',S=null,REV=0,UPD=0,KEYV=null,ROLE='',SCOPE=null,admin=false,hist=[],queue=[],busy=false,lastOk=0,JUDGES=null,newJudge=null,LOG=null,REGS=null;
 const PN=(params.get('p')||'').trim().slice(0,100),QN=params.has('q')?(params.get('q')||'').trim().slice(0,100):null;
 const TV=params.get('tv')==='1';
 let div=null,q='',sortBy='',swiped=false,aTab='res',aEv=null,aDiv=null,view='table',hEv=null,hCfg={n:6,src:'total',o:'up',fill:'even'};
@@ -759,9 +759,16 @@ function renderAdmin(){
   if(aTab==='jud'){
     const J=JUDGES;if(J==null)loadJudges();
     h=`<p class="note">Список судей по порядку: при формировании забегов 1-й судья встаёт на 1-ю дорожку, 2-й — на 2-ю и так далее (если судей меньше, чем дорожек, — по кругу). Порядок меняется стрелкой ↑, у отдельной дорожки судью можно сменить во вкладке «Забеги». По своей ссылке судья видит только свои забеги: комплекс, категорию, номер забега, дорожку и участника. Результаты вносит организатор.</p>
+    ${newJudges?`<div class="keybox"><b>Добавлено судей: ${newJudges.length}. Ссылки показываются один раз — скачайте их или распечатайте сейчас:</b>
+      <table class="ed" style="margin:10px 0"><tbody>${newJudges.map(j=>`<tr><td><b>${esc(j.name)}</b></td><td><code>${esc(j.link)}</code></td></tr>`).join('')}</tbody></table>
+      <div><button class="btn dark" type="button" id="jsXl">Скачать ссылки в Excel</button> <button class="btn" type="button" id="jsCopy">Скопировать все ссылки</button> <button class="btn" type="button" id="jsPrint">Распечатать с QR-кодами</button></div></div>`:''}
     ${newJudge?`<div class="keybox"><b>Ссылка для судьи «${esc(newJudge.name)}» — сохраните её сейчас, второй раз её не показать:</b><div class="qrbox">${qrSvg(newJudge.link,140)}<code id="jLink">${esc(newJudge.link)}</code></div><div><button class="btn dark" type="button" id="jCopy">Скопировать ссылку</button> <button class="btn" type="button" id="jPrint">Распечатать для судьи</button></div></div>`:''}
     ${J==null?'<p class="note">Загружаем…</p>':J.length?`<table class="ed stack"><thead><tr><th title="Встаёт на эту дорожку">№</th><th>Судья</th><th></th></tr></thead><tbody>${J.map((j,i)=>`<tr><td class="num">${i+1}</td><td><b>${esc(j.name)}</b></td><td style="white-space:nowrap;width:220px">${i?`<button class="btn" type="button" data-jup="${esc(j.id)}" title="Выше" aria-label="Выше">↑</button> `:''}<button class="btn" type="button" data-jdel="${esc(j.id)}">Удалить</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">Судей пока нет.</p>'}
-    <div class="row" style="margin-top:16px"><label class="f">Имя судьи<input id="jName" maxlength="60" placeholder="Анна Иванова"></label><button class="btn red" type="button" id="jAdd">Добавить судью и создать ссылку</button></div>`;
+    <div class="row" style="margin-top:16px"><label class="f">Имя судьи<input id="jName" maxlength="60" placeholder="Анна Иванова"></label><button class="btn red" type="button" id="jAdd">Добавить судью и создать ссылку</button></div>
+    <h3 style="margin-top:22px">Список судей из Excel</h3>
+    <p class="note">Скопируйте столбец с именами из Excel и вставьте сюда — по одному судье в строке, в порядке дорожек. Или загрузите файл .xlsx / .csv: имена возьмём из первого столбца (если есть столбцы «Фамилия» и «Имя» — соединим их). Судьи добавятся в конец списка.</p>
+    <textarea id="jBulk" rows="6" style="width:100%" placeholder="Анна Иванова&#10;Борис Петров&#10;Вера Смирнова">${esc(jBulk)}</textarea>
+    <div class="row" style="margin-top:8px"><button class="btn" type="button" id="jFileBtn">Загрузить файл</button><input type="file" id="jFile" accept=".xlsx,.csv,.txt" hidden><button class="btn red" type="button" id="jBulkAdd">Добавить всех и создать ссылки</button></div>`;
   }
   if(aTab==='t'){
     const rg=S.t.reg||{};
@@ -919,11 +926,16 @@ P.addEventListener('click',e=>{
       S.ath.push({id:uid(),name:x.name.slice(0,80),club:x.club||'',city:x.city||'',div:dv,bib:(x.bib||'').slice(0,10),members:(x.members||'').slice(0,300)});added++}});
     $('impMsg').textContent='Добавлено: '+added+(made?', новых категорий: '+made:'')+(skip?', уже были: '+skip:'')+'.';$('bulk').value=''}
   if(b.id==='jAdd'){b.disabled=true;api({action:'lb_judge_add',id:ID,key:KEYV,name:$('jName').value}).then(r=>{
-      if(!r.ok)throw 0;JUDGES=r.judges;newJudge={name:$('jName').value.trim()||'Судья',link:pubUrl()+'#j='+r.key,scope:'свои забеги и дорожки'};renderAdmin()}).catch(()=>{b.disabled=false;setSave('Не получилось создать ссылку судьи.',true)});return}
+      if(!r.ok)throw 0;JUDGES=r.judges;newJudges=null;newJudge={name:$('jName').value.trim()||'Судья',link:pubUrl()+'#j='+r.key,scope:'свои забеги и дорожки'};renderAdmin()}).catch(()=>{b.disabled=false;setSave('Не получилось создать ссылку судьи.',true)});return}
   if(d.jup){if(jMoving)return;const i=JUDGES.findIndex(j=>j.id===d.jup);if(i<1)return;jMoving=true;JUDGES=JUDGES.slice();[JUDGES[i-1],JUDGES[i]]=[JUDGES[i],JUDGES[i-1]];renderAdmin();setSave('Сохраняем порядок судей…');
     api({action:'lb_judge_move',id:ID,key:KEYV,jid:d.jup,dir:-1}).then(r=>{if(r.ok){JUDGES=r.judges;setSave('Порядок судей сохранён')}else setSave('Порядок судей не сохранился — обновите страницу',true)}).catch(()=>setSave('Нет связи — порядок судей не сохранился',true)).finally(()=>{jMoving=false;renderAdmin()});return}
   if(d.jdel){if(!confirm('Удалить судью? Его ссылка перестанет работать, дорожки останутся без судьи.'))return;api({action:'lb_judge_del',id:ID,key:KEYV,jid:d.jdel}).then(r=>{if(r.ok){JUDGES=r.judges;renderAdmin()}});return}
   if(b.id==='jCopy')return copy($('jLink').textContent,b);
+  if(b.id==='jFileBtn'){$('jFile').value='';$('jFile').click();return}
+  if(b.id==='jBulkAdd')return judgesBulkAdd(b);
+  if(b.id==='jsXl'&&newJudges)return judgesLinksXlsx();
+  if(b.id==='jsCopy'&&newJudges)return copy(newJudges.map(j=>j.name+'\t'+j.link).join('\n'),b);
+  if(b.id==='jsPrint'&&newJudges){$('print').innerHTML=newJudges.map(j=>`<div class="qrp"><h2>${esc(S.t.name)}</h2><p>Ссылка судьи «${esc(j.name)}»: свои забеги и дорожки</p>${qrSvg(j.link,320)}<p>${esc(j.link)}</p><p>Не передавайте эту ссылку участникам.</p></div>`).join('');window.print();return}
 });
 // Импорт участников: строки «имя; клуб; город» или таблица из Excel / Google Формы с заголовками.
 function importRows(text){
@@ -1117,6 +1129,30 @@ $('xlGo').onclick=async()=>{if(!XL||!XL.items.length)return;const b=$('xlGo');b.
     hist=[];render(true);$('xlDlg').close();setSave('Загружено из Excel: '+n+(bad?', не принято: '+bad:''))}
   catch(e){alert('Загрузка прервалась: '+(e.message||'нет связи')+'. Загружено: '+n+'. Попробуйте ещё раз — уже загруженные результаты не задвоятся.');render(true)}
   finally{b.disabled=false;b.textContent='Загрузить';XL=null}};
+
+// ---------- судьи списком из Excel ----------
+function namesFromRows(rows){rows=rows.map(r=>(r||[]).map(c=>c&&typeof c==='object'?String(c.num??''):String(c??'').trim()));
+  const h=(rows[0]||[]).map(x=>x.toLowerCase()),fi=h.findIndex(x=>/фамил/.test(x)),ii=h.findIndex(x=>/^имя|^name/.test(x)),oi=h.findIndex(x=>/отчеств/.test(x)),ni=h.findIndex(x=>/фио|судья|^имя и фамилия|^name$/.test(x));
+  let body=rows,pick;
+  if(fi>=0&&ii>=0){body=rows.slice(1);pick=r=>[r[ii],r[fi]].filter(Boolean).join(' ')}
+  else if(ni>=0){body=rows.slice(1);pick=r=>r[ni]}
+  else{const c=(rows.find(r=>r.some(Boolean))||[]).findIndex(Boolean);pick=r=>r[Math.max(0,c)];if(/^(фио|судья|судьи|имя|№)$/i.test(pick(rows[0]||[])||''))body=rows.slice(1)}
+  return body.map(r=>String(pick(r)||'').replace(/\s+/g,' ').trim()).filter(x=>x&&!/^\d+$/.test(x))}
+document.addEventListener('input',e=>{if(e.target.id==='jBulk')jBulk=e.target.value});
+document.addEventListener('change',async e=>{if(e.target.id!=='jFile')return;const f=e.target.files[0];if(!f)return;
+  try{const rows=/\.xlsx$/i.test(f.name)?await readXlsx(await f.arrayBuffer()):readCsv(await f.text());const n=namesFromRows(rows);if(!n.length)throw new Error('в файле не нашлось имён');
+    jBulk=n.join('\n');renderAdmin();setSave('Из файла взято имён: '+n.length+' — проверьте список и нажмите «Добавить всех»')}
+  catch(err){alert('Не получилось прочитать файл: '+(err.message||err))}});
+function judgesBulkAdd(b){const names=jBulk.split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);if(!names.length){alert('Список пуст — вставьте имена, по одному в строке.');return}
+  const have=new Set((JUDGES||[]).map(j=>j.name.toLowerCase())),dup=names.filter(n=>have.has(n.toLowerCase()));
+  if(dup.length&&!confirm('Уже есть в списке: '+dup.join(', ')+'. Добавить их ещё раз? «Отмена» — пропустить их.')){names.splice(0,names.length,...names.filter(n=>!have.has(n.toLowerCase())));if(!names.length)return}
+  b.disabled=true;b.textContent='Создаём ссылки…';
+  api({action:'lb_judges_add',id:ID,key:KEYV,names}).then(r=>{
+    if(r.error==='too_many'){alert('Судей может быть не больше 100. Свободных мест: '+r.room+'.');return}
+    if(!r.ok)throw 0;JUDGES=r.judges;newJudge=null;newJudges=r.added.map(x=>({name:x.name,link:pubUrl()+'#j='+x.key}));jBulk='';setSave('Добавлено судей: '+r.added.length)})
+  .catch(()=>setSave('Не получилось добавить судей — проверьте связь и попробуйте ещё раз.',true)).finally(()=>{b.disabled=false;renderAdmin()})}
+function judgesLinksXlsx(){const rows=[[{v:'№',s:2},{v:'Судья',s:2},{v:'Ссылка',s:2}],...newJudges.map((j,i)=>[String(i+1),j.name,j.link])];
+  const blob=xlsxBlob([{name:'Судьи',rows,widths:[6,30,70]}]);const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Ссылки судей '+(S.t.name||ID).replace(/[\\/:*?"<>|]/g,'')+'.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
 $('printBtn').onclick=()=>{
   $('print').innerHTML=`<h1 style="font:700 22px Arial">${esc(S.t.name)}</h1><p style="font:13px Arial">${esc([dateRu(S.t.date),S.t.city].filter(Boolean).join(' · '))} · Протокол на ${esc(new Date().toLocaleString('ru-RU'))}</p>`+protocol().map(p=>`<h2>${esc(p.d.name)}</h2><table><thead><tr><th>Место</th><th>№</th><th>Участник</th><th>Клуб, город</th><th>Итого</th>${p.evs.map(e=>`<th>${esc(e.ev.name)}</th>`).join('')}</tr></thead><tbody>${p.rows.map(x=>`<tr><td>${x.r.place}</td><td>${esc(x.r.a.bib||'')}</td><td>${esc(x.r.a.name)}${x.r.a.members?'<br><small>'+esc(x.r.a.members)+'</small>':''}</td><td>${esc([x.r.a.club,x.r.a.city].filter(Boolean).join(', '))}</td><td>${num(x.r.total)}</td>${x.cells.map(c=>`<td>${esc(c.res)}${c.pl?' ('+c.pl+(c.pts?', '+c.pts:'')+')':''}</td>`).join('')}</tr>`).join('')}</tbody></table>`).join('');
   window.print()};

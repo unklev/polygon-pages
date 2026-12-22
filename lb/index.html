@@ -416,7 +416,7 @@ function standings(divId){
     if(hs&&hs.h&&hs.h.length)hs.h.flat().forEach(id=>{if(id)adv.add(id)});else (cutIds(divId,e.ev)||[]).forEach(id=>adv.add(id));
     e.adv=adv}
   const rows=list.map(a=>{
-    const per=evs.map(e=>{const p=e.pl[a.id];const place=p??N;return {p,place,pts:pts?ptsFor(p,e.ev,N):place,counts:e.counts}});
+    const per=evs.map(e=>{const p=e.pl[a.id];const place=p??N,out=!!(e.adv&&!e.adv.has(a.id));return {p,place,out,pts:pts?ptsFor(p,e.ev,N):place,counts:e.counts&&!out}});
     const c=per.filter(x=>x.counts);
     return {a,per,tier:evs.reduce((t,e)=>t+(e.adv&&e.adv.has(a.id)?1:0),0),total:r2(c.reduce((s,x)=>s+x.pts,0)),sorted:c.map(x=>x.place).sort((x,y)=>x-y)};
   });
@@ -640,7 +640,7 @@ function renderBoard(){
         if(v&&v.s)return `<td class="ev st${i===si?' on':''}"><b>${STAT[v.s]}</b><span>${e.counts?(pts?'0 очк.':'последнее место'):esc(STATN[v.s])}</span></td>`;
         return x.p?`<td class="ev${e.counts?'':' prov'}${x.p===1&&e.counts?' best':''}${i===si?' on':''}"><b>${esc(show(ev,v))}</b><span>${pts&&e.counts?num(x.pts)+' очк. ('+x.p+')':x.p+' место'}</span></td>`:`<td class="ev none"><b>—</b><span>${e.adv&&!e.adv.has(r.a.id)?'не прошёл отбор':'нет результата'}</span></td>`}).join('')
     }</tr>`+(ce&&r===shown[ce.ev.cut-1]?cutTr:'')+(aeLast&&r===aeLast?aeTr:'')).join('')}</tbody>`:'';
-  $('rules').textContent=(pts?ptsHint()+(evsFor(div).some(ev=>evMode(ev))?' Свои очки у комплексов: '+evsFor(div).filter(ev=>evMode(ev)).map(pmText).join('; ')+'.':''):SCHEMES.places.hint)+' Каждый комплекс идёт в общий зачёт сразу, по мере ввода результатов: у кого результата пока нет — '+(pts?'0 очков.':'последнее место.')+(evsFor(div).some(ev=>ev.ex)?' Не идут в зачёт: '+evsFor(div).filter(ev=>ev.ex).map(ev=>'«'+ev.name+'»').join(', ')+'.':'')+(evsFor(div).some(ev=>ev.cut>0)?' В комплексы с отсевом проходят лучшие по общему зачёту (красная черта в таблице); прошедшие дальше всегда стоят выше отсеянных, а отсеянные получают в таком комплексе '+(pts?'0 очков.':'последнее место.'):'')+' DNF, DNS, DQ — '+(pts?'0 очков':'последнее место в категории')+'. В комплексах с тай-брейком (ТБ) при равном результате выше тот, у кого лучше тай-брейк. При равенстве в общем зачёте выше тот, у кого лучше места в комплексах. Нажмите на участника, чтобы увидеть все его результаты.';
+  $('rules').textContent=(pts?ptsHint()+(evsFor(div).some(ev=>evMode(ev))?' Свои очки у комплексов: '+evsFor(div).filter(ev=>evMode(ev)).map(pmText).join('; ')+'.':''):SCHEMES.places.hint)+' Каждый комплекс идёт в общий зачёт сразу, по мере ввода результатов: у кого результата пока нет — '+(pts?'0 очков.':'последнее место.')+(evsFor(div).some(ev=>ev.ex)?' Не идут в зачёт: '+evsFor(div).filter(ev=>ev.ex).map(ev=>'«'+ev.name+'»').join(', ')+'.':'')+(evsFor(div).some(ev=>ev.cut>0)?' В комплексы с отсевом проходят лучшие по общему зачёту (красная черта в таблице); прошедшие дальше всегда стоят выше отсеянных, а отсеянным такой комплекс в сумму не идёт.':'')+' DNF, DNS, DQ — '+(pts?'0 очков':'последнее место в категории')+'. В комплексах с тай-брейком (ТБ) при равном результате выше тот, у кого лучше тай-брейк. При равенстве в общем зачёте выше тот, у кого лучше места в комплексах. Нажмите на участника, чтобы увидеть все его результаты.';
   if(hv)$('swipe').hidden=true;else swipeHint();
   if(document.body.classList.contains('tv'))tvLayout();
 }
@@ -969,7 +969,7 @@ function openAth(id){
   $('athT').textContent=short(a.name)+(a.bib?' · №'+a.bib:'');
   $('athTop').innerHTML=`<div class="big">${r&&(r.total||r.per.some(x=>x.counts&&x.p))?r.place:'—'}</div><div><b>${esc(dv?.name||'')}</b><div class="sub">${esc([a.club,a.city].filter(Boolean).join(' · '))}</div><div class="sub">Итого: ${r?num(r.total):'—'}${pts?' очк.':''}</div></div>`;
   $('athX').innerHTML=(a.members?`<p><b>Состав:</b> ${esc(a.members)}</p>`:'')+`<table><thead><tr><th>Комплекс</th><th>Результат</th><th>Место</th></tr></thead><tbody>${evs.map((e,i)=>{const v=(S.sc[e.ev.id]||{})[id],x=r?.per[i];
-    return `<tr><td>${esc(e.ev.name)}</td><td>${v?esc(show(e.ev,v)):'—'}</td><td>${x&&x.p?x.p+(pts&&e.counts?' · '+num(x.pts)+' очк.':''):(v&&v.s?esc(STATN[v.s]):'—')}${e.ev.ex?' <span class="note">(не в зачёте)</span>':''}</td></tr>`}).join('')}</tbody></table>`;
+    return `<tr><td>${esc(e.ev.name)}</td><td>${v?esc(show(e.ev,v)):'—'}</td><td>${x&&x.p?x.p+(pts&&e.counts?' · '+num(x.pts)+' очк.':''):(v&&v.s?esc(STATN[v.s]):x&&x.out?'не прошёл отбор':'—')}${e.ev.ex?' <span class="note">(не в зачёте)</span>':''}</td></tr>`}).join('')}</tbody></table>`;
   $('athX').insertAdjacentHTML('beforeend','<div class="other" id="athOther"><h4>Другие турниры на Полигоне</h4><p class="note">Ищем…</p></div>');
   $('athDlg').dataset.id=id;if(!$('athDlg').open)$('athDlg').showModal();
   loadOthers().then(list=>{if($('athDlg').dataset.id!==id||!$('athOther'))return;const st=otherStarts(a,list);

@@ -118,7 +118,8 @@ table.lb{border-collapse:separate;border-spacing:0;width:100%;font-size:15px}
 .lb .who{min-width:180px}
 .lb .who b{display:block;font-weight:700}
 .lb .who span{font-size:13px;color:var(--muted)}
-.lb .tot{font:700 22px/1 var(--display);white-space:nowrap}
+.lb .tot{font:700 22px/1 var(--display);white-space:nowrap;text-align:center}
+.lb th.tc{text-align:center}
 .lb .ev{white-space:nowrap;min-width:92px}
 .lb .ev b{font:600 18px/1 var(--display)}
 .lb .ev span{display:block;font-size:13px;color:var(--muted);margin-top:3px}
@@ -128,6 +129,14 @@ table.lb{border-collapse:separate;border-spacing:0;width:100%;font-size:15px}
 .lb td.sk2,.lb th.sk2{position:sticky;left:56px;z-index:1;box-shadow:6px 0 6px -6px rgba(0,0,0,.25)}
 .lb tr.hit td{background:var(--pale)}
 .empty{padding:40px 0;color:var(--muted)}
+.sortby{flex:0 1 260px;min-height:40px;border:1px solid var(--rule);padding:0 10px;font-size:16px;background:#fff}
+.lb th.sortable{cursor:pointer}.lb th.sortable:hover{color:var(--ink)}
+.lb th.on{color:var(--red)}.lb td.on{background:var(--pale)}
+.tw{position:relative}
+.tw.more::after{content:'';position:absolute;top:0;right:0;bottom:0;width:40px;background:linear-gradient(to right,rgba(255,255,255,0),#fff 85%);pointer-events:none}
+.swipe{display:flex;align-items:center;gap:8px;margin:0 0 10px;font:500 14px/1.3 var(--display);letter-spacing:.04em;text-transform:uppercase;color:var(--red)}
+.swipe i{font-style:normal;font-size:20px;animation:sw 1.2s ease-in-out infinite}
+@keyframes sw{50%{transform:translateX(6px)}}
 @media(max-width:600px){.lb{font-size:14px}.lb td,.lb th{padding:8px}.lb .pl{width:44px;font-size:20px}.lb td.sk2,.lb th.sk2{left:44px}.lb .who{min-width:140px}}
 </style>
 <div id="board" hidden>
@@ -140,9 +149,11 @@ table.lb{border-collapse:separate;border-spacing:0;width:100%;font-size:15px}
   <nav class="bar"><div class="wrap">
     <div class="tabs" id="divTabs" role="group" aria-label="Категории"></div>
     <input class="find" id="find" type="search" placeholder="Найти участника или клуб" aria-label="Поиск">
+    <select class="sortby" id="sortBy" aria-label="Сортировка"></select>
   </div></nav>
   <main class="wrap">
-    <div class="scroll"><table class="lb" id="tbl"></table></div>
+    <p class="swipe" id="swipe" hidden>Проведите по таблице влево — там результаты комплексов <i>→</i></p>
+    <div class="tw" id="tw"><div class="scroll" id="tscroll"><table class="lb" id="tbl"></table></div></div>
     <p class="empty" id="empty" hidden></p>
     <p class="note" id="rules"></p>
     <p class="note">Лидерборд ведёт организатор турнира. <a href="/lb/">Сделать такой для своего турнира</a></p>
@@ -198,11 +209,16 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>Math.random().toString(36).slice(2,9);
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const GAMES=[100,94,88,84,80,76,72,68,64,60,58,56,54,52,50,48,46,44,42,40,38,36,34,32,30,28,26,24,22,20,18,16,14,12,10,8,6,4,2];
+// Очки за место: по таблице CrossFit Games или своя лесенка (за 1 место pmax, дальше минус pstep).
+const ptsFor=p=>{const t=S.t;if(!p)return 0;if(t.pstep>0)return Math.max(0,Math.round(((t.pmax||100)-(p-1)*t.pstep)*100)/100);return GAMES[p-1]||0};
+const ptsHint=()=>S&&S.t.pstep>0?'1 место — '+(S.t.pmax||100)+' очков, каждое следующее на '+String(S.t.pstep).replace('.',',')+' меньше. Побеждает тот, у кого больше очков.':SCHEMES.points.hint;
 const SCHEMES={places:{name:'Сумма мест',hint:'Место в каждом комплексе = очки. Побеждает тот, у кого сумма меньше.'},
   points:{name:'Очки по таблице',hint:'1 место — 100 очков, 2 — 94, 3 — 88 и дальше по таблице CrossFit Games. Побеждает тот, у кого больше очков.'}};
 const TYPES={time:'На время (меньше — лучше)',max:'Максимум (больше — лучше)'};
 const months=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
 const dateRu=s=>{const m=String(s||'').match(/^(\d{4})-(\d\d)-(\d\d)$/);return m?+m[3]+' '+months[+m[2]-1]+' '+m[1]:''};
+// Отчество в таблице не показываем: третье слово с окончанием отчества.
+const short=n=>{const w=String(n||'').trim().split(/\s+/);return w.length===3&&/(вич|вна|ична|чна|оглы|кызы|улы)$/i.test(w[2])?w[0]+' '+w[1]:String(n||'')};
 const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 
 /* ---------- результаты ---------- */
@@ -211,19 +227,20 @@ const clock=t=>{t=Math.round(t);const h=Math.floor(t/3600),m=Math.floor(t%3600/6
 function parse(ev,str){
   str=String(str??'').trim();if(!str)return {ok:true,v:null};
   if(ev.type==='time'){
-    const c=str.match(/^(?:cap|кап|к)\s*\+?\s*(\d+)$/i)||str.match(/^\+\s*(\d+)$/);
+    const c=str.match(/^(?:cap|кап|к)\s*\+?\s*(\d+)$/i)||str.match(/^\+\s*(\d+)$/); // CAP+N: N — сколько повторений не успел
     if(c){if(!ev.cap)return {ok:false,err:'У комплекса не задан тайм-кап (раздел «Комплексы»)'};return {ok:true,v:{r:+c[1]}}}
-    const t=sec(str);if(t==null)return {ok:false,err:'Время пишите как 9:45, не уложился в кап — CAP 145'};
-    if(ev.cap&&t>ev.cap)return {ok:false,err:'Больше тайм-капа '+clock(ev.cap)+' — впишите CAP и повторения'};
+    const t=sec(str);if(t==null)return {ok:false,err:'Время пишите как 9:45, не уложился в кап — CAP+15 (15 повторений не успел)'};
+    if(ev.cap&&t>ev.cap)return {ok:false,err:'Больше тайм-капа '+clock(ev.cap)+' — впишите CAP+ и сколько повторений не успел'};
     return {ok:true,v:{t}};
   }
   const n=Number(str.replace(',','.').replace(/\s/g,''));
   if(!isFinite(n)||n<0)return {ok:false,err:'Нужно число'};
   return {ok:true,v:{n}};
 }
-const show=(ev,v)=>v==null?'':ev.type==='time'?(v.t!=null?clock(v.t):'CAP '+v.r):(String(v.n).replace('.',',')+(ev.unit?' '+ev.unit:''));
-const raw=(ev,v)=>v==null?'':ev.type==='time'?(v.t!=null?clock(v.t):'CAP '+v.r):String(v.n).replace('.',',');
-const rank=(ev,v)=>ev.type==='time'?(v.t!=null?v.t:1e7-v.r):-v.n;
+const show=(ev,v)=>v==null?'':ev.type==='time'?(v.t!=null?clock(v.t):'CAP+'+v.r):(String(v.n).replace('.',',')+(ev.unit?' '+ev.unit:''));
+const raw=(ev,v)=>v==null?'':ev.type==='time'?(v.t!=null?clock(v.t):'CAP+'+v.r):String(v.n).replace('.',',');
+// Уложившиеся — по времени; не уложившиеся — после них, кто меньше не доделал, тот выше.
+const rank=(ev,v)=>ev.type==='time'?(v.t!=null?v.t:1e7+v.r):-v.n;
 
 /* ---------- подсчёт ---------- */
 function eventPlaces(ev,list){
@@ -237,7 +254,7 @@ function standings(divId){
   const list=S.ath.filter(a=>a.div===divId),N=list.length,pts=S.t.scheme==='points';
   const evs=S.evs.map(ev=>{const e=eventPlaces(ev,list);return {ev,...e,counts:e.count>0&&(S.done[ev.id]||e.count===N)}});
   const rows=list.map(a=>{
-    const per=evs.map(e=>{const p=e.pl[a.id];const place=p??N;return {p,place,pts:pts?(p?GAMES[p-1]||0:0):place,counts:e.counts}});
+    const per=evs.map(e=>{const p=e.pl[a.id];const place=p??N;return {p,place,pts:pts?ptsFor(p):place,counts:e.counts}});
     const c=per.filter(x=>x.counts);
     return {a,per,total:c.reduce((s,x)=>s+x.pts,0),sorted:c.map(x=>x.place).sort((x,y)=>x-y)};
   });
@@ -263,7 +280,7 @@ async function load(){
 const params=new URLSearchParams(location.search);
 const ID=(params.get('id')||'').toLowerCase().replace(/[^a-z0-9-]/g,'');
 let S=null,REV=0,UPD=0,KEYV=null,admin=false,hist=[],queue=[],busy=false,lastOk=0;
-let div=null,q='',aTab='res',aEv=null,aDiv=null;
+let div=null,q='',sortBy='',swiped=false,aTab='res',aEv=null,aDiv=null;
 const blank=()=>({t:{name:'',date:'',city:'',scheme:'places'},divs:[],evs:[],ath:[],sc:{},done:{}});
 const norm=s=>{s=Object.assign(blank(),s||{});s.sc=s.sc||{};s.done=s.done||{};return s};
 function take(data){S=norm(data.state);REV=data.rev;UPD=data.upd||Date.now();lastOk=Date.now()}
@@ -308,17 +325,25 @@ function renderBoard(){
   if(!S.divs.length){$('tbl').innerHTML='';$('empty').hidden=false;$('empty').textContent='Организатор ещё не заполнил лидерборд.';$('rules').textContent='';return}
   const {rows,evs}=standings(div),pts=t.scheme==='points';
   const ql=q.trim().toLowerCase();
-  const shown=ql?rows.filter(r=>(r.a.name+' '+r.a.club+' '+r.a.city).toLowerCase().includes(ql)):rows;
+  if(sortBy&&!evs.some(e=>e.ev.id===sortBy))sortBy='';
+  $('sortBy').innerHTML='<option value="">По общему зачёту</option>'+evs.filter(e=>e.count).map(e=>`<option value="${esc(e.ev.id)}"${e.ev.id===sortBy?' selected':''}>По комплексу: ${esc(e.ev.name)}</option>`).join('');
+  $('sortBy').value=sortBy;$('sortBy').hidden=!evs.some(e=>e.count);
+  const si=evs.findIndex(e=>e.ev.id===sortBy);
+  let list=rows;
+  if(si>=0)list=rows.slice().sort((x,y)=>(x.per[si].p??1e9)-(y.per[si].p??1e9)||x.place-y.place);
+  const shown=ql?list.filter(r=>(r.a.name+' '+r.a.club+' '+r.a.city).toLowerCase().includes(ql)):list;
   $('empty').hidden=!!shown.length;$('empty').textContent=rows.length?'Никого не нашлось.':'В этой категории пока нет участников.';
   const head=e=>{const ev=e.ev,kind=ev.type==='time'?'время'+(ev.cap?', кап '+clock(ev.cap):''):(ev.unit||'максимум');
-    return `<th>${esc(ev.name)}${!e.count?'<small>ещё не начался</small>':e.counts?`<small>${esc(kind)}</small>`:'<small class="live">идёт · в зачёт после завершения</small>'}</th>`};
-  $('tbl').innerHTML=shown.length?`<thead><tr><th class="sk">Место</th><th class="sk2">Участник</th><th>${pts?'Очки':'Сумма мест'}</th>${evs.map(head).join('')}</tr></thead><tbody>${
-    shown.map(r=>`<tr class="p${r.place}${ql?' hit':''}"><td class="pl sk">${r.place}</td><td class="who sk2"><b>${esc(r.a.name)}</b><span>${esc([r.a.club,r.a.city].filter(Boolean).join(' · '))}</span></td><td class="tot">${r.total}</td>${
+    const on=ev.id===sortBy;
+    return `<th${e.count?` class="sortable${on?' on':''}" data-sort="${esc(ev.id)}" title="Отсортировать по этому комплексу"`:''}>${esc(ev.name)}${on?' ▼':''}${!e.count?'<small>ещё не начался</small>':e.counts?`<small>${esc(kind)}</small>`:'<small class="live">идёт · в зачёт после завершения</small>'}</th>`};
+  $('tbl').innerHTML=shown.length?`<thead><tr><th class="sk">${si>=0?'Место в<br>комплексе':'Место'}</th><th class="sk2">Участник</th><th class="tc">Итого</th>${evs.map(head).join('')}</tr></thead><tbody>${
+    shown.map(r=>`<tr class="p${si>=0?r.per[si].p:r.place}${ql?' hit':''}"><td class="pl sk">${si>=0?(r.per[si].p??'—'):r.place}</td><td class="who sk2"><b>${esc(short(r.a.name))}</b><span>${esc([r.a.club,r.a.city].filter(Boolean).join(' · '))}</span></td><td class="tot">${r.total}</td>${
       r.per.map((x,i)=>{const e=evs[i],ev=e.ev,v=(S.sc[ev.id]||{})[r.a.id];
         if(!e.count)return '<td class="ev none">—</td>';
-        return x.p?`<td class="ev${e.counts?'':' prov'}${x.p===1&&e.counts?' best':''}"><b>${x.p} место</b><span>${esc(show(ev,v))}${pts&&e.counts?' · '+x.pts+' очк.':''}</span></td>`:`<td class="ev none"><b>—</b><span>нет результата</span></td>`}).join('')
+        return x.p?`<td class="ev${e.counts?'':' prov'}${x.p===1&&e.counts?' best':''}${i===si?' on':''}"><b>${x.p} место</b><span>${esc(show(ev,v))}${pts&&e.counts?' · '+x.pts+' очк.':''}</span></td>`:`<td class="ev none"><b>—</b><span>нет результата</span></td>`}).join('')
     }</tr>`).join('')}</tbody>`:'';
-  $('rules').textContent=SCHEMES[t.scheme].hint+' Комплекс идёт в общий зачёт, когда у всех в категории есть результат или организатор отметил его завершённым. После этого у кого нет результата — '+(pts?'0 очков':'последнее место в категории')+'. При равенстве выше тот, у кого лучше места в комплексах.';
+  $('rules').textContent=(pts?ptsHint():SCHEMES.places.hint)+' Комплекс идёт в общий зачёт, когда у всех в категории есть результат или организатор отметил его завершённым. После этого у кого нет результата — '+(pts?'0 очков':'последнее место в категории')+'. При равенстве выше тот, у кого лучше места в комплексах.';
+  swipeHint();
 }
 
 /* ---------- панель организатора ---------- */
@@ -340,8 +365,8 @@ function renderAdmin(){
     if(!ev)h+='<p class="note">Сначала добавьте комплекс — раздел «Комплексы».</p>';
     else{
       const list=S.ath.filter(a=>a.div===aDiv),{pl}=eventPlaces(ev,list),sc=S.sc[ev.id]||{};
-      h+=`<p class="note">${ev.type==='time'?'Время — 9:45 или 1:02:30. Не уложился в кап'+(ev.cap?' '+clock(ev.cap):'')+' — CAP и число повторений, например CAP 145.':'Число'+(ev.unit?', '+esc(ev.unit):'')+'. Дробное — через запятую.'} Пустое поле — результата нет. Enter — к следующему участнику.</p>
-      <table class="ed"><thead><tr><th>Место</th><th>Участник</th><th>Результат</th></tr></thead><tbody>${list.map(a=>`<tr><td class="num">${pl[a.id]??''}</td><td>${esc(a.name)}<div class="note">${esc(a.club)}</div></td><td class="cell" style="width:170px"><input data-sc="${esc(a.id)}" value="${esc(raw(ev,sc[a.id]))}" inputmode="${ev.type==='time'?'text':'decimal'}" autocomplete="off" aria-label="Результат: ${esc(a.name)}"></td></tr>`).join('')||'<tr><td colspan="3" class="note">В категории нет участников.</td></tr>'}</tbody></table><div class="msg" id="msg"></div>
+      h+=`<p class="note">${ev.type==='time'?'Время — 9:45 или 1:02:30. Не уложился в кап'+(ev.cap?' '+clock(ev.cap):'')+' — CAP+ и сколько повторений не успел, например CAP+15.':'Число'+(ev.unit?', '+esc(ev.unit):'')+'. Дробное — через запятую.'} Пустое поле — результата нет. Enter — к следующему участнику.</p>
+      <table class="ed"><thead><tr><th>Место</th><th>Участник</th><th>Результат</th></tr></thead><tbody>${list.map(a=>`<tr><td class="num">${pl[a.id]??''}</td><td>${esc(short(a.name))}<div class="note">${esc(a.club)}</div></td><td class="cell" style="width:170px"><input data-sc="${esc(a.id)}" value="${esc(raw(ev,sc[a.id]))}" inputmode="${ev.type==='time'?'text':'decimal'}" autocomplete="off" aria-label="Результат: ${esc(a.name)}"></td></tr>`).join('')||'<tr><td colspan="3" class="note">В категории нет участников.</td></tr>'}</tbody></table><div class="msg" id="msg"></div>
       <label class="chk"><input type="checkbox" id="evDone"${S.done[ev.id]?' checked':''}> Комплекс завершён во всех категориях — считать в общем зачёте, даже если у кого-то нет результата</label>`;
     }
   }
@@ -368,7 +393,8 @@ function renderAdmin(){
     <div class="row" style="align-items:center">${S.t.logo?`<img src="${esc(S.t.logo)}" alt="" style="width:88px;height:88px;object-fit:cover;border:1px solid var(--rule)">`:''}
       <label class="btn" style="cursor:pointer">${S.t.logo?'Заменить':'Загрузить'} картинку<input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label>
       ${S.t.logo?'<button class="btn" type="button" id="logoDel">Убрать</button>':''}<span class="note" id="logoMsg"></span></div>
-    <p class="note" style="margin:8px 0">Как считать общий зачёт</p><div class="radio">${schemeRadios('sch',S.t.scheme)}</div>`;
+    <p class="note" style="margin:8px 0">Как считать общий зачёт</p><div class="radio">${schemeRadios('sch',S.t.scheme)}</div>
+    ${S.t.scheme==='points'?`<p class="note" style="margin:14px 0 8px">Очки за места</p><div class="row"><label class="f s">Шаг очков<select id="pmode"><option value="games"${S.t.pstep>0?'':' selected'}>Таблица CrossFit Games</option><option value="own"${S.t.pstep>0?' selected':''}>Свой шаг</option></select></label>${S.t.pstep>0?`<label class="f s">За 1 место<input id="pmax" inputmode="numeric" value="${S.t.pmax||100}"></label><label class="f s">Шаг (минус за каждое место)<input id="pstep" inputmode="decimal" value="${String(S.t.pstep).replace('.',',')}"></label>`:''}</div><p class="note">${esc(ptsHint())}</p>`:''}`;
   }
   $('aPane').innerHTML=h;
 }
@@ -388,6 +414,12 @@ function render(force){
 $('mode').onclick=()=>{admin=!admin;aDiv=div;renderAdmin();if(admin)$('admin').scrollIntoView({behavior:'smooth'})};
 $('divTabs').onclick=e=>{const b=e.target.closest('[data-d]');if(b){div=b.dataset.d;renderBoard()}};
 $('find').oninput=e=>{q=e.target.value;renderBoard()};
+$('sortBy').onchange=e=>{sortBy=e.target.value;renderBoard()};
+$('tbl').addEventListener('click',e=>{const th=e.target.closest('th[data-sort]');if(th){sortBy=sortBy===th.dataset.sort?'':th.dataset.sort;renderBoard()}});
+// Подсказка «листайте вбок», пока таблица не помещается и её ещё не листали
+function swipeHint(){const s=$('tscroll'),more=s.scrollWidth-s.clientWidth-s.scrollLeft>4;$('tw').classList.toggle('more',more);$('swipe').hidden=!(more&&!swiped&&s.scrollLeft<4)}
+$('tscroll').addEventListener('scroll',()=>{if($('tscroll').scrollLeft>20)swiped=true;swipeHint()},{passive:true});
+addEventListener('resize',swipeHint);
 // Отмена последнего действия: результат возвращаем прежним, устройство турнира — целиком.
 $('undo').onclick=()=>{const u=hist.pop();if(!u)return;
   if(u.k==='r'){const sc=(S.sc[u.ev]??={});if(u.old==null)delete sc[u.ath];else sc[u.ath]=u.old;
@@ -425,6 +457,8 @@ P.addEventListener('change',e=>{
   if(d.df)return change(()=>{const x=S.divs.find(x=>x.id===d.df);if(x)x.name=t.value.trim()||'Категория'},true);
   if(['tn','td','tc'].includes(t.id))return change(()=>{S.t[{tn:'name',td:'date',tc:'city'}[t.id]]=t.value.trim()},true);
   if(t.name==='sch')return change(()=>{S.t.scheme=t.value});
+  if(t.id==='pmode')return change(()=>{if(t.value==='own'){S.t.pstep=S.t.pstep>0?S.t.pstep:5;S.t.pmax=S.t.pmax||100}else{S.t.pstep=0}});
+  if(t.id==='pmax'||t.id==='pstep'){const n=Number(t.value.replace(',','.'));if(!isFinite(n)||n<=0||(t.id==='pmax'&&n>100000)||(t.id==='pstep'&&n>10000)){t.classList.add('bad');return}t.classList.remove('bad');return change(()=>{S.t[t.id]=t.id==='pmax'?Math.round(n):n})}
   if(t.id==='logoFile'&&t.files[0]){$('logoMsg').textContent='Загружаем…';shrink(t.files[0]).then(file=>push({kind:'logo',file})).catch(()=>{$('logoMsg').textContent='Не получилось прочитать картинку.'})}
 });
 P.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||t.tagName!=='INPUT')return;

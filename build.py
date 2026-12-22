@@ -300,8 +300,9 @@ def ev_url(e):
 
 # ---------------- шаблон ----------------
 CSS = r"""
+@font-face{font-family:neuesoviet;src:url(/assets/tilda/static.tildacdn.com/tild3037-3862-4139-a463-633065303164/bebas_neue_bold.woff) format('woff');font-weight:100 900;font-style:normal;font-display:swap}
 :root{--red:#E20B2D;--ink:#131313;--paper:#fff;--gray:#F5F5F5;--rule:#D9D9D9;--muted:#666;
---display:'Oswald','Arial Narrow',sans-serif;--serif:'PT Serif',Georgia,serif;--sans:Arial,'Helvetica Neue',sans-serif}
+--display:neuesoviet,'Oswald','Arial Narrow',sans-serif;--serif:'PT Serif',Georgia,serif;--sans:Arial,'Helvetica Neue',sans-serif}
 *,*::before,*::after{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
 a{color:inherit}

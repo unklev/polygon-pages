@@ -348,6 +348,7 @@ a{color:inherit}
 .soon{margin:26px 0 8px;padding:6px 18px 2px;border:2px solid var(--red)}.soon h2{color:var(--red)}.soon .list{margin-bottom:8px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;font-family:var(--display);font-size:15px;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;border:1px solid var(--red);background:var(--red);color:#fff;cursor:pointer}
 .btn.ghost{background:var(--paper);border-color:var(--ink);color:var(--ink)}
+@media (max-width:1100px){.top nav .btn.lbnew{display:none}}
 .btn.sm{min-height:36px;font-size:13px;padding:0 12px}
 .resform{margin-top:18px;padding:14px;border:1px dashed var(--ink)}.resform h3{margin:0 0 6px;font-family:var(--display);font-size:16px;letter-spacing:.06em;text-transform:uppercase}.resform p{margin:0 0 10px;font-size:14px}.resform input{width:100%;box-sizing:border-box;min-height:40px;margin:0 0 8px;padding:0 10px;border:1px solid var(--ink);font:inherit;font-size:15px;background:#fff}.resform .hp{position:absolute;left:-5000px;width:1px;height:1px;overflow:hidden}.resform .ok{font-weight:700;color:var(--red)}
 .fixform{margin-top:18px;border-top:1px solid var(--rule);padding-top:12px}.fixform summary{cursor:pointer;font-size:14px;color:var(--muted);text-decoration:underline}.fixform form{margin-top:10px}.fixform p{margin:0 0 8px;font-size:14px}.fixform select,.fixform textarea,.fixform input{width:100%;box-sizing:border-box;min-height:40px;margin:0 0 8px;padding:8px 10px;border:1px solid var(--ink);font:inherit;font-size:15px;background:#fff}.fixform .hp{position:absolute;left:-5000px;width:1px;height:1px;overflow:hidden}.fixform .ok{font-weight:700;color:var(--red)}
@@ -427,7 +428,8 @@ def catalog_menu(events, city_pages, by_city):
     col3 = ''.join(a(*x) for x in sp_n if x[2])
     iy = TODAY.year if TODAY.month >= 11 else TODAY.year - 1
     col4 = (a('/', 'Все предстоящие') + a('/rezultaty/', 'Результаты') + a('/arhiv/', 'Архив') + a('/org/', 'Организаторы') +
-            a('/itogi-%d/' % iy, 'Итоги %d года' % iy) + a(MAIN, 'Календарь с картой'))
+            a('/itogi-%d/' % iy, 'Итоги %d года' % iy) + a(MAIN, 'Календарь с картой') +
+            a('/lb/?new=1', 'Создать лидерборд') + a('/lb/?q=', 'Найти атлета'))
     return ('<details class="cat"><summary data-goal="catalog_menu">Каталог</summary><div class="catm"><div class="catg" role="navigation" aria-label="Каталог турниров">'
             '<div><b>Города</b><div class="catc">%s</div></div><div><b>Уровень</b>%s</div><div><b>Вид спорта</b>%s</div><div><b>Разделы</b>%s</div>'
             '</div></div></details>') % (col1, col2, col3, col4)
@@ -462,7 +464,7 @@ def page(path, title, desc, body, image='', jsonld=None, noindex=False):
             '<header class="top"><div class="wrap"><a class="logo" data-goal="calendar_open" href="%s" title="Календарь соревнований «Полигон»"><img src="%s" alt="Полигон" height="44">'
             '<small>Встретимся<br>на соревнованиях!</small></a>'
             '<i class="brk"></i><form class="srch" action="/poisk/" role="search"><input type="search" name="q" placeholder="Поиск: турнир или город" aria-label="Поиск турнира или города"></form>'
-            '%s<nav><a class="btn sm" href="%sorganizers">Разместить турнир</a></nav></div></header>'
+            '%s<nav><a class="btn sm ghost lbnew" data-goal="lb_new" href="/lb/?new=1">Создать лидерборд</a><a class="btn sm" href="%sorganizers">Разместить турнир</a></nav></div></header>'
             '<main class="wrap">%s</main>'
             '<footer class="wrap foot">«Полигон» — бесплатная площадка с анонсами соревнований по кроссфиту, функциональному многоборью и ГТО в России и СНГ. '
             '<a href="%s">Интерактивный календарь</a> · <a href="%s">Telegram-канал</a> · <a href="/rezultaty/">Результаты</a> · <a href="/arhiv/">Архив</a> · <a href="/org/">Организаторы</a> · '
@@ -529,6 +531,56 @@ NO_MAIL = (
 )
 
 
+LB_NEW = '/lb/?new=1'
+
+
+def tilda_lb_button(h):
+    """Кнопка «Создать лидерборд» в шапке Тильды: копия кнопки «Каталог турниров» (на экранах от 1200 px),
+    пункты меню сдвигаются левее, чтобы освободить место; в мобильном меню — отдельный пункт."""
+    SHIFT, W = 110, 170
+    for m in list(re.finditer(r"<div class='t396__elem tn-elem tn-elem__(\d+)' data-elem-id='(\d+)'[^>]*>\s*<a class='tn-atom'\s*href=\"#submenu:catalog\".*?</div> (?=<div class='t396__elem|</div>)", h, re.S)):
+        cls, eid = m.groups()
+        rec = cls[:-len(eid)]
+        new = eid[:-1] + '9'
+        if "data-elem-id='%s'" % new in h:
+            continue
+        # сдвинуть пункты меню этой шапки влево (только основная раскладка, от 1200 px)
+        ids = re.findall(r"<div class='t396__elem tn-elem tn-elem__%s(\d+)' data-elem-id='\1'[^>]*>\s*<a class='tn-atom'\s*href=\"#(?:calendar|poligon|contacts|submenu:catalog)\"" % rec, h)
+        cat_left = None
+        for i in ids:
+            def mv(x):
+                return '%sleft:calc(50%% - 600px + %dpx)' % (x.group(1), int(x.group(2)) - SHIFT)
+            h, n = re.subn(r'(#rec%s \.tn-elem\[data-elem-id="%s"\]\{[^}]*?)left:calc\(50%% - 600px \+ (-?\d+)px\)' % (rec, i), mv, h, count=1)
+            h = re.sub(r"(data-elem-id='%s'[^>]*?data-field-left-value=\")(-?\d+)" % i, lambda x: x.group(1) + str(int(x.group(2)) - SHIFT), h, count=1)
+        b = re.search(r'#rec%s \.tn-elem\[data-elem-id="%s"\]\{[^}]*?left:calc\(50%% - 600px \+ (-?\d+)px\);width:(\d+)px' % (rec, eid), h)
+        if not b:
+            continue
+        left = int(b.group(1)) + int(b.group(2)) + 10
+        # стили: каждое правило каталога повторяем для новой кнопки
+        def dup(x):
+            r = x.group(0).replace('[data-elem-id="%s"]' % eid, '[data-elem-id="%s"]' % new)
+            if 'left:calc(50% - 600px' in r:
+                r = re.sub(r'left:calc\(50% - 600px \+ -?\d+px\);width:\d+px', 'left:calc(50%% - 600px + %dpx);width:%dpx' % (left, W), r)
+            elif re.search(r'\{display:block;top:', r):
+                r = re.sub(r'top:-?\d+px', 'top:-200px', r, count=1)
+            return x.group(0) + r
+        h = re.sub(r'#rec%s \.tn-elem\[data-elem-id="%s"\][^{]*\{[^}]*\}' % (rec, eid), dup, h)
+        m2 = re.search(r"<div class='t396__elem tn-elem tn-elem__%s' data-elem-id='%s'.*?</div> (?=<div class='t396__elem|</div>)" % (cls, eid), h, re.S)
+        if not m2:
+            continue
+        el = m2.group(0).replace("tn-elem__%s'" % cls, "tn-elem__%s%s'" % (rec, new)).replace("data-elem-id='%s'" % eid, "data-elem-id='%s'" % new)
+        el = el.replace('href="#submenu:catalog"', 'href="%s" data-goal="lb_new"' % LB_NEW).replace('Каталог турниров', 'Создать лидерборд')
+        el = re.sub(r'data-field-left-value="-?\d+"', 'data-field-left-value="%d"' % left, el)
+        el = re.sub(r'data-field-width-value="\d+"', 'data-field-width-value="%d"' % W, el)
+        el = re.sub(r'(data-field-top-res-\d+-value=")-?\d+', r'\g<1>-200', el)
+        h = h.replace(m2.group(0), m2.group(0) + el, 1)
+    # мобильное меню: пункт после «Каталог турниров»
+    if LB_NEW not in h.split("t450__list", 1)[-1][:4000]:
+        h = re.sub(r'(<li class="t450__list_item">\s*<a class="t-menu__link-item "[^>]*>\s*Каталог турниров\s*</a>\s*</li>)',
+                   r'\1 <li class="t450__list_item"> <a class="t-menu__link-item " href="%s" data-menu-submenu-hook="" data-menu-item-number="5"> Создать лидерборд </a> </li>' % LB_NEW, h, count=1)
+    return h
+
+
 def tilda_pages():
     """Кладёт в сайт страницы и файлы из снимка Тильды. Возвращает True, если снимок есть и включён ROOT."""
     src = os.path.join(TILDA_DIR, 'pages')
@@ -552,6 +604,7 @@ def tilda_pages():
                    "<div class='tn-atom'></div>", h)
         for a, b in NO_MAIL:
             h = h.replace(a, b)
+        h = tilda_lb_button(h)
         # ссылки на каталог и страницы турниров — на этот же домен
         # (одним проходом: SITE тестовой копии сам содержит turniry.thepolygon.ru)
         h = re.sub(r'https?://(turniry\.)?thepolygon\.ru(/(?=["\'#?]))?',

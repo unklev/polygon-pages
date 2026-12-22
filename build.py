@@ -685,6 +685,28 @@ COUNTRY_ISO = {'россия': 'RU', 'рф': 'RU', 'казахстан': 'KZ', '
                'оман': 'OM', 'мальдивы': 'MV', 'шри-ланка': 'LK', 'индия': 'IN', 'малайзия': 'MY', 'сингапур': 'SG', 'филиппины': 'PH'}
 
 
+# Нужна ли россиянам виза (для карточки зарубежного турнира). Проверено в декабре 2026 — правила меняются.
+VISA = {
+    'турция': 'не нужна', 'израиль': 'не нужна', 'казахстан': 'не нужна', 'таиланд': 'не нужна',
+    'сербия': 'не нужна', 'китай': 'не нужна (до 30 дней)', 'корея': 'не нужна', 'южная корея': 'не нужна',
+    'оаэ': 'не нужна', 'грузия': 'не нужна', 'армения': 'не нужна', 'узбекистан': 'не нужна', 'марокко': 'не нужна',
+    'беларусь': 'не нужна', 'таджикистан': 'не нужна', 'кыргызстан': 'не нужна', 'азербайджан': 'не нужна',
+    'малайзия': 'не нужна (до 30 дней)', 'катар': 'не нужна', 'саудовская аравия': 'не нужна', 'оман': 'не нужна',
+    'иордания': 'не нужна', 'босния и герцеговина': 'не нужна (до 30 дней)', 'вьетнам': 'не нужна',
+    'египет': 'ставят по прилёте (около 30 $)', 'индонезия': 'по прилёте или электронная',
+    'бахрейн': 'по прилёте или электронная', 'индия': 'электронная',
+    'кипр': 'нужна', 'албания': 'нужна', 'черногория': 'нужна',
+}
+
+
+def visa_note(e):
+    if not e['abroad'] or e['online']:
+        return ''
+    c = (e['country'] or e['city'].split(',')[-1]).strip().lower().replace('ё', 'е')
+    v = VISA.get(c)
+    return (v + ' — проверьте перед поездкой') if v else ''
+
+
 def country_iso(c):
     c = (c or '').strip()
     if not c:
@@ -789,6 +811,8 @@ def event_page(e, city_pages, all_ev):
     facts = [('Когда', frange(e['start'], e['end']) + ', ' + WEEKDAYS[e['start'].weekday()])]
     place = e['place'] if (not e['place'] or e['city_short'].lower() in e['place'].lower()) else e['place'] + ', ' + e['city']
     facts.append(('Где', 'Онлайн' if e['online'] else (place or e['city'])))
+    if visa_note(e):
+        facts.append(('Виза для россиян', visa_note(e)))
     if e['qs'] or e['qe']:
         facts.append(('Онлайн-отбор', frange(e['qs'] or e['qe'], e['qe'] or e['qs'])))
     facts.append(('Вид спорта', e['sport']))
@@ -1151,7 +1175,7 @@ def org_home(link):
         return ('https://vk.com/' + seg) if seg and not seg.startswith('wall') else ''
     if host in ('t.me', 'telegram.me'):
         return ('https://t.me/' + seg) if seg and seg not in ('s', 'joinchat') and not seg.startswith('+') else ''
-    if host and host not in ('forms.yandex.ru', 'forms.gle', 'docs.google.com', 'timepad.ru', 'circle21.events', 'sorevi.ru', 'orgeo.ru', 'competitioncorner.net'):
+    if host and host not in ('forms.yandex.ru', 'forms.gle', 'docs.google.com', 'timepad.ru', 'circle21.events', 'circle21.app', 'sorevi.ru', 'orgeo.ru', 'competitioncorner.net'):
         return '%s://%s/' % (u.scheme or 'https', u.netloc)
     return ''
 
@@ -1289,8 +1313,10 @@ def org_key(e):
     if host in ('vk.com', 't.me'):
         m = re.match(r'wall(-?\d+)_', seg)
         return host + '/' + (m.group(1) if m else seg.lower())
-    if host in ('forms.yandex.ru', 'forms.gle', 'docs.google.com', 'timepad.ru', 'circle21.events', 'sorevi.ru', 'necrossfit.ru', 'orgeo.ru'):
-        return host + '/' + (seg.lower() if host in ('sorevi.ru', 'circle21.events') else e['title'].lower())
+    if host == 'circle21.events':
+        host = 'circle21.app'
+    if host in ('forms.yandex.ru', 'forms.gle', 'docs.google.com', 'timepad.ru', 'circle21.app', 'sorevi.ru', 'necrossfit.ru', 'orgeo.ru'):
+        return host + '/' + (seg.lower() if host in ('sorevi.ru', 'circle21.app') else e['title'].lower())
     return host
 
 

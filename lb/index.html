@@ -187,6 +187,7 @@ body.tv .top,body.tv .bar,body.tv #rules,body.tv main>.note,body.tv #swipe,body.
 body.tv{font-size:20px}body.tv .hero .wrap{padding-top:10px;padding-bottom:10px;gap:4px}body.tv .hero h1{font-size:38px}body.tv .hero .logoimg{width:56px;height:56px}body.tv #tvCat{font-size:30px;margin:4px 0 6px}body.tv .lb td{padding:6px 12px}body.tv .lb .who b{display:inline}body.tv .lb .who span{margin-left:12px;font-size:16px}body.tv .lb .ev b{display:inline}body.tv .lb .ev span{display:inline;margin:0 0 0 10px}body.tv .lb{font-size:20px}body.tv .lb .pl{font-size:34px;width:80px}body.tv .lb td.sk2,body.tv .lb th.sk2{left:80px}body.tv .lb .ev b{font-size:24px}body.tv .lb .tot{font-size:30px}
 .tvgo{min-height:40px;margin-left:auto}@media(max-width:700px){.tvgo{display:none}}
 #tvExit{display:none;position:fixed;right:16px;bottom:16px;z-index:20;opacity:0;transition:opacity .3s}body.tv #tvExit{display:inline-flex}body.tv.mv #tvExit{opacity:1}body.tv.mv{cursor:auto}body.tv{cursor:none}
+#tbl tr.cutrow td{padding:4px 8px 3px;border:0;border-top:3px solid var(--red);background:#fff}#tbl tr.cutrow span{position:sticky;left:8px;display:inline-block;color:var(--red);font:700 11px/1.3 var(--sans);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}body.tv #tbl tr.cutrow span{font-size:14px}
 body.tv #tw{transition:opacity .35s ease}body.tv #tw.fade{opacity:0}
 #tvCat{display:none;white-space:pre;font:700 40px/1.1 var(--display);text-transform:uppercase;margin:6px 0 14px}body.tv #tvCat{display:block}
 .rfind{width:100%;min-height:48px;border:1px solid var(--rule);padding:0 12px;font-size:17px;margin:0 0 10px}
@@ -196,7 +197,6 @@ body.tv #tw{transition:opacity .35s ease}body.tv #tw.fade{opacity:0}
 .lb td.sk2,.lb th.sk2{position:sticky;left:56px;z-index:1;box-shadow:6px 0 6px -6px rgba(0,0,0,.25)}
 .lb tr.hit td{background:var(--pale)}
 .empty{padding:40px 0;color:var(--muted)}
-.sortby{flex:0 1 260px;min-height:40px;border:1px solid var(--rule);padding:0 10px;font-size:16px;background:#fff}
 .lb th.sortable{cursor:pointer}.lb th.sortable:hover{color:var(--ink)}
 .lb th.on{color:var(--red)}.lb td.on{background:var(--pale)}
 .tw{position:relative}
@@ -218,7 +218,6 @@ body.tv #tw{transition:opacity .35s ease}body.tv #tw.fade{opacity:0}
     <div class="tabs" id="divTabs" role="group" aria-label="Категории"></div>
     <div class="sexes" id="sexTabs" role="group" aria-label="Пол" hidden></div>
     <input class="find" id="find" type="search" placeholder="Найти участника или клуб" aria-label="Поиск">
-    <select class="sortby" id="sortBy" aria-label="Сортировка"></select>
     <div class="tabs vtabs" id="viewTabs" role="group" aria-label="Что показать" hidden></div>
     <button class="btn tvgo" id="tvGo" type="button" title="Крупная таблица на весь экран, категории сменяются сами">⛶ Экран для зала</button>
   </div></nav>
@@ -391,7 +390,7 @@ const evIn=(ev,divId)=>!ev.divs||!ev.divs.length||ev.divs.includes(divId);
 const evsFor=divId=>S.evs.filter(ev=>evIn(ev,divId));
 function standings(divId){
   const list=S.ath.filter(a=>a.div===divId),N=list.length,pts=S.t.scheme==='points';
-  const evs=evsFor(divId).map(ev=>{const e=eventPlaces(ev,list);return {ev,...e,counts:e.count>0&&(S.done[ev.id]||e.count===N||!!S.t.frozen)}});
+  const evs=evsFor(divId).map(ev=>{const e=eventPlaces(ev,list),need=ev.cut>0?Math.min(ev.cut,N):N;return {ev,...e,counts:e.count>0&&(S.done[ev.id]||e.count>=need||!!S.t.frozen)}});
   const rows=list.map(a=>{
     const per=evs.map(e=>{const p=e.pl[a.id];const place=p??N;return {p,place,pts:pts?ptsFor(p,e.ev,N):place,counts:e.counts}});
     const c=per.filter(x=>x.counts);
@@ -523,7 +522,9 @@ function seedList(divId,src){const list=S.ath.filter(a=>a.div===divId);
   const ev=S.evs.find(e=>e.id===src);
   if(ev){const {pl}=eventPlaces(ev,list);return list.map((a,i)=>({a,i,p:pl[a.id]??1e9})).sort((x,y)=>x.p-y.p||x.i-y.i).map(x=>x.a)}
   return standings(divId).rows.map(r=>r.a)}
-function makeHeats(divId,c){const R=seedList(divId,c.src),lo=laneOrder(c.n),out=[];let k=0;
+// Отсев: в комплекс с ev.cut проходят N лучших по общему зачёту (до этого комплекса).
+function cutIds(divId,ev){if(!ev||!(ev.cut>0))return null;const keep=S.sc[ev.id];S.sc[ev.id]={};try{return new Set(standings(divId).rows.slice(0,ev.cut).map(r=>r.a.id))}finally{S.sc[ev.id]=keep}}
+function makeHeats(divId,c,evId=hEv){const Q=cutIds(divId,S.evs.find(e=>e.id===evId)),R=seedList(divId,c.src).filter(a=>!Q||Q.has(a.id)),lo=laneOrder(c.n),out=[];let k=0;
   for(const z of heatSizes(R.length,c.n,c.fill)){const lanes=Array(c.n).fill('');R.slice(k,k+z).forEach((a,j)=>{lanes[lo[j]-1]=a.id});k+=z;out.push(lanes)}
   if(c.o!=='down')out.reverse();return out}
 // Расписание комплекса: ev.hst — начало «ЧЧ:ММ», ev.hdur — длительность забега, ev.hgap — перерыв (минуты).
@@ -592,8 +593,6 @@ function renderBoard(){
   const {rows,evs}=standings(div),pts=t.scheme==='points';
   const ql=q.trim().toLowerCase();
   if(sortBy&&!evs.some(e=>e.ev.id===sortBy))sortBy='';
-  $('sortBy').innerHTML='<option value="">По общему зачёту</option>'+evs.filter(e=>e.count).map(e=>`<option value="${esc(e.ev.id)}"${e.ev.id===sortBy?' selected':''}>По комплексу: ${esc(e.ev.name)}</option>`).join('');
-  $('sortBy').value=sortBy;$('sortBy').hidden=!evs.some(e=>e.count)||hv;
   const si=evs.findIndex(e=>e.ev.id===sortBy);
   let list=rows;
   if(si>=0)list=rows.slice().sort((x,y)=>(x.per[si].p??1e9)-(y.per[si].p??1e9)||x.place-y.place);
@@ -603,14 +602,17 @@ function renderBoard(){
   const head=e=>{const ev=e.ev,kind=ev.type==='time'?'время'+(ev.cap?', кап '+clock(ev.cap):''):(ev.unit||'максимум');
     const on=ev.id===sortBy;
     return `<th${e.count?` class="sortable${on?' on':''}" data-sort="${esc(ev.id)}" title="Отсортировать по этому комплексу"`:''}>${esc(ev.name)}${ev.desc?`<button class="info" type="button" data-info="${esc(ev.id)}" aria-label="Описание комплекса">i</button>`:''}${on?' ▼':''}${!e.count?'<small>ещё не начался</small>':e.counts?`<small>${esc(kind)}</small>`:'<small class="live">идёт · в зачёт после завершения</small>'}</th>`};
-  $('tbl').innerHTML=shown.length?`<thead><tr><th class="sk">${si>=0?'Место в<br>комплексе':'Место'}</th><th class="sk2">Участник</th><th class="tc">Итого</th>${evs.map(head).join('')}</tr></thead><tbody>${
+  // ближайший отсев: первый комплекс с отсевом, который ещё не пошёл в зачёт
+  const ce=si<0&&!ql?evs.find(e=>e.ev.cut>0&&!e.counts&&e.ev.cut<rows.length):null;
+  const cutTr=ce?`<tr class="cutrow"><td colspan="${3+evs.length}"><span>Отсев: в «${esc(ce.ev.name)}» проходят ${ce.ev.cut} лучших</span></td></tr>`:'';
+  $('tbl').innerHTML=shown.length?`<thead><tr><th class="sk">${si>=0?'Место в<br>комплексе':'Место'}</th><th class="sk2">Участник</th><th class="tc sortable${si<0?' on':''}" data-sort="" title="Отсортировать по общему зачёту">Итого${si<0?' ▼':''}</th>${evs.map(head).join('')}</tr></thead><tbody>${
     shown.map(r=>`<tr data-ath="${esc(r.a.id)}" class="p${si>=0?r.per[si].p:r.place}${ql?' hit':''}"><td class="pl sk">${si>=0?(r.per[si].p??'—'):r.place}</td><td class="who sk2"><b>${esc(short(r.a.name))}${r.a.bib?`<span class="bib">№${esc(r.a.bib)}</span>`:''}</b><span>${esc([r.a.members?'команда':'',r.a.club,r.a.city].filter(Boolean).join(' · '))}</span></td><td class="tot">${num(r.total)}</td>${
       r.per.map((x,i)=>{const e=evs[i],ev=e.ev,v=(S.sc[ev.id]||{})[r.a.id];
         if(!e.count)return '<td class="ev none">—</td>';
         if(v&&v.s)return `<td class="ev st${i===si?' on':''}"><b>${STAT[v.s]}</b><span>${e.counts?(pts?'0 очк.':'последнее место'):esc(STATN[v.s])}</span></td>`;
-        return x.p?`<td class="ev${e.counts?'':' prov'}${x.p===1&&e.counts?' best':''}${i===si?' on':''}"><b>${esc(show(ev,v))}</b><span>${pts&&e.counts?num(x.pts)+' очк. ('+x.p+')':x.p+' место'}</span></td>`:`<td class="ev none"><b>—</b><span>нет результата</span></td>`}).join('')
-    }</tr>`).join('')}</tbody>`:'';
-  $('rules').textContent=(pts?ptsHint()+(evsFor(div).some(ev=>evMode(ev))?' Свои очки у комплексов: '+evsFor(div).filter(ev=>evMode(ev)).map(pmText).join('; ')+'.':''):SCHEMES.places.hint)+' Комплекс идёт в общий зачёт, когда у всех в категории есть результат или организатор отметил его завершённым. После этого у кого нет результата (и у DNF, DNS, DQ) — '+(pts?'0 очков':'последнее место в категории')+'. В комплексах с тай-брейком (ТБ) при равном результате выше тот, у кого лучше тай-брейк. При равенстве в общем зачёте выше тот, у кого лучше места в комплексах. Нажмите на участника, чтобы увидеть все его результаты.';
+        return x.p?`<td class="ev${e.counts?'':' prov'}${x.p===1&&e.counts?' best':''}${i===si?' on':''}"><b>${esc(show(ev,v))}</b><span>${pts&&e.counts?num(x.pts)+' очк. ('+x.p+')':x.p+' место'}</span></td>`:`<td class="ev none"><b>—</b><span>${ev.cut>0&&e.counts?'не прошёл отбор':'нет результата'}</span></td>`}).join('')
+    }</tr>`+(ce&&r===shown[ce.ev.cut-1]?cutTr:'')).join('')}</tbody>`:'';
+  $('rules').textContent=(pts?ptsHint()+(evsFor(div).some(ev=>evMode(ev))?' Свои очки у комплексов: '+evsFor(div).filter(ev=>evMode(ev)).map(pmText).join('; ')+'.':''):SCHEMES.places.hint)+' Комплекс идёт в общий зачёт, когда у всех в категории есть результат или организатор отметил его завершённым.'+(evsFor(div).some(ev=>ev.cut>0)?' В комплексы с отсевом проходят лучшие по общему зачёту (красная черта в таблице); комплекс идёт в зачёт, когда результат есть у всех прошедших, а не прошедшие получают '+(pts?'0 очков.':'последнее место.'):'')+' После этого у кого нет результата (и у DNF, DNS, DQ) — '+(pts?'0 очков':'последнее место в категории')+'. В комплексах с тай-брейком (ТБ) при равном результате выше тот, у кого лучше тай-брейк. При равенстве в общем зачёте выше тот, у кого лучше места в комплексах. Нажмите на участника, чтобы увидеть все его результаты.';
   if(hv)$('swipe').hidden=true;else swipeHint();
   if(document.body.classList.contains('tv'))tvLayout();
 }
@@ -662,7 +664,7 @@ function renderAdmin(){
   if(aTab==='evs'){
     const UN=S.evs.some(e=>e.type==='max');
     h=`${S.evs.length?`<table class="ed stack"><thead><tr><th>Комплекс</th><th>Как считается</th><th>Тайм-кап</th>${UN?'<th>Единица</th>':''}<th title="Засчитать комплекс в общем зачёте, даже если не у всех есть результат: у кого его нет — последнее место или 0 очков">Подвести итог</th><th></th></tr></thead><tbody>${S.evs.map((e,i)=>`<tr><td class="cell"><input data-ef="name" data-id="${e.id}" value="${esc(e.name)}" aria-label="Название"></td><td class="cell"><select data-ef="type" data-id="${e.id}" aria-label="Как считается">${Object.entries(TYPES).map(([k,n])=>`<option value="${k}"${k===e.type?' selected':''}>${n}</option>`).join('')}</select></td><td class="cell">${e.type==='time'?`<input data-ef="cap" data-id="${e.id}" value="${e.cap?clock(e.cap):''}" placeholder="12:00" aria-label="Тайм-кап">`:''}</td>${UN?`<td class="cell">${e.type==='max'?`<input data-ef="unit" data-id="${e.id}" value="${esc(e.unit)}" placeholder="кг, повт." aria-label="Единица">`:''}</td>`:''}<td><input type="checkbox" data-done="${e.id}"${S.done[e.id]?' checked':''} aria-label="Подвести итог" title="Засчитать комплекс в общем зачёте, даже если не у всех есть результат: у кого его нет — последнее место или 0 очков" style="width:22px;height:22px"></td><td style="white-space:nowrap"><button class="x" type="button" data-up="${i}" aria-label="Выше"${i?'':' disabled'}>↑</button> <button class="x" type="button" data-copy-e="${e.id}" aria-label="Копия комплекса" title="Сделать копию — например, для другой категории">⧉</button> <button class="x" type="button" data-del-e="${e.id}" aria-label="Удалить">✕</button></td></tr>
-      <tr><td colspan="${UN?6:5}" class="cell" style="padding-bottom:16px"><div class="row" style="margin:0 0 8px"><label class="f s">Тай-брейк<select data-ef="tb" data-id="${e.id}"><option value="">нет</option><option value="time"${e.tb==='time'?' selected':''}>время (меньше — лучше)</option><option value="max"${e.tb==='max'?' selected':''}>число (больше — лучше)</option></select></label><span class="note" style="flex:1 1 200px;align-self:center">При равном результате выше тот, у кого лучше тай-брейк. Вводится через косую черту: «145 / 4:30».</span></div>${S.divs.length>1?`<div class="evd"><span class="note">В каких категориях:</span>${S.divs.map(d=>`<label class="chk"><input type="checkbox" data-evdiv="${e.id}" value="${esc(d.id)}"${evIn(e,d.id)?' checked':''}> ${esc(d.name)}</label>`).join('')}</div>`:''}<textarea data-ef="desc" data-id="${e.id}" maxlength="3000" placeholder="Описание для зрителей: задание, веса, отдых — показывается по значку i в таблице" aria-label="Описание: ${esc(e.name)}">${esc(e.desc||'')}</textarea>
+      <tr><td colspan="${UN?6:5}" class="cell" style="padding-bottom:16px"><div class="row" style="margin:0 0 8px"><label class="f s">Тай-брейк<select data-ef="tb" data-id="${e.id}"><option value="">нет</option><option value="time"${e.tb==='time'?' selected':''}>время (меньше — лучше)</option><option value="max"${e.tb==='max'?' selected':''}>число (больше — лучше)</option></select></label><span class="note" style="flex:1 1 200px;align-self:center">При равном результате выше тот, у кого лучше тай-брейк. Вводится через косую черту: «145 / 4:30».</span></div><div class="row" style="margin:0 0 8px"><label class="f s">Отсев: проходят<input data-ef="cut" data-id="${e.id}" inputmode="numeric" value="${e.cut||''}" placeholder="все" aria-label="Сколько лучших проходят в этот комплекс"></label><span class="note" style="flex:1 1 200px;align-self:center">Сколько лучших по общему зачёту выходят в этот комплекс в каждой категории — например, 5 в финал. В таблице появится красная черта отсева, забеги соберутся только из прошедших.</span></div>${S.divs.length>1?`<div class="evd"><span class="note">В каких категориях:</span>${S.divs.map(d=>`<label class="chk"><input type="checkbox" data-evdiv="${e.id}" value="${esc(d.id)}"${evIn(e,d.id)?' checked':''}> ${esc(d.name)}</label>`).join('')}</div>`:''}<textarea data-ef="desc" data-id="${e.id}" maxlength="3000" placeholder="Описание для зрителей: задание, веса, отдых — показывается по значку i в таблице" aria-label="Описание: ${esc(e.name)}">${esc(e.desc||'')}</textarea>
       ${S.t.scheme==='points'?(()=>{const m=evMode(e),inp=(f,lab,ph,v)=>`<label class="f s">${lab}<input data-ef="${f}" data-id="${e.id}" inputmode="decimal" value="${v}" placeholder="${ph}"></label>`;
         return `<div class="row" style="margin:8px 0 0"><label class="f s" style="flex:0 1 300px">Очки в этом комплексе<select data-ef="pm" data-id="${e.id}">${Object.entries(PM).map(([k,n])=>`<option value="${k}"${k===m?' selected':''}>${n}</option>`).join('')}</select></label>${m==='scale'||m==='games'?inp('pmax','За 1 место',m==='games'?'100':'',e.pmax||''):''}${m==='own'?inp('pmax','За 1 место','100',e.pmax||100)+inp('pstep','Минус за каждое место','5',num(e.pstep||5)):''}<span class="note" style="flex:1 1 200px;align-self:center">${!m?'Как выбрано во вкладке «Турнир».':m==='off'?'Результаты и места видны, но очков комплекс не даёт.':m==='count'?'1 место — столько очков, сколько участников в категории, каждое следующее на 1 меньше, последнее — 1.':esc('1 место — '+num(ptsFor(1,e))+', 2 — '+num(ptsFor(2,e))+', 3 — '+num(ptsFor(3,e))+', 10 — '+num(ptsFor(10,e))+' очков')}</span></div>`})():''}</td></tr>`).join('')}</tbody></table>`:'<p class="note">Комплексов пока нет.</p>'}
     <div class="msg" id="msg"></div><button class="btn red" type="button" id="addE">Добавить комплекс</button>
@@ -750,7 +752,6 @@ $('sexTabs').onclick=e=>{const b=e.target.closest('[data-d]');if(b){div=b.datase
 $('descClose').onclick=()=>$('descDlg').close();
 $('descDlg').addEventListener('click',e=>{if(e.target===$('descDlg'))$('descDlg').close()});
 $('find').oninput=e=>{q=e.target.value;renderBoard()};
-$('sortBy').onchange=e=>{sortBy=e.target.value;renderBoard()};
 $('viewTabs').onclick=e=>{const b=e.target.closest('[data-v]');if(b){view=b.dataset.v;renderBoard()}};
 $('heatsView').addEventListener('click',e=>{const tr=e.target.closest('tr[data-ath]');if(tr)openAth(tr.dataset.ath)});
 $('tbl').addEventListener('click',e=>{const ib=e.target.closest('[data-info]');if(ib){e.stopPropagation();const ev=S.evs.find(x=>x.id===ib.dataset.info);if(ev){$('descT').textContent=ev.name;$('descX').textContent=ev.desc||'';$('descDlg').showModal()}return}
@@ -810,6 +811,7 @@ P.addEventListener('change',e=>{
       t.classList.remove('bad');return change(()=>{ev.cap=c},true)}
     if(d.ef==='type')return change(()=>{ev.type=t.value;S.sc[ev.id]={}});
     if(d.ef==='pm')return change(()=>{const v=t.value;ev.pm=v;if(v===''||v==='count'||v==='off'){ev.pmax=0;ev.pstep=0}else if(v==='own'){ev.pmax=ev.pmax||100;ev.pstep=ev.pstep||5}else{ev.pstep=0;if(v==='scale')ev.pmax=ev.pmax||100}});
+    if(d.ef==='cut'){const v=t.value.trim(),n=v?Number(v):0;if(!Number.isInteger(n)||n<0||n>2000){t.classList.add('bad');$('msg').textContent='Отсев — целое число участников';return}t.classList.remove('bad');return change(()=>{if(n)ev.cut=n;else delete ev.cut})}
     if(d.ef==='pmax'||d.ef==='pstep'){const s=t.value.trim(),n=s?Number(s.replace(',','.')):0;if(!isFinite(n)||n<0){t.classList.add('bad');return}t.classList.remove('bad');return change(()=>{ev[d.ef]=d.ef==='pmax'?Math.round(n):n})}
     return change(()=>{ev[d.ef]=t.value.trim()},true)}
   if(d.dsex!=null)return change(()=>{const x=S.divs.find(x=>x.id===d.dsex);if(x){if(t.value)x.sex=t.value;else delete x.sex}});

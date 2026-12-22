@@ -158,6 +158,15 @@ dialog.desc th{font:500 12px var(--display);letter-spacing:.06em;text-transform:
 #heatsView h2{font-size:24px;margin:18px 0 0}#heatsView .note{margin:4px 0 0}
 .other{margin-top:16px;border-top:1px solid var(--rule);padding-top:10px}.other h4{font:700 15px var(--display);text-transform:uppercase;letter-spacing:.04em;margin:0 0 6px}.other ul{list-style:none;padding:0;margin:0}.other li{padding:6px 0;border-bottom:1px solid var(--rule)}.other li .note{margin-left:8px}
 .evd{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin:0 0 8px}.evd .chk{margin:0;font-size:14px}
+#regGo{margin-top:14px;background:#fff}
+.regf .row{margin:0 0 10px}.regf label.f{flex:1 1 100%}.regf .hp{position:absolute;left:-9999px}
+.fin{border:2px solid var(--ink);padding:14px;margin:16px 0;display:grid;gap:10px;background:#fff}
+.hl td{vertical-align:top}.hl small{color:var(--muted)}
+#profile .start{border:1px solid var(--rule);padding:14px;margin:0 0 14px;background:#fff}
+#profile .start h3{font-size:20px;margin:0 0 4px}#profile .start table{width:100%;border-collapse:collapse;margin-top:8px}
+#profile .start td,#profile .start th{text-align:left;padding:5px 6px;border-top:1px solid var(--rule)}#profile .place{font:700 28px var(--display)}
+.qrbox{display:flex;gap:14px;align-items:center}.qrbox svg{flex:none;border:1px solid var(--rule)}
+#print .qrp{page-break-inside:avoid;text-align:center;margin:0 0 40px}#print .qrp h2{font:700 26px Arial;margin:0 0 10px}#print .qrp p{font:14px Arial;margin:8px 0;word-break:break-all}
 #print{display:none}
 @media print{body>*:not(#print){display:none!important}#print{display:block}#print h2{font:700 18px Arial;margin:18px 0 6px;text-transform:none}#print table{border-collapse:collapse;width:100%;font:11px Arial}#print td,#print th{border:1px solid #999;padding:3px 5px;text-align:left}}
 body.tv .top,body.tv .bar,body.tv #rules,body.tv main>.note,body.tv #swipe,body.tv #admin{display:none!important}
@@ -186,7 +195,8 @@ body.tv{font-size:20px}body.tv .hero h1{font-size:56px}body.tv .lb{font-size:20p
   <section class="hero"><div class="wrap">
     <div class="head"><img class="logoimg" id="tLogo" alt="" hidden><div>
     <h1 id="tName"></h1>
-    <div class="meta"><span id="tWhen"></span><span id="tScheme"></span><span class="live" id="liveBox"><i></i><span id="tUpd"></span></span></div>
+    <div class="meta"><span id="tWhen"></span><span id="tScheme"></span><span id="tFin" hidden>Итоги окончательные</span><span class="live" id="liveBox"><i></i><span id="tUpd"></span></span></div>
+    <button class="btn" id="regGo" type="button" hidden>Записаться на турнир</button>
     </div></div>
   </div></section>
   <nav class="bar"><div class="wrap">
@@ -245,12 +255,29 @@ table.ed{border-collapse:collapse;width:100%}
     <button class="btn owner" id="tvBtn" type="button">Экран для зала</button>
     <button class="btn owner" id="csvBtn" type="button">Протокол в Excel</button>
     <button class="btn owner" id="printBtn" type="button">Печать протокола</button>
+    <button class="btn owner" id="qrBtn" type="button">QR-коды для печати</button>
     <span id="saveState" role="status"></span>
   </div>
 </div></section>
 
 <dialog class="desc" id="athDlg"><h3 id="athT"></h3><div class="card-top" id="athTop"></div><div class="tx" id="athX"></div><div class="ft"><button class="btn" type="button" id="athCopy">Ссылка на участника</button><button class="btn dark" type="button" id="athClose">Закрыть</button></div></dialog>
 <div id="print"></div>
+<dialog class="desc" id="regDlg"><h3>Запись на турнир</h3><form class="tx regf" id="regForm">
+  <p class="note" id="regNote"></p>
+  <div class="row"><label class="f">Фамилия и имя (или название команды)<input id="rName" required maxlength="80" autocomplete="name"></label></div>
+  <div class="row"><label class="f">Категория<select id="rDiv" required></select></label></div>
+  <div class="row"><label class="f">Клуб<input id="rClub" maxlength="80"></label></div>
+  <div class="row"><label class="f">Город<input id="rCity" maxlength="60"></label></div>
+  <div class="row"><label class="f">Состав команды — если вы команда<input id="rMembers" maxlength="300"></label></div>
+  <div class="row"><label class="f">Телефон или Telegram — увидит только организатор<input id="rContact" required maxlength="200"></label></div>
+  <input class="hp" id="rHp" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <p class="note" id="regMsg" role="status"></p>
+  <div class="ft"><button class="btn red" type="submit" id="regSend">Отправить заявку</button><button class="btn" type="button" id="regClose">Закрыть</button></div>
+</form></dialog>
+<div id="profile" hidden>
+  <section class="hero"><div class="wrap"><h1 id="pName"></h1><div class="meta"><span>Все старты в лидербордах Полигона</span></div></div></section>
+  <main class="wrap" id="pBody"><p class="empty">Загружаем…</p></main>
+</div>
 <dialog class="desc" id="descDlg"><h3 id="descT"></h3><div class="tx" id="descX"></div><div class="ft"><button class="btn dark" type="button" id="descClose">Закрыть</button></div></dialog>
 <div class="wrap" id="loading"><p class="empty">Загружаем…</p></div>
 
@@ -348,7 +375,7 @@ const evIn=(ev,divId)=>!ev.divs||!ev.divs.length||ev.divs.includes(divId);
 const evsFor=divId=>S.evs.filter(ev=>evIn(ev,divId));
 function standings(divId){
   const list=S.ath.filter(a=>a.div===divId),N=list.length,pts=S.t.scheme==='points';
-  const evs=evsFor(divId).map(ev=>{const e=eventPlaces(ev,list);return {ev,...e,counts:e.count>0&&(S.done[ev.id]||e.count===N)}});
+  const evs=evsFor(divId).map(ev=>{const e=eventPlaces(ev,list);return {ev,...e,counts:e.count>0&&(S.done[ev.id]||e.count===N||!!S.t.frozen)}});
   const rows=list.map(a=>{
     const per=evs.map(e=>{const p=e.pl[a.id];const place=p??N;return {p,place,pts:pts?ptsFor(p,e.ev,N):place,counts:e.counts}});
     const c=per.filter(x=>x.counts);
@@ -366,7 +393,69 @@ async function api(body){
   if(!r.ok)throw new Error('HTTP '+r.status);
   return r.json();
 }
+// QR-код (байтовый режим, уровень коррекции M, версии 1–10). Возвращает матрицу true/false.
+function qrMatrix(text){
+  const data=[...new TextEncoder().encode(text)];
+  const T=[[16,1,10],[28,1,16],[44,1,26],[32,2,18],[43,2,24],[27,4,16],[31,4,18],[38,2,22,39,2],[36,3,22,37,2],[43,4,26,44,1]];
+  const AL=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50]];
+  let v=0,cap;for(;v<10;v++){const t=T[v];cap=t[0]*t[1]+(t[3]?t[3]*t[4]:0);if(4+(v<9?8:16)+data.length*8<=cap*8)break}
+  if(v===10)throw new Error('too long');
+  const t=T[v],n=17+4*(v+1);
+  // биты данных
+  const bits=[];const put=(x,l)=>{for(let i=l-1;i>=0;i--)bits.push((x>>i)&1)};
+  put(4,4);put(data.length,v<9?8:16);data.forEach(b=>put(b,8));
+  for(let i=0;i<4&&bits.length<cap*8;i++)bits.push(0);while(bits.length%8)bits.push(0);
+  const cw=[];for(let i=0;i<bits.length;i+=8)cw.push(parseInt(bits.slice(i,i+8).join(''),2));
+  for(let p=0;cw.length<cap;p^=1)cw.push(p?0x11:0xEC);
+  // Рид — Соломон
+  const EX=[],LG=[];for(let i=0,x=1;i<255;i++){EX[i]=x;LG[x]=i;x<<=1;if(x&256)x^=0x11D}
+  const mul=(a,b)=>a&&b?EX[(LG[a]+LG[b])%255]:0;
+  const ecn=t[2];let g=[1];for(let i=0;i<ecn;i++){const ng=Array(g.length+1).fill(0);g.forEach((c,j)=>{ng[j]^=c;ng[j+1]^=mul(c,EX[i])});g=ng}
+  const rs=d=>{const r=Array(ecn).fill(0);d.forEach(b=>{const f=b^r.shift();r.push(0);if(f)for(let j=0;j<ecn;j++)r[j]^=mul(g[j+1],f)});return r};
+  const blocks=[];let k=0;const sizes=[];for(let i=0;i<t[1];i++)sizes.push(t[0]);if(t[3])for(let i=0;i<t[4];i++)sizes.push(t[3]);
+  sizes.forEach(s=>{const d=cw.slice(k,k+s);k+=s;blocks.push({d,e:rs(d)})});
+  const out=[];const mx=Math.max(...sizes);for(let i=0;i<mx;i++)blocks.forEach(b=>{if(i<b.d.length)out.push(b.d[i])});
+  for(let i=0;i<ecn;i++)blocks.forEach(b=>out.push(b.e[i]));
+  // матрица
+  const M=Array.from({length:n},()=>Array(n).fill(null));
+  const fin=(r,c)=>{for(let y=-1;y<=7;y++)for(let x=-1;x<=7;x++){const rr=r+y,cc=c+x;if(rr<0||cc<0||rr>=n||cc>=n)continue;
+    M[rr][cc]=y>=0&&y<=6&&x>=0&&x<=6&&(y===0||y===6||x===0||x===6||(y>=2&&y<=4&&x>=2&&x<=4))}};
+  fin(0,0);fin(0,n-7);fin(n-7,0);
+  for(let i=8;i<n-8;i++){M[6][i]=i%2===0;M[i][6]=i%2===0}
+  const al=AL[v],L=al.length-1;al.forEach((r,i)=>al.forEach((c,j)=>{if((!i&&!j)||(!i&&j===L)||(i===L&&!j))return;for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++)M[r+y][c+x]=Math.max(Math.abs(y),Math.abs(x))!==1}));
+  M[n-8][8]=true;
+  // резерв под формат и версию
+  const res=Array.from({length:n},()=>Array(n).fill(false));
+  for(let i=0;i<9;i++){res[8][i]=res[i][8]=true}for(let i=0;i<8;i++){res[8][n-1-i]=res[n-1-i][8]=true}
+  if(v>=6)for(let i=0;i<6;i++)for(let j=0;j<3;j++){res[i][n-11+j]=res[n-11+j][i]=true}
+  const fixed=(r,c)=>M[r][c]!==null||res[r][c];
+  const dbits=[];out.forEach(b=>{for(let i=7;i>=0;i--)dbits.push((b>>i)&1)});
+  const pos=[];for(let c=n-1,up=true;c>0;c-=2,up=!up){if(c===6)c=5;for(let i=0;i<n;i++){const r=up?n-1-i:i;for(const cc of [c,c-1])if(!fixed(r,cc))pos.push([r,cc])}}
+  const MASK=[(r,c)=>(r+c)%2===0,(r)=>r%2===0,(r,c)=>c%3===0,(r,c)=>(r+c)%3===0,(r,c)=>(Math.floor(r/2)+Math.floor(c/3))%2===0,(r,c)=>r*c%2+r*c%3===0,(r,c)=>(r*c%2+r*c%3)%2===0,(r,c)=>((r+c)%2+r*c%3)%2===0];
+  const bch=(x,poly,deg)=>{let y=x<<deg;const top=Math.floor(Math.log2(poly));while(y&&Math.floor(Math.log2(y))>=top)y^=poly<<(Math.floor(Math.log2(y))-top);return (x<<deg)|y};
+  const build=m=>{const A=M.map(r=>r.slice());pos.forEach(([r,c],i)=>{A[r][c]=!!(dbits[i]||0)!==MASK[m](r,c)});
+    const f=bch((0<<3)|m,0x537,10)^0x5412;const fb=i=>((f>>i)&1)===1;
+    for(let i=0;i<=5;i++)A[i][8]=fb(i);A[7][8]=fb(6);A[8][8]=fb(7);A[8][7]=fb(8);for(let i=9;i<15;i++)A[8][14-i]=fb(i);
+    for(let i=0;i<8;i++)A[8][n-1-i]=fb(i);for(let i=8;i<15;i++)A[n-15+i][8]=fb(i);
+    if(v>=6){const vb=bch(v+1,0x1F25,12);for(let i=0;i<18;i++){const b=((vb>>i)&1)===1,a=Math.floor(i/3),c=n-11+i%3;A[a][c]=b;A[c][a]=b}}
+    return A};
+  const score=A=>{let s=0;for(let pass=0;pass<2;pass++)for(let i=0;i<n;i++){let run=1;for(let j=1;j<=n;j++){const a=pass?A[j-1]?.[i]:A[i][j-1],b=j<n?(pass?A[j][i]:A[i][j]):null;if(b===a)run++;else{if(run>=5)s+=run-2;run=1}}}
+    for(let i=0;i<n-1;i++)for(let j=0;j<n-1;j++){const c=A[i][j];if(c===A[i+1][j]&&c===A[i][j+1]&&c===A[i+1][j+1])s+=3}
+    const pat=[1,0,1,1,1,0,1,0,0,0,0],pr=pat.slice().reverse();for(let i=0;i<n;i++)for(let j=0;j<=n-11;j++)for(const p of [pat,pr]){if(p.every((x,k)=>A[i][j+k]==x))s+=40;if(p.every((x,k)=>A[j+k][i]==x))s+=40}
+    let dark=0;A.forEach(r=>r.forEach(x=>{if(x)dark++}));s+=Math.floor(Math.abs(dark*20-n*n*10)/(n*n))*10;return s};
+  let best=null,bs=1e9;for(let m=0;m<8;m++){const A=build(m),sc=score(A);if(sc<bs){bs=sc;best=A}}
+  return best;
+}
+// SVG для печати: тёмные модули, поле 4 модуля.
+function qrSvg(text,px){const A=qrMatrix(text),n=A.length,q=4,s=n+2*q;let d='';A.forEach((r,y)=>r.forEach((x,c)=>{if(x)d+=`M${c+q} ${y+q}h1v1h-1z`}));
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${s} ${s}" width="${px||200}" height="${px||200}" shape-rendering="crispEdges"><rect width="${s}" height="${s}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`}
+
+// Зрители читают копию данных с thepolygon.ru/lb-data/<id>.json (выдерживает сотни зрителей),
+// каждое шестое обновление и всегда у организатора и судей — напрямую из скрипта.
+let stoFail=0,pollN=0;
 async function load(){
+  if(!KEYV&&stoFail<3&&(pollN++%6)){try{const r=await fetch('/lb-data/'+ID+'.json?_='+Date.now(),{cache:'no-store'});
+    if(r.ok){const d=await r.json();if(d&&d.state&&d.rev>=REV)return d}else stoFail++}catch(e){stoFail++}}
   const r=await fetch(API+'?lb='+encodeURIComponent(ID)+'&_='+Date.now());
   if(!r.ok)throw new Error('HTTP '+r.status);
   return r.json();
@@ -375,7 +464,8 @@ async function load(){
 /* ---------- состояние ---------- */
 const params=new URLSearchParams(location.search);
 const ID=(params.get('id')||'').toLowerCase().replace(/[^a-z0-9-]/g,'');
-let S=null,REV=0,UPD=0,KEYV=null,ROLE='',SCOPE=null,admin=false,hist=[],queue=[],busy=false,lastOk=0,JUDGES=null,newJudge=null;
+let S=null,REV=0,UPD=0,KEYV=null,ROLE='',SCOPE=null,admin=false,hist=[],queue=[],busy=false,lastOk=0,JUDGES=null,newJudge=null,LOG=null,REGS=null;
+const PN=(params.get('p')||'').trim().slice(0,100);
 const TV=params.get('tv')==='1';
 let div=null,q='',sortBy='',swiped=false,aTab='res',aEv=null,aDiv=null,view='table',hEv=null,hCfg={n:6,src:'total',o:'up',fill:'even'};
 const blank=()=>({t:{name:'',date:'',city:'',scheme:'places'},divs:[],evs:[],ath:[],sc:{},done:{}});
@@ -394,6 +484,7 @@ async function run(){
       if(op.kind==='logo'){S.t.logo=r.data.state.t.logo;render(true)}
       if(!queue.length){take(r.data);setSave('Сохранено в '+hm(Date.now()))}}
     else if(r.error==='conflict'){queue=[];take(r.data);hist=[];render(true);setSave('Категории, комплексы или участников только что изменили с другого устройства — показаны свежие данные. Повторите последнее действие.',true)}
+    else if(r.error==='frozen'){queue=[];take(r.data);render(true);setSave('Итоги турнира уже подведены — ввод результатов закрыт.',true)}
     else if(r.error==='bad_key'){queue=[];setSave('Ссылка не подходит или её отозвали — изменения не сохраняются.',true)}
     else if(r.error==='forbidden'){queue.shift();setSave('Этой ссылкой судьи можно вносить только результаты своего комплекса и категории.',true)}
     else if(r.error==='bad_file'){queue.shift();setSave('Картинка не подошла: нужен PNG, JPG, WebP или SVG.',true)}
@@ -454,6 +545,7 @@ function renderBoard(){
   const lg=$('tLogo');if(t.logo){if(lg.getAttribute('src')!==t.logo)lg.src=t.logo;lg.alt='Логотип: '+(t.name||'');lg.hidden=false}else lg.hidden=true;document.title=(t.name||'Лидерборд')+' — результаты онлайн · Полигон';
   $('tWhen').textContent=[dateRu(t.date),t.city].filter(Boolean).join(' · ');
   $('tScheme').textContent='Зачёт: '+SCHEMES[t.scheme].name.toLowerCase();
+  $('tFin').hidden=!t.frozen;$('regGo').hidden=!regOpen()||TV;
   const fresh=Date.now()-lastOk<POLL*3;
   $('liveBox').classList.toggle('off',!fresh);$('tUpd').textContent=UPD?'обновлено в '+hm(UPD):'';
   if(!S.divs.some(x=>x.id===div))div=S.divs[0]?.id;
@@ -492,7 +584,7 @@ function renderBoard(){
 }
 
 /* ---------- панель организатора ---------- */
-const ATABS=[['res','Результаты'],['ath','Участники'],['evs','Комплексы'],['divs','Категории'],['heats','Забеги'],['jud','Судьи'],['t','Турнир']];
+const ATABS=[['res','Результаты'],['ath','Участники'],['evs','Комплексы'],['divs','Категории'],['heats','Забеги'],['jud','Судьи'],['regs','Заявки'],['hist','История'],['t','Турнир']];
 const isOwner=()=>ROLE==='owner';
 // что можно судье: свой комплекс и своя категория (пусто — все)
 const myEvs=()=>S.evs.filter(e=>isOwner()||!SCOPE?.ev||e.id===SCOPE.ev);
@@ -509,7 +601,7 @@ function renderAdmin(){
   if(!isOwner())aTab='res';
   else if(!aTab||(aTab==='res'&&!S.evs.length))aTab=S.divs.length?(S.evs.length?(S.ath.length?'res':'ath'):'evs'):'divs';
   $('aTabs').hidden=!isOwner();
-  $('aTabs').innerHTML=ATABS.map(([k,n])=>`<button class="btn${k===aTab?' dark':''}" type="button" data-a="${k}">${n}</button>`).join('');
+  $('aTabs').innerHTML=ATABS.map(([k,n])=>`<button class="btn${k===aTab?' dark':''}" type="button" data-a="${k}">${n}${k==='regs'&&REGS&&REGS.length?' ('+REGS.length+')':''}</button>`).join('');
   const ME=myEvs(),MD=myDivs();
   if(!ME.some(e=>e.id===aEv))aEv=ME[0]?.id;if(!MD.some(d=>d.id===aDiv))aDiv=(MD.some(d=>d.id===div)?div:MD[0]?.id);
   let h='';
@@ -567,15 +659,34 @@ function renderAdmin(){
       <div class="row" style="gap:8px"><button class="btn red" type="button" id="hMake"${N?'':' disabled'}>${cur?'Сформировать заново':'Сформировать забеги'}</button><button class="btn" type="button" id="hMakeAll">Для всех категорий</button>${cur?'<button class="btn" type="button" id="hDel">Удалить забеги</button>':''}${S.divs.some(d=>heatOf(ev.id,d.id))?'<button class="btn" type="button" id="hPrint">Печать стартовых листов</button>':''}</div>
       ${cur?`<p class="note" style="margin-top:14px">Поменять вручную: выберите участника на дорожке — если он уже стоит в другом месте, они поменяются местами. Зрители видят забеги в таблице по кнопке «Забеги».</p>${heatsHtml(ev,aDiv,true)}`:'<p class="note" style="margin-top:14px">Для этого комплекса и категории забегов ещё нет.</p>'}`}
   }
+  if(aTab==='regs'){
+    if(REGS==null)loadRegs();
+    h=`<p class="note">${regOpen()?'Запись открыта: на странице турнира есть кнопка «Записаться на турнир». QR-код на запись — в «QR-коды для печати».':'Запись сейчас закрыта — включите её во вкладке «Турнир».'} Принятая заявка попадает в список участников; контакт видите только вы.</p>
+    ${REGS==null?'<p class="note">Загружаем…</p>':REGS.length?`<table class="ed stack"><thead><tr><th>Когда</th><th>Участник</th><th>Категория</th><th>Контакт</th><th></th></tr></thead><tbody>${REGS.map(x=>`<tr><td class="note">${esc(new Date(x.ts).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</td><td><b>${esc(x.name)}</b><div class="note">${esc([x.club,x.city].filter(Boolean).join(' · '))}${x.members?'<br>Состав: '+esc(x.members):''}</div></td><td class="cell"><select data-rdiv="${esc(x.id)}" aria-label="Категория">${opt(S.divs,x.div)}</select></td><td>${esc(x.contact)}</td><td style="white-space:nowrap"><button class="btn red" type="button" data-rok="${esc(x.id)}">Принять</button> <button class="btn" type="button" data-rdel="${esc(x.id)}">Отклонить</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">Новых заявок нет.</p>'}`;
+  }
+  if(aTab==='hist'){
+    if(LOG==null)loadLog();
+    const evN=id=>S.evs.find(e=>e.id===id),aN=id=>S.ath.find(a=>a.id===id),when=ts=>new Date(ts).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    h=LOG==null?'<p class="note">Загружаем…</p>':`<p class="note">Последние изменения результатов — кто, что и когда поменял. «Вернуть» ставит прежнее значение.</p>
+    ${LOG.log.length?`<table class="ed hl stack"><thead><tr><th>Когда</th><th>Кто</th><th>Комплекс</th><th>Участник</th><th>Было → стало</th><th></th></tr></thead><tbody>${LOG.log.slice().reverse().slice(0,150).map((x,i)=>{const ev=evN(x.ev),a=aN(x.ath);
+      return `<tr><td class="note">${esc(when(x.ts))}</td><td>${esc(x.who||'организатор')}</td><td>${esc(ev?ev.name:'(удалён)')}</td><td>${esc(a?short(a.name):'(удалён)')}</td><td>${ev?esc(show(ev,x.o)||'—')+' → <b>'+esc(show(ev,x.n)||'—')+'</b>':''}</td><td>${ev&&a&&!S.t.frozen?`<button class="btn" type="button" data-lgi="${LOG.log.length-1-i}">Вернуть</button>`:''}</td></tr>`}).join('')}</tbody></table>`:'<p class="note">Результаты ещё не меняли.</p>'}
+    <p class="note" style="margin:20px 0 8px"><b>Версии состава турнира</b> — категории, комплексы, участники, забеги (сохраняются не чаще раза в 10 минут, последние 10). Результаты при возврате не трогаются.</p>
+    ${LOG.snaps.length?`<table class="ed stack"><tbody>${LOG.snaps.slice().reverse().map(x=>`<tr><td class="note">${esc(when(x.ts))}</td><td>${x.divs} кат., ${x.evs} компл., ${x.ath} уч.</td><td style="width:200px"><button class="btn" type="button" data-snap="${x.i}">Вернуть этот вариант</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">Сохранённых версий пока нет.</p>'}`;
+  }
   if(aTab==='jud'){
     const J=JUDGES;if(J==null)loadJudges();
     h=`<p class="note">Ссылка судьи даёт вносить только результаты — выбранного комплекса и категории или всех. Участников, комплексы и настройки по ней менять нельзя. Ссылку можно отозвать.</p>
-    ${newJudge?`<div class="keybox"><b>Ссылка для судьи «${esc(newJudge.name)}» — сохраните её сейчас, второй раз её не показать:</b><code id="jLink">${esc(newJudge.link)}</code><div><button class="btn dark" type="button" id="jCopy">Скопировать ссылку</button></div></div>`:''}
+    ${newJudge?`<div class="keybox"><b>Ссылка для судьи «${esc(newJudge.name)}» — сохраните её сейчас, второй раз её не показать:</b><div class="qrbox">${qrSvg(newJudge.link,140)}<code id="jLink">${esc(newJudge.link)}</code></div><div><button class="btn dark" type="button" id="jCopy">Скопировать ссылку</button> <button class="btn" type="button" id="jPrint">Распечатать для судьи</button></div></div>`:''}
     ${J==null?'<p class="note">Загружаем…</p>':J.length?`<table class="ed stack"><thead><tr><th>Судья</th><th>Что может вносить</th><th></th></tr></thead><tbody>${J.map(j=>`<tr><td>${esc(j.name)}</td><td class="note">${esc(scopeText(j))}</td><td style="width:120px"><button class="btn" type="button" data-jdel="${esc(j.id)}">Отозвать</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">Ссылок для судей пока нет.</p>'}
     <div class="row" style="margin-top:16px"><label class="f">Имя судьи<input id="jName" maxlength="60" placeholder="Анна, судья комплекса 1"></label><label class="f">Комплекс<select id="jEv"><option value="">Все комплексы</option>${opt(S.evs,'')}</select></label><label class="f">Категория<select id="jDiv"><option value="">Все категории</option>${opt(S.divs,'')}</select></label><button class="btn red" type="button" id="jAdd">Создать ссылку</button></div>`;
   }
   if(aTab==='t'){
-    h=`<div class="row"><label class="f">Название<input id="tn" value="${esc(S.t.name)}"></label><label class="f s">Дата<input id="td" type="date" value="${esc(S.t.date)}"></label><label class="f">Город<input id="tc" value="${esc(S.t.city)}"></label></div>
+    const rg=S.t.reg||{};
+    h=`<div class="fin">${S.t.frozen?`<b>Итоги турнира подведены — ввод результатов закрыт.</b><div><button class="btn" type="button" id="unfinBtn">Открыть ввод снова</button></div>`:`<b>Итоги турнира</b><span class="note">Когда все результаты внесены: ввод для всех закроется, на странице появится «Итоги окончательные», ссылка на результаты сама впишется в календарь Полигона, а бот пришлёт черновик поста с призёрами. Открыть ввод можно в любой момент.</span><div><button class="btn red" type="button" id="finBtn">Подвести итоги и закрыть ввод</button></div>`}</div>
+    <div class="fin"><b>Запись участников</b><label class="chk"><input type="checkbox" id="regOn"${rg.on?' checked':''}> Принимать заявки на странице турнира (кнопка «Записаться на турнир»)</label>
+      <div class="row"><label class="f s">Запись до (включительно)<input id="regUntil" type="date" value="${esc(rg.until||'')}"></label><label class="f">Текст для участников<input id="regNoteIn" maxlength="500" value="${esc(rg.note||'')}" placeholder="Взнос, как оплатить, что взять с собой"></label></div>
+      <span class="note">Заявки приходят во вкладку «Заявки», вы принимаете их в список участников.</span></div>
+    <div class="row"><label class="f">Название<input id="tn" value="${esc(S.t.name)}"></label><label class="f s">Дата<input id="td" type="date" value="${esc(S.t.date)}"></label><label class="f">Город<input id="tc" value="${esc(S.t.city)}"></label></div>
     <p class="note" style="margin:8px 0">Логотип или афиша турнира — показывается рядом с названием</p>
     <div class="row" style="align-items:center">${S.t.logo?`<img src="${esc(S.t.logo)}" alt="" style="width:88px;height:88px;object-fit:cover;border:1px solid var(--rule)">`:''}
       <label class="btn" style="cursor:pointer">${S.t.logo?'Заменить':'Загрузить'} картинку<input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label>
@@ -584,6 +695,7 @@ function renderAdmin(){
     ${S.t.scheme==='points'?`<p class="note" style="margin:14px 0 8px">Очки за места</p><div class="row"><label class="f s">Шаг очков<select id="pmode"><option value="games"${S.t.pstep>0?'':' selected'}>Таблица CrossFit Games</option><option value="own"${S.t.pstep>0?' selected':''}>Свой шаг</option></select></label>${S.t.pstep>0?`<label class="f s">За 1 место<input id="pmax" inputmode="numeric" value="${S.t.pmax||100}"></label><label class="f s">Шаг (минус за каждое место)<input id="pstep" inputmode="decimal" value="${String(S.t.pstep).replace('.',',')}"></label>`:''}</div><p class="note">${esc(ptsHint())}</p>`:''}`;
   }
   $('aPane').innerHTML=h;
+  if(aTab==='res'&&S.t.frozen){$('aPane').querySelectorAll('[data-sc]').forEach(x=>x.disabled=true);$('aPane').insertAdjacentHTML('afterbegin','<p class="keybox" style="display:block"><b>Итоги турнира подведены — ввод результатов закрыт.</b>'+(isOwner()?' Открыть его снова можно во вкладке «Турнир».':'')+'</p>')}
 }
 // force: перерисовать и панель, даже если в ней сейчас печатают
 function render(force){
@@ -633,6 +745,8 @@ P.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
   if(t.id==='aEv'){aEv=t.value;return renderAdmin()}
   if(t.id==='hEv'){hEv=t.value;return renderAdmin()}
+  if(t.id==='regOn'||t.id==='regUntil'||t.id==='regNoteIn')return change(()=>{S.t.reg={on:$('regOn').checked,until:$('regUntil').value,note:$('regNoteIn').value.trim()}},t.id==='regNoteIn');
+  if(t.dataset.rdiv)return;
   if(['hSt','hDur','hGap'].includes(t.id)){const ev=S.evs.find(e=>e.id===hEv);if(!ev)return;const v=t.value.trim();
     if(t.id==='hSt'){if(v&&tStart(v)==null){t.classList.add('bad');return}return change(()=>{ev.hst=v?hhmm(tStart(v)):''})}
     const n=v?Number(v.replace(',','.')):0;if(!isFinite(n)||n<0||n>600){t.classList.add('bad');return}return change(()=>{ev[t.id==='hDur'?'hdur':'hgap']=Math.round(n*10)/10})}
@@ -684,6 +798,21 @@ P.addEventListener('click',e=>{
   if(d.delE){const ev=S.evs.find(x=>x.id===d.delE);if(ev&&Object.keys(S.sc[ev.id]||{}).length&&!confirm('Удалить комплекс «'+ev.name+'» вместе с результатами?'))return;return change(()=>{S.evs=S.evs.filter(x=>x.id!==d.delE);delete S.sc[d.delE];delete S.done[d.delE]})}
   if(d.delD)return change(()=>{S.divs=S.divs.filter(x=>x.id!==d.delD)});
   if(b.id==='logoDel')return push({kind:'logo',file:null});
+  if(b.id==='finBtn'){if(queue.length)return setSave('Подождите, пока сохранятся изменения, и нажмите ещё раз.',true);
+    if(!confirm('Подвести итоги? Ввод результатов закроется для всех, включая судей.'))return;b.disabled=true;
+    return api({action:'lb_freeze',id:ID,key:KEYV,on:true,summary:summaryText()}).then(r=>{if(!r.ok)throw 0;take(r.data);render(true);setSave('Итоги подведены'+(r.linked?', ссылка на результаты вписана в календарь Полигона.':'.'))}).catch(()=>{b.disabled=false;setSave('Не получилось подвести итоги — попробуйте ещё раз.',true)})}
+  if(b.id==='unfinBtn'){b.disabled=true;return api({action:'lb_freeze',id:ID,key:KEYV,on:false}).then(r=>{if(!r.ok)throw 0;take(r.data);render(true);setSave('Ввод результатов снова открыт.')}).catch(()=>{b.disabled=false;setSave('Не получилось — попробуйте ещё раз.',true)})}
+  if(d.rok){b.disabled=true;const dv=P.querySelector(`[data-rdiv="${CSS.escape(d.rok)}"]`)?.value;
+    return api({action:'lb_reg_ok',id:ID,key:KEYV,rid:d.rok,div:dv}).then(r=>{if(!r.ok)throw 0;REGS=REGS.filter(x=>x.id!==d.rok);take(r.data);render(true);setSave('Участник добавлен.')}).catch(()=>{b.disabled=false;setSave('Не получилось принять заявку — обновите страницу.',true)})}
+  if(d.rdel){if(!confirm('Отклонить заявку?'))return;b.disabled=true;
+    return api({action:'lb_reg_del',id:ID,key:KEYV,rid:d.rdel}).then(r=>{if(!r.ok)throw 0;REGS=r.regs;renderAdmin()}).catch(()=>{b.disabled=false})}
+  if(d.lgi){const x=LOG&&LOG.log[+d.lgi];if(!x)return;const ev=S.evs.find(e=>e.id===x.ev);if(!ev||!S.ath.some(a=>a.id===x.ath))return;
+    if(!confirm('Вернуть прежний результат: '+(show(ev,x.o)||'пусто')+'?'))return;
+    const sc=S.sc[ev.id]||(S.sc[ev.id]={});if(x.o)sc[x.ath]=x.o;else delete sc[x.ath];renderBoard();push({kind:'score',ev:ev.id,ath:x.ath,v:x.o||null});LOG=null;setTimeout(()=>{if(aTab==='hist')renderAdmin()},1500);return}
+  if(d.snap!=null){if(queue.length)return setSave('Подождите, пока сохранятся изменения.',true);
+    if(!confirm('Вернуть этот вариант состава турнира? Текущий тоже сохранится в истории.'))return;b.disabled=true;
+    return api({action:'lb_restore',id:ID,key:KEYV,i:+d.snap}).then(r=>{if(!r.ok)throw 0;take(r.data);hist=[];LOG=null;render(true);setSave('Состав турнира возвращён.')}).catch(()=>{b.disabled=false;setSave('Не получилось вернуть.',true)})}
+  if(b.id==='jPrint'&&newJudge){$('print').innerHTML=`<div class="qrp"><h2>${esc(S.t.name)}</h2><p>Ссылка судьи «${esc(newJudge.name)}»: ${esc(newJudge.scope)}</p>${qrSvg(newJudge.link,320)}<p>${esc(newJudge.link)}</p><p>Не передавайте эту ссылку участникам.</p></div>`;window.print();return}
   if(b.id==='hMake'){if(heatOf(hEv,aDiv)&&!confirm('Расставить забеги заново? Ручные перестановки пропадут.'))return;return change(()=>{(S.heats[hEv]=S.heats[hEv]||{})[aDiv]={...hCfg,h:makeHeats(aDiv,hCfg)}})}
   if(b.id==='hMakeAll'){const hev=S.evs.find(e=>e.id===hEv);const ds=S.divs.filter(d=>S.ath.some(a=>a.div===d.id)&&(!hev||evIn(hev,d.id)));if(ds.some(d=>heatOf(hEv,d.id))&&!confirm('Расставить забеги заново во всех категориях? Ручные перестановки пропадут.'))return;
     return change(()=>{S.heats[hEv]=S.heats[hEv]||{};for(const d of ds)S.heats[hEv][d.id]={...hCfg,h:makeHeats(d.id,hCfg)}})}
@@ -701,7 +830,7 @@ P.addEventListener('click',e=>{
       S.ath.push({id:uid(),name:x.name.slice(0,80),club:x.club||'',city:x.city||'',div:dv,bib:(x.bib||'').slice(0,10),members:(x.members||'').slice(0,300)});added++}});
     $('impMsg').textContent='Добавлено: '+added+(made?', новых категорий: '+made:'')+(skip?', уже были: '+skip:'')+'.';$('bulk').value=''}
   if(b.id==='jAdd'){b.disabled=true;api({action:'lb_judge_add',id:ID,key:KEYV,name:$('jName').value,ev:$('jEv').value,div:$('jDiv').value}).then(r=>{
-      if(!r.ok)throw 0;JUDGES=r.judges;newJudge={name:$('jName').value.trim()||'Судья',link:pubUrl()+'#j='+r.key};renderAdmin()}).catch(()=>{b.disabled=false;setSave('Не получилось создать ссылку судьи.',true)});return}
+      if(!r.ok)throw 0;JUDGES=r.judges;newJudge={name:$('jName').value.trim()||'Судья',link:pubUrl()+'#j='+r.key,scope:scopeText({ev:$('jEv').value,div:$('jDiv').value})};renderAdmin()}).catch(()=>{b.disabled=false;setSave('Не получилось создать ссылку судьи.',true)});return}
   if(d.jdel){if(!confirm('Отозвать ссылку? Судья больше не сможет вносить результаты.'))return;api({action:'lb_judge_del',id:ID,key:KEYV,jid:d.jdel}).then(r=>{if(r.ok){JUDGES=r.judges;renderAdmin()}});return}
   if(b.id==='jCopy')return copy($('jLink').textContent,b);
 });
@@ -719,6 +848,35 @@ function importRows(text){
   const g=(c,i)=>i>=0?(c[i]||'').trim():'';
   return {rows:lines.slice(1).map(cells).map(c=>({name:(g(c,col.fio)||[g(c,col.last),g(c,col.first)].filter(Boolean).join(' ')).replace(/\s+/g,' '),club:g(c,col.club),city:g(c,col.city),cat:g(c,col.cat),bib:g(c,col.bib),members:g(c,col.members)})).filter(x=>x.name)};
 }
+async function loadLog(){try{const r=await api({action:'lb_log',id:ID,key:KEYV});LOG=r.ok?{log:r.log||[],snaps:r.snaps||[]}:{log:[],snaps:[]}}catch(e){LOG={log:[],snaps:[]}}if(aTab==='hist')renderAdmin()}
+async function loadRegs(){try{const r=await api({action:'lb_regs',id:ID,key:KEYV});REGS=r.ok?r.regs:[]}catch(e){REGS=[]}if(admin)renderAdmin()}
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const regOpen=()=>!!(S&&S.t.reg&&S.t.reg.on&&!S.t.frozen&&S.divs.length&&(!S.t.reg.until||today()<=S.t.reg.until));
+// Черновик поста с призёрами по категориям.
+function summaryText(){const t=S.t,M=['🥇','🥈','🥉'],out=['🏆 '+t.name+' — итоги',[dateRu(t.date),t.city].filter(Boolean).join(', ')].filter(Boolean);
+  for(const d of S.divs){const {rows}=standings(d.id);if(!rows.length)continue;const top=rows.filter(x=>x.place<=3).slice(0,6);
+    out.push('',d.name+':');top.forEach(x=>out.push((M[x.place-1]||x.place+'.')+' '+short(x.a.name)+(x.a.club?' ('+x.a.club+')':'')))}
+  return out.join('\n')}
+$('qrBtn').onclick=()=>{const u=pubUrl(),blk=(h,link,txt)=>`<div class="qrp"><h2>${esc(h)}</h2>${qrSvg(link,340)}<p>${esc(txt)}</p><p>${esc(link)}</p></div>`;
+  $('print').innerHTML=`<h1 style="font:700 28px Arial;text-align:center">${esc(S.t.name)}</h1>`+blk('Результаты онлайн',u,'Наведите камеру телефона — таблица обновляется сама')+(regOpen()?blk('Запись на турнир',u+'#reg','Заявку подтвердит организатор'):'')+blk('Экран для зала',u+'&tv=1','Откройте на компьютере у проектора или телевизора');window.print()};
+function openReg(){if(!regOpen())return;$('rDiv').innerHTML='<option value="">— выберите —</option>'+opt(S.divs,'');$('regNote').textContent=(S.t.reg.note||'')+(S.t.reg.until?(S.t.reg.note?' ':'')+'Запись до '+dateRu(S.t.reg.until)+'.':'');
+  $('regMsg').textContent='';$('regSend').disabled=false;$('regDlg').showModal()}
+$('regGo').onclick=openReg;$('regClose').onclick=()=>$('regDlg').close();
+$('regForm').onsubmit=async e=>{e.preventDefault();const m=$('regMsg'),name=$('rName').value.trim(),dv=$('rDiv').value,contact=$('rContact').value.trim();
+  if(name.length<3){m.textContent='Напишите фамилию и имя.';return $('rName').focus()}if(!dv){m.textContent='Выберите категорию.';return $('rDiv').focus()}if(contact.length<3){m.textContent='Оставьте телефон или Telegram.';return $('rContact').focus()}
+  $('regSend').disabled=true;m.textContent='Отправляем…';
+  try{const r=await api({action:'lb_reg',id:ID,name,div:dv,club:$('rClub').value,city:$('rCity').value,members:$('rMembers').value,contact,hp:$('rHp').value});
+    if(r.ok){m.textContent=r.dup?'Такая заявка уже есть — организатор её увидит.':'Заявка отправлена! Организатор подтвердит её, и вы появитесь в списке участников.';$('regForm').querySelectorAll('input').forEach(x=>{if(x.id!=='rHp')x.value=''})}
+    else{m.textContent=r.error==='reg_closed'?'Запись уже закрыта.':r.error==='busy'?'Слишком много заявок сразу — попробуйте через несколько минут.':'Не получилось отправить заявку.';$('regSend').disabled=false}}
+  catch(x){m.textContent='Нет связи. Попробуйте ещё раз.';$('regSend').disabled=false}};
+/* ---------- страница участника: все старты в лидербордах Полигона ---------- */
+async function openProfile(name){
+  $('loading').hidden=true;$('profile').hidden=false;$('pName').textContent=name;document.title=name+' — все старты · Полигон';
+  const list=await loadOthers(),st=otherStarts({name},list);
+  $('pBody').innerHTML=st.length?st.map(x=>`<div class="start"><h3><a href="/lb/?id=${encodeURIComponent(x.id)}#a=${encodeURIComponent(x.b.id)}">${esc(x.name)}</a></h3><div class="note">${esc([dateRu(x.date),x.city,x.div,[x.b.club,x.b.city].filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</div>
+    <div><span class="place">${x.place?x.place+' место':'—'}</span> <span class="note">${x.place?'из '+x.n:'итогов пока нет'}</span></div>
+    ${x.evs.length?`<table><thead><tr><th>Комплекс</th><th>Результат</th><th>Место</th></tr></thead><tbody>${x.evs.map(e=>`<tr><td>${esc(e.name)}</td><td>${esc(e.res||'—')}</td><td>${e.p||'—'}</td></tr>`).join('')}</tbody></table>`:''}</div>`).join('')+'<p class="note">Ищем по имени и фамилии среди турниров, которые вели в лидерборде Полигона — у тёзок проверьте клуб.</p>'
+    :'<p class="empty">Стартов с таким именем в лидербордах Полигона не нашли.</p>'}
 async function loadJudges(){try{const r=await api({action:'lb_judges',id:ID,key:KEYV});JUDGES=r.ok?r.judges:[]}catch(e){JUDGES=[]}if(aTab==='jud')renderAdmin()}
 
 /* ---------- карточка участника ---------- */
@@ -732,7 +890,7 @@ function openAth(id){
   $('athX').insertAdjacentHTML('beforeend','<div class="other" id="athOther"><h4>Другие турниры на Полигоне</h4><p class="note">Ищем…</p></div>');
   $('athDlg').dataset.id=id;if(!$('athDlg').open)$('athDlg').showModal();
   loadOthers().then(list=>{if($('athDlg').dataset.id!==id||!$('athOther'))return;const st=otherStarts(a,list);
-    $('athOther').innerHTML='<h4>Другие турниры на Полигоне</h4>'+(st.length?`<ul>${st.map(x=>`<li><a href="/lb/?id=${encodeURIComponent(x.id)}#a=${encodeURIComponent(x.b.id)}">${esc(x.name)}</a><span class="note">${esc([dateRu(x.date),x.city].filter(Boolean).join(' · '))}</span><div>${esc(x.div)}: <b>${x.place?x.place+' место из '+x.n:'участвует, итогов пока нет'}</b>${x.b.club&&x.b.club!==a.club?' <span class="note">('+esc(x.b.club)+')</span>':''}</div></li>`).join('')}</ul><p class="note">Ищем по имени и фамилии среди турниров, которые вели в лидерборде Полигона — у тёзок проверьте клуб.</p>`:'<p class="note">В других турнирах с лидербордом Полигона этот участник пока не найден.</p>')});
+    $('athOther').innerHTML='<h4>Другие турниры на Полигоне</h4><p><a href="/lb/?p='+encodeURIComponent(a.name)+'">Все старты участника →</a></p>'+(st.length?`<ul>${st.map(x=>`<li><a href="/lb/?id=${encodeURIComponent(x.id)}#a=${encodeURIComponent(x.b.id)}">${esc(x.name)}</a><span class="note">${esc([dateRu(x.date),x.city].filter(Boolean).join(' · '))}</span><div>${esc(x.div)}: <b>${x.place?x.place+' место из '+x.n:'участвует, итогов пока нет'}</b>${x.b.club&&x.b.club!==a.club?' <span class="note">('+esc(x.b.club)+')</span>':''}</div></li>`).join('')}</ul><p class="note">Ищем по имени и фамилии среди турниров, которые вели в лидерборде Полигона — у тёзок проверьте клуб.</p>`:'<p class="note">В других турнирах с лидербордом Полигона этот участник пока не найден.</p>')});
 }
 /* ---------- участник в других турнирах Полигона: те же имя и фамилия (порядок слов и отчество не важны) ---------- */
 const nkey=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9]+/g,' ').trim().split(' ').filter(Boolean).slice(0,2).sort().join(' ');
@@ -744,7 +902,8 @@ function loadOthers(){
   return OTHERS}
 function otherStarts(a,list){const k=nkey(a.name),res=[],keep=S;if(!k)return res;
   try{for(const o of list){S=o.state;for(const b of S.ath){if(nkey(b.name)!==k)continue;const {rows,evs}=standings(b.div),r=rows.find(x=>x.a.id===b.id);
-    res.push({id:o.id,name:S.t.name||o.name,date:S.t.date||o.date,city:S.t.city||o.city,b,div:S.divs.find(d=>d.id===b.div)?.name||'',place:r&&evs.some(e=>e.counts)?r.place:null,n:rows.length})}}}
+    res.push({id:o.id,name:S.t.name||o.name,date:S.t.date||o.date,city:S.t.city||o.city,b,div:S.divs.find(d=>d.id===b.div)?.name||'',place:r&&evs.some(e=>e.counts)?r.place:null,n:rows.length,
+      evs:evs.filter(e=>e.count).map((e,i)=>{const v=(S.sc[e.ev.id]||{})[b.id],k=evs.indexOf(e);return {name:e.ev.name,res:v?show(e.ev,v):'',p:r&&r.per[k]?r.per[k].p:null}})})}}}
   finally{S=keep}
   return res.sort((x,y)=>String(y.date).localeCompare(String(x.date)))}
 $('athClose').onclick=()=>{$('athDlg').close()};
@@ -822,6 +981,8 @@ async function openBoard(){
   render(true);
   if(TV)startTV();
   const am=location.hash.match(/a=([A-Za-z0-9_-]{1,20})/);if(am)openAth(am[1]);
+  if(location.hash==='#reg')openReg();
+  if(KEYV&&isOwner())loadRegs();
   setInterval(poll,POLL);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 }
 function openStart(){
@@ -843,7 +1004,8 @@ function openStart(){
 }
 if(ID){
   openBoard().then(()=>{if(KEYV&&store.get('lb-new:'+ID)){$('keyLink').textContent=pubUrl()+'#k='+KEYV;$('newKey').hidden=false;try{localStorage.removeItem('lb-new:'+ID)}catch(e){}}});
-}else openStart();
+}else if(PN)openProfile(PN);
+else openStart();
 }
 </script>
 </body>

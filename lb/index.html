@@ -243,6 +243,8 @@ body.tv #tw{transition:opacity .35s ease}body.tv #tw.fade{opacity:0}
 
 <!-- ================= панель организатора ================= -->
 <style>
+body.jonly #board nav.bar,body.jonly #board main,body.jonly #admin .tools,body.jonly #regGo,body.jonly #newKey{display:none!important}
+body.jonly #admin{border-top:0}
 #admin{border-top:3px solid var(--ink);background:var(--gray);padding:24px 0 56px}
 #admin h2{font-size:28px;margin-bottom:6px}
 .atabs{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 18px}
@@ -665,7 +667,9 @@ const scopeText=j=>[j.ev?'комплекс «'+(S.evs.find(e=>e.id===j.ev)?.name
 const opt=(list,sel)=>list.map(x=>`<option value="${esc(x.id)}"${x.id===sel?' selected':''}>${esc(x.name)}</option>`).join('');
 const schemeRadios=(name,cur)=>Object.entries(SCHEMES).map(([k,s])=>`<label><input type="radio" name="${name}" value="${k}"${cur===k?' checked':''}><span><b>${s.name}</b><span class="note">${s.hint}</span></span></label>`).join('');
 function renderAdmin(){
-  $('mode').hidden=!KEYV||TV;$('mode').textContent=admin?'Закрыть панель':isOwner()?'Панель организатора':'Мои забеги';
+  // судья видит только свои забеги: таблицы лидерборда и кнопок у него нет
+  const JV=!!KEYV&&!isOwner()&&!TV;document.body.classList.toggle('jonly',JV);if(JV)admin=true;
+  $('mode').hidden=!KEYV||TV||JV;$('mode').textContent=admin?'Закрыть панель':isOwner()?'Панель организатора':'Мои забеги';
   $('admin').hidden=!admin;if(!admin)return;
   $('undo').disabled=!hist.length;
   document.querySelectorAll('#admin .owner').forEach(x=>x.hidden=!isOwner());
@@ -1194,7 +1198,7 @@ async function openBoard(){
   if(!r||r.error){$('loading').innerHTML='<p class="empty">Такого лидерборда нет. <a href="/lb/">Создать новый</a></p>';return}
   take(r);$('loading').hidden=true;$('board').hidden=false;
   // ключ организатора и ключ судьи хранятся раздельно: открыв ссылку судьи, организатор не теряет свою
-  const m=TV?null:location.hash.match(/[kj]=([a-f0-9]{20,})/i),savedK=TV?null:store.get('lb-key:'+ID),savedJ=TV?null:store.get('lb-jkey:'+ID),saved=savedK||savedJ;
+  const m=TV?null:location.hash.match(/[kj]=([a-z0-9]{10,})/i),savedK=TV?null:store.get('lb-key:'+ID),savedJ=TV?null:store.get('lb-jkey:'+ID),saved=savedK||savedJ;
   const k=m?m[1]:saved;
   if(m)history.replaceState(null,'',location.pathname+location.search);
   if(k){try{const c=await api({action:'lb_check',id:ID,key:k});if(c.ok){KEYV=k;ROLE=c.role||'owner';SCOPE=c.scope||null;store.set((isOwner()?'lb-key:':'lb-jkey:')+ID,k);admin=!!m||(isOwner()&&!S.divs.length)}else if(saved&&!m)try{localStorage.removeItem((savedK?'lb-key:':'lb-jkey:')+ID)}catch(e){}}catch(e){}}

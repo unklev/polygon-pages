@@ -8,9 +8,11 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&display=swap">
+<link rel="preload" href="/assets/tilda/static.tildacdn.com/tild3037-3862-4139-a463-633065303164/bebas_neue_bold.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=PT+Serif:ital,wght@0,400;0,700;1,400&display=swap">
 <style>
-:root{--red:#E20B2D;--bg:#fff;--ink:#131313;--gray:#F5F5F5;--rule:#D9D9D9;--muted:#666;--pale:#FFF1F3;--display:'Oswald','Arial Narrow',sans-serif;--sans:Arial,'Helvetica Neue',sans-serif}
+@font-face{font-family:neuesoviet;src:url(/assets/tilda/static.tildacdn.com/tild3037-3862-4139-a463-633065303164/bebas_neue_bold.woff) format('woff');font-weight:100 900;font-style:normal;font-display:swap}
+:root{--red:#E20B2D;--bg:#fff;--ink:#131313;--gray:#F5F5F5;--rule:#D9D9D9;--muted:#666;--pale:#FFF1F3;--display:neuesoviet,'Oswald','Arial Narrow',sans-serif;--serif:'PT Serif',Georgia,serif;--sans:Arial,'Helvetica Neue',sans-serif}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-family:var(--display);font-weight:600;text-transform:uppercase;line-height:1.05;margin:0}
@@ -46,6 +48,7 @@ body.tv .topr .tfind{display:none}.tnew{color:var(--red)}
 .live.off i{animation:none;opacity:.4}
 @keyframes p{50%{opacity:.25}}
 @media(max-width:600px){.logo{font-size:22px}.logo small{display:none}.top .btn{min-height:40px;padding:0 10px;font-size:12px;white-space:nowrap}}
+.meta{font-family:var(--serif)}#start .hero p,.how div{font-family:var(--serif)}
 </style>
 </head>
 <body>
@@ -116,7 +119,7 @@ label.f.s{flex:0 1 160px}
 .find{flex:0 1 260px;min-height:40px;border:1px solid var(--rule);padding:0 12px;font-size:16px;background:#fff}
 main{padding:20px 0 48px}
 table.lb{border-collapse:separate;border-spacing:0;width:100%;font-size:15px}
-.lb th{font:500 12px/1.2 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 12px;border-bottom:2px solid var(--ink);white-space:nowrap;vertical-align:bottom;background:#fff}
+.lb th{font:500 14px/1.2 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 12px;border-bottom:2px solid var(--ink);white-space:nowrap;vertical-align:bottom;background:#fff}
 .lb th small{display:block;font:11px var(--sans);text-transform:none;letter-spacing:0;margin-top:3px}
 .lb th small.live{color:var(--red)}
 .lb td{padding:10px 12px;border-bottom:1px solid var(--rule);vertical-align:middle;background:#fff}
@@ -153,7 +156,7 @@ dialog.desc .ft{padding:0 20px 20px;text-align:right}
 .lb .ev.st b{color:var(--muted)}
 dialog.desc table{width:100%;border-collapse:collapse;font-size:15px}
 dialog.desc td,dialog.desc th{padding:8px 6px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
-dialog.desc th{font:500 12px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+dialog.desc th{font:500 14px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .card-top{display:flex;gap:16px;align-items:center;padding:0 20px}
 .card-top .big{font:700 44px/1 var(--display)}
 .card-top .sub{font-size:14px;color:var(--muted)}
@@ -244,7 +247,7 @@ body.tv #tw{transition:opacity .35s ease}body.tv #tw.fade{opacity:0}
 .pane{background:#fff;border:1px solid var(--rule);padding:18px}
 table.ed{border-collapse:collapse;width:100%}
 .ed td,.ed th{border-bottom:1px solid var(--rule);padding:6px;text-align:left;vertical-align:middle}
-.ed th{font:500 12px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.ed th{font:500 14px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .ed .num{width:48px;font:700 18px var(--display);text-align:center}
 .ed input.bad{border-color:var(--red);background:var(--pale)}
 .x{min-width:44px;min-height:44px;border:1px solid var(--rule);background:#fff}

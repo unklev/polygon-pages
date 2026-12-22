@@ -108,8 +108,9 @@ jobs:
           S3="aws s3 --endpoint-url=https://storage.yandexcloud.net"
           rm -f site/CNAME
           # файлы Тильды и картинки меняются редко — кэш на сутки; страницы — на 5 минут
-          $S3 sync site s3://thepolygon.ru --delete --exclude '*.html' --exclude '*.xml' --exclude '*.json' --exclude '*.txt' --exclude '*.ics' --exclude 'organizers' --exclude 'privacy' --cache-control 'public, max-age=86400'
-          $S3 sync site s3://thepolygon.ru --exclude '*' --include '*.html' --include '*.xml' --include '*.json' --include '*.txt' --include '*.ics' --delete --cache-control 'public, max-age=300'
+          # lb-data/ — живые копии лидербордов, их пишет скрипт таблицы; сборка их не трогает
+          $S3 sync site s3://thepolygon.ru --delete --exclude '*.html' --exclude '*.xml' --exclude '*.json' --exclude '*.txt' --exclude '*.ics' --exclude 'organizers' --exclude 'privacy' --exclude 'lb-data/*' --cache-control 'public, max-age=86400'
+          $S3 sync site s3://thepolygon.ru --exclude '*' --include '*.html' --include '*.xml' --include '*.json' --include '*.txt' --include '*.ics' --exclude 'lb-data/*' --delete --cache-control 'public, max-age=300'
           # адреса Тильды без .html: /organizers и /privacy
           for p in organizers privacy; do
             [ -f "site/$p.html" ] && $S3 cp "site/$p.html" "s3://thepolygon.ru/$p" --content-type 'text/html; charset=utf-8' --cache-control 'public, max-age=300'

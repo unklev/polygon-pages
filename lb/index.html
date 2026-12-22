@@ -139,6 +139,23 @@ dialog.desc .ft{padding:0 20px 20px;text-align:right}
 .sexes button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 .sexes button span{opacity:.7;margin-left:6px}
 .ed textarea{width:100%;min-height:70px;border:1px solid var(--rule);padding:8px 10px;font-size:15px;resize:vertical}
+.lb tbody tr{cursor:pointer}
+.lb .bib{font:500 12px var(--sans);color:var(--muted);margin-left:6px}
+.lb .ev.st b{color:var(--muted)}
+dialog.desc table{width:100%;border-collapse:collapse;font-size:15px}
+dialog.desc td,dialog.desc th{padding:8px 6px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+dialog.desc th{font:500 12px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.card-top{display:flex;gap:16px;align-items:center;padding:0 20px}
+.card-top .big{font:700 44px/1 var(--display)}
+.card-top .sub{font-size:14px;color:var(--muted)}
+.ft .btn{margin-left:6px}
+#print{display:none}
+@media print{body>*:not(#print){display:none!important}#print{display:block}#print h2{font:700 18px Arial;margin:18px 0 6px;text-transform:none}#print table{border-collapse:collapse;width:100%;font:11px Arial}#print td,#print th{border:1px solid #999;padding:3px 5px;text-align:left}}
+body.tv .top,body.tv .bar,body.tv #rules,body.tv main>.note,body.tv #swipe,body.tv #admin{display:none!important}
+body.tv{font-size:20px}body.tv .hero h1{font-size:56px}body.tv .lb{font-size:20px}body.tv .lb .pl{font-size:34px;width:80px}body.tv .lb td.sk2,body.tv .lb th.sk2{left:80px}body.tv .lb .ev b{font-size:24px}body.tv .lb .tot{font-size:30px}
+#tvCat{display:none;font:700 40px/1.1 var(--display);text-transform:uppercase;margin:6px 0 14px}body.tv #tvCat{display:block}
+.rfind{width:100%;min-height:48px;border:1px solid var(--rule);padding:0 12px;font-size:17px;margin:0 0 10px}
+.ed input[data-sc]{min-height:52px;font-size:20px;font-family:var(--display)}
 .lb .ev.none,.lb .ev.prov b{color:var(--muted)}
 .lb th.sk,.lb td.sk{position:sticky;left:0;z-index:1}
 .lb td.sk2,.lb th.sk2{position:sticky;left:56px;z-index:1;box-shadow:6px 0 6px -6px rgba(0,0,0,.25)}
@@ -168,6 +185,7 @@ dialog.desc .ft{padding:0 20px 20px;text-align:right}
     <select class="sortby" id="sortBy" aria-label="Сортировка"></select>
   </div></nav>
   <main class="wrap">
+    <div id="tvCat"></div>
     <p class="swipe" id="swipe" hidden>Проведите по таблице влево — там результаты комплексов <i>→</i></p>
     <div class="tw" id="tw"><div class="scroll" id="tscroll"><table class="lb" id="tbl"></table></div></div>
     <p class="empty" id="empty" hidden></p>
@@ -200,19 +218,24 @@ table.ed{border-collapse:collapse;width:100%}
   <div class="keybox" id="newKey" hidden>
     <b>Лидерборд создан. Сохраните ссылку организатора — только по ней можно вносить результаты:</b>
     <code id="keyLink"></code>
-    <div><button class="btn dark" type="button" id="copyKey">Скопировать ссылку</button> <span class="note">Её можно дать судьям. Всем остальным давайте обычную ссылку на страницу без «#k=…».</span></div>
+    <div><button class="btn dark" type="button" id="copyKey">Скопировать ссылку</button> <span class="note">Никому её не давайте: для судей создайте отдельные ссылки во вкладке «Судьи». Зрителям — обычная ссылка без «#k=…».</span></div>
   </div>
-  <h2>Панель организатора</h2>
+  <h2 id="aTitle">Панель организатора</h2>
   <p class="note">Изменения сохраняются сами и сразу видны в таблице выше. Начните с категорий и комплексов, потом добавьте участников.</p>
   <div class="atabs" id="aTabs" role="group" aria-label="Разделы"></div>
   <div class="pane" id="aPane"></div>
   <div class="tools">
     <button class="btn" id="undo" type="button">Отменить</button>
     <button class="btn" id="copyPub" type="button">Скопировать ссылку для зрителей</button>
+    <button class="btn owner" id="tvBtn" type="button">Экран для зала</button>
+    <button class="btn owner" id="csvBtn" type="button">Протокол в Excel</button>
+    <button class="btn owner" id="printBtn" type="button">Печать протокола</button>
     <span id="saveState" role="status"></span>
   </div>
 </div></section>
 
+<dialog class="desc" id="athDlg"><h3 id="athT"></h3><div class="card-top" id="athTop"></div><div class="tx" id="athX"></div><div class="ft"><button class="btn" type="button" id="athCopy">Ссылка на участника</button><button class="btn dark" type="button" id="athClose">Закрыть</button></div></dialog>
+<div id="print"></div>
 <dialog class="desc" id="descDlg"><h3 id="descT"></h3><div class="tx" id="descX"></div><div class="ft"><button class="btn dark" type="button" id="descClose">Закрыть</button></div></dialog>
 <div class="wrap" id="loading"><p class="empty">Загружаем…</p></div>
 
@@ -244,10 +267,21 @@ const short=n=>{const w=String(n||'').trim().split(/\s+/);return w.length===3&&/
 const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 
 /* ---------- результаты ---------- */
-const sec=s=>{const m=String(s).trim().match(/^(?:(\d+):)?(\d{1,3})[:.,](\d{1,2})$/);if(!m)return null;return (+m[1]||0)*3600+ +m[2]*60+ +m[3]};
+const sec=s=>{s=String(s).trim();let m=s.match(/^(?:(\d+):)?(\d{1,3})[:.,](\d{1,2})$/);if(m)return (+m[1]||0)*3600+ +m[2]*60+ +m[3];
+  // быстрый ввод с цифровой клавиатуры: 945 = 9:45, 1230 = 12:30, 10230 = 1:02:30
+  m=s.match(/^(\d{0,2}?)(\d{1,2})(\d{2})$/);if(m&&s.length>=3&&+m[3]<60&&(!m[1]||+m[2]<60))return (+m[1]||0)*3600+ +m[2]*60+ +m[3];return null};
+const STAT={dnf:'DNF',dns:'DNS',dq:'DQ'},STATN={dnf:'не финишировал',dns:'не вышел на старт',dq:'дисквалифицирован'};
+const statOf=s=>{s=s.toLowerCase();return /^(dnf|сход|н\/ф|нф)$/.test(s)?'dnf':/^(dns|н\/с|нс|неявка)$/.test(s)?'dns':/^(dq|дискв\.?|дисквалификация)$/.test(s)?'dq':''};
+const tbShow=(ev,b)=>ev.tb==='time'?clock(b):num(b);
 const clock=t=>{t=Math.round(t);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
 function parse(ev,str){
   str=String(str??'').trim();if(!str)return {ok:true,v:null};
+  const st=statOf(str);if(st)return {ok:true,v:{s:st}};
+  // тай-брейк через косую черту: «145 / 4:30»
+  const tbp=str.split(/\s*\/\s*/);if(tbp.length===2){
+    if(!ev.tb)return {ok:false,err:'У комплекса не задан тай-брейк (раздел «Комплексы»)'};
+    const b=ev.tb==='time'?sec(tbp[1]):Number(tbp[1].replace(',','.'));if(b==null||!isFinite(b)||b<0)return {ok:false,err:'Тай-брейк не распознан: '+(ev.tb==='time'?'время, например 4:30':'число')};
+    const m=parse({...ev,tb:''},tbp[0]);if(!m.ok||!m.v||m.v.s)return m.ok?{ok:false,err:'Сначала результат, потом тай-брейк: «145 / 4:30»'}:m;return {ok:true,v:{...m.v,b}}}
   if(ev.type==='time'){
     const c=str.match(/^(?:cap|кап|к)\s*\+?\s*(\d+)$/i)||str.match(/^\+\s*(\d+)$/); // CAP+N: N — сколько повторений не успел
     if(c){if(!ev.cap)return {ok:false,err:'У комплекса не задан тайм-кап (раздел «Комплексы»)'};return {ok:true,v:{r:+c[1]}}}
@@ -259,8 +293,8 @@ function parse(ev,str){
   if(!isFinite(n)||n<0)return {ok:false,err:'Нужно число'};
   return {ok:true,v:{n}};
 }
-const show=(ev,v)=>v==null?'':ev.type==='time'?(v.t!=null?clock(v.t):'CAP+'+v.r):(String(v.n).replace('.',',')+(ev.unit?' '+ev.unit:''));
-const raw=(ev,v)=>v==null?'':ev.type==='time'?(v.t!=null?clock(v.t):'CAP+'+v.r):String(v.n).replace('.',',');
+const show=(ev,v)=>v==null?'':v.s?STAT[v.s]:(ev.type==='time'?(v.t!=null?clock(v.t):'CAP+'+v.r):(String(v.n).replace('.',',')+(ev.unit?' '+ev.unit:'')))+(v.b!=null&&ev.tb?' · ТБ '+tbShow(ev,v.b):'');
+const raw=(ev,v)=>v==null?'':v.s?STAT[v.s]:(ev.type==='time'?(v.t!=null?clock(v.t):'CAP+'+v.r):String(v.n).replace('.',','))+(v.b!=null&&ev.tb?' / '+tbShow(ev,v.b):'');
 // Уложившиеся — по времени; не уложившиеся — после них, кто меньше не доделал, тот выше.
 const rank=(ev,v)=>ev.type==='time'?(v.t!=null?v.t:1e7+v.r):-v.n;
 
@@ -272,11 +306,15 @@ function groups(){const g=[];for(const d of S.divs){const l=levelOf(d),k=l.toLow
 const SEXN={m:'Мужчины',w:'Женщины'};
 
 /* ---------- подсчёт ---------- */
+// Сравнение результатов: основной результат, при равенстве — тай-брейк (у кого его нет — ниже).
+function cmpScore(ev,a,b){const d=rank(ev,a)-rank(ev,b);if(d)return d;if(!ev.tb)return 0;
+  if(a.b==null||b.b==null)return (a.b==null)-(b.b==null);return ev.tb==='time'?a.b-b.b:b.b-a.b}
+// Места в комплексе. DNF/DNS/DQ мест не получают, но считаются внесёнными.
 function eventPlaces(ev,list){
   const sc=S.sc[ev.id]||{};
-  const got=list.filter(a=>sc[a.id]!=null).map(a=>({id:a.id,k:rank(ev,sc[a.id])})).sort((x,y)=>x.k-y.k);
-  const pl={};got.forEach((g,i)=>{pl[g.id]=i&&g.k===got[i-1].k?pl[got[i-1].id]:i+1});
-  return {pl,count:got.length};
+  const ent=list.filter(a=>sc[a.id]!=null),got=ent.filter(a=>!sc[a.id].s).sort((x,y)=>cmpScore(ev,sc[x.id],sc[y.id]));
+  const pl={};got.forEach((a,i)=>{pl[a.id]=i&&cmpScore(ev,sc[a.id],sc[got[i-1].id])===0?pl[got[i-1].id]:i+1});
+  return {pl,count:ent.length};
 }
 // Комплекс идёт в зачёт, когда он отмечен завершённым или результат есть у всех в категории.
 function standings(divId){
@@ -308,7 +346,8 @@ async function load(){
 /* ---------- состояние ---------- */
 const params=new URLSearchParams(location.search);
 const ID=(params.get('id')||'').toLowerCase().replace(/[^a-z0-9-]/g,'');
-let S=null,REV=0,UPD=0,KEYV=null,admin=false,hist=[],queue=[],busy=false,lastOk=0;
+let S=null,REV=0,UPD=0,KEYV=null,ROLE='',SCOPE=null,admin=false,hist=[],queue=[],busy=false,lastOk=0,JUDGES=null,newJudge=null;
+const TV=params.get('tv')==='1';
 let div=null,q='',sortBy='',swiped=false,aTab='res',aEv=null,aDiv=null;
 const blank=()=>({t:{name:'',date:'',city:'',scheme:'places'},divs:[],evs:[],ath:[],sc:{},done:{}});
 const norm=s=>{s=Object.assign(blank(),s||{});s.sc=s.sc||{};s.done=s.done||{};return s};
@@ -326,7 +365,8 @@ async function run(){
       if(op.kind==='logo'){S.t.logo=r.data.state.t.logo;render(true)}
       if(!queue.length){take(r.data);setSave('Сохранено в '+hm(Date.now()))}}
     else if(r.error==='conflict'){queue=[];take(r.data);hist=[];render(true);setSave('Категории, комплексы или участников только что изменили с другого устройства — показаны свежие данные. Повторите последнее действие.',true)}
-    else if(r.error==='bad_key'){queue=[];setSave('Ссылка организатора не подходит — изменения не сохраняются.',true)}
+    else if(r.error==='bad_key'){queue=[];setSave('Ссылка не подходит или её отозвали — изменения не сохраняются.',true)}
+    else if(r.error==='forbidden'){queue.shift();setSave('Этой ссылкой судьи можно вносить только результаты своего комплекса и категории.',true)}
     else if(r.error==='bad_file'){queue.shift();setSave('Картинка не подошла: нужен PNG, JPG, WebP или SVG.',true)}
     else if(r.error==='too_big'){queue.shift();setSave('Слишком много данных для одного турнира — разделите его.',true)}
     else{queue.shift();setSave('Не сохранилось ('+(r.error||'ошибка')+'). Повторите.',true)}
@@ -363,56 +403,69 @@ function renderBoard(){
   const si=evs.findIndex(e=>e.ev.id===sortBy);
   let list=rows;
   if(si>=0)list=rows.slice().sort((x,y)=>(x.per[si].p??1e9)-(y.per[si].p??1e9)||x.place-y.place);
-  const shown=ql?list.filter(r=>(r.a.name+' '+r.a.club+' '+r.a.city).toLowerCase().includes(ql)):list;
+  const shown=ql?list.filter(r=>(r.a.name+' '+r.a.club+' '+r.a.city+' '+(r.a.bib||'')+' '+(r.a.members||'')).toLowerCase().includes(ql)):list;
+  const dv=S.divs.find(d=>d.id===div);$('tvCat').textContent=dv?dv.name:'';
   $('empty').hidden=!!shown.length;$('empty').textContent=rows.length?'Никого не нашлось.':'В этой категории пока нет участников.';
   const head=e=>{const ev=e.ev,kind=ev.type==='time'?'время'+(ev.cap?', кап '+clock(ev.cap):''):(ev.unit||'максимум');
     const on=ev.id===sortBy;
     return `<th${e.count?` class="sortable${on?' on':''}" data-sort="${esc(ev.id)}" title="Отсортировать по этому комплексу"`:''}>${esc(ev.name)}${ev.desc?`<button class="info" type="button" data-info="${esc(ev.id)}" aria-label="Описание комплекса">i</button>`:''}${on?' ▼':''}${!e.count?'<small>ещё не начался</small>':e.counts?`<small>${esc(kind)}</small>`:'<small class="live">идёт · в зачёт после завершения</small>'}</th>`};
   $('tbl').innerHTML=shown.length?`<thead><tr><th class="sk">${si>=0?'Место в<br>комплексе':'Место'}</th><th class="sk2">Участник</th><th class="tc">Итого</th>${evs.map(head).join('')}</tr></thead><tbody>${
-    shown.map(r=>`<tr class="p${si>=0?r.per[si].p:r.place}${ql?' hit':''}"><td class="pl sk">${si>=0?(r.per[si].p??'—'):r.place}</td><td class="who sk2"><b>${esc(short(r.a.name))}</b><span>${esc([r.a.club,r.a.city].filter(Boolean).join(' · '))}</span></td><td class="tot">${num(r.total)}</td>${
+    shown.map(r=>`<tr data-ath="${esc(r.a.id)}" class="p${si>=0?r.per[si].p:r.place}${ql?' hit':''}"><td class="pl sk">${si>=0?(r.per[si].p??'—'):r.place}</td><td class="who sk2"><b>${esc(short(r.a.name))}${r.a.bib?`<span class="bib">№${esc(r.a.bib)}</span>`:''}</b><span>${esc([r.a.members?'команда':'',r.a.club,r.a.city].filter(Boolean).join(' · '))}</span></td><td class="tot">${num(r.total)}</td>${
       r.per.map((x,i)=>{const e=evs[i],ev=e.ev,v=(S.sc[ev.id]||{})[r.a.id];
         if(!e.count)return '<td class="ev none">—</td>';
+        if(v&&v.s)return `<td class="ev st${i===si?' on':''}"><b>${STAT[v.s]}</b><span>${e.counts?(pts?'0 очк.':'последнее место'):esc(STATN[v.s])}</span></td>`;
         return x.p?`<td class="ev${e.counts?'':' prov'}${x.p===1&&e.counts?' best':''}${i===si?' on':''}"><b>${esc(show(ev,v))}</b><span>${pts&&e.counts?num(x.pts)+' очк. ('+x.p+')':x.p+' место'}</span></td>`:`<td class="ev none"><b>—</b><span>нет результата</span></td>`}).join('')
     }</tr>`).join('')}</tbody>`:'';
-  $('rules').textContent=(pts?ptsHint()+(S.evs.some(ev=>ev.pmax>0)?' У некоторых комплексов своя шкала: '+S.evs.filter(ev=>ev.pmax>0).map(ev=>ev.name+' — до '+ev.pmax+' очков').join(', ')+'.':''):SCHEMES.places.hint)+' Комплекс идёт в общий зачёт, когда у всех в категории есть результат или организатор отметил его завершённым. После этого у кого нет результата — '+(pts?'0 очков':'последнее место в категории')+'. При равенстве выше тот, у кого лучше места в комплексах.';
+  $('rules').textContent=(pts?ptsHint()+(S.evs.some(ev=>ev.pmax>0)?' У некоторых комплексов своя шкала: '+S.evs.filter(ev=>ev.pmax>0).map(ev=>ev.name+' — до '+ev.pmax+' очков').join(', ')+'.':''):SCHEMES.places.hint)+' Комплекс идёт в общий зачёт, когда у всех в категории есть результат или организатор отметил его завершённым. После этого у кого нет результата (и у DNF, DNS, DQ) — '+(pts?'0 очков':'последнее место в категории')+'. В комплексах с тай-брейком (ТБ) при равном результате выше тот, у кого лучше тай-брейк. При равенстве в общем зачёте выше тот, у кого лучше места в комплексах. Нажмите на участника, чтобы увидеть все его результаты.';
   swipeHint();
 }
 
 /* ---------- панель организатора ---------- */
-const ATABS=[['res','Результаты'],['ath','Участники'],['evs','Комплексы'],['divs','Категории'],['t','Турнир']];
+const ATABS=[['res','Результаты'],['ath','Участники'],['evs','Комплексы'],['divs','Категории'],['jud','Судьи'],['t','Турнир']];
+const isOwner=()=>ROLE==='owner';
+// что можно судье: свой комплекс и своя категория (пусто — все)
+const myEvs=()=>S.evs.filter(e=>isOwner()||!SCOPE?.ev||e.id===SCOPE.ev);
+const myDivs=()=>S.divs.filter(d=>isOwner()||!SCOPE?.div||d.id===SCOPE.div);
+const scopeText=j=>[j.ev?'комплекс «'+(S.evs.find(e=>e.id===j.ev)?.name||'—')+'»':'все комплексы',j.div?'категория «'+(S.divs.find(d=>d.id===j.div)?.name||'—')+'»':'все категории'].join(', ');
 const opt=(list,sel)=>list.map(x=>`<option value="${esc(x.id)}"${x.id===sel?' selected':''}>${esc(x.name)}</option>`).join('');
 const schemeRadios=(name,cur)=>Object.entries(SCHEMES).map(([k,s])=>`<label><input type="radio" name="${name}" value="${k}"${cur===k?' checked':''}><span><b>${s.name}</b><span class="note">${s.hint}</span></span></label>`).join('');
 function renderAdmin(){
-  $('mode').hidden=!KEYV;$('mode').textContent=admin?'Закрыть панель':'Панель организатора';
+  $('mode').hidden=!KEYV||TV;$('mode').textContent=admin?'Закрыть панель':isOwner()?'Панель организатора':'Ввод результатов';
   $('admin').hidden=!admin;if(!admin)return;
   $('undo').disabled=!hist.length;
-  if(!aTab||(aTab==='res'&&!S.evs.length))aTab=S.divs.length?(S.evs.length?(S.ath.length?'res':'ath'):'evs'):'divs';
+  document.querySelectorAll('#admin .owner').forEach(x=>x.hidden=!isOwner());
+  $('aTitle').textContent=isOwner()?'Панель организатора':'Ввод результатов'+(SCOPE?.name?' — '+SCOPE.name:'');
+  if(!isOwner())aTab='res';
+  else if(!aTab||(aTab==='res'&&!S.evs.length))aTab=S.divs.length?(S.evs.length?(S.ath.length?'res':'ath'):'evs'):'divs';
+  $('aTabs').hidden=!isOwner();
   $('aTabs').innerHTML=ATABS.map(([k,n])=>`<button class="btn${k===aTab?' dark':''}" type="button" data-a="${k}">${n}</button>`).join('');
-  if(!S.evs.some(e=>e.id===aEv))aEv=S.evs[0]?.id;if(!S.divs.some(d=>d.id===aDiv))aDiv=div||S.divs[0]?.id;
+  const ME=myEvs(),MD=myDivs();
+  if(!ME.some(e=>e.id===aEv))aEv=ME[0]?.id;if(!MD.some(d=>d.id===aDiv))aDiv=(MD.some(d=>d.id===div)?div:MD[0]?.id);
   let h='';
   const needDiv='<p class="note">Сначала добавьте категорию — раздел «Категории».</p>';
   if(aTab==='res'){
     const ev=S.evs.find(e=>e.id===aEv);
-    h=`<div class="row"><label class="f">Комплекс<select id="aEv">${opt(S.evs,aEv)}</select></label><label class="f">Категория<select id="aDiv">${opt(S.divs,aDiv)}</select></label></div>`;
+    h=`${isOwner()?'':`<p class="note">Ваша ссылка судьи: ${esc(scopeText(SCOPE||{}))}.</p>`}<div class="row"><label class="f">Комплекс<select id="aEv">${opt(ME,aEv)}</select></label><label class="f">Категория<select id="aDiv">${opt(MD,aDiv)}</select></label></div>`;
     if(!ev)h+='<p class="note">Сначала добавьте комплекс — раздел «Комплексы».</p>';
     else{
       const list=S.ath.filter(a=>a.div===aDiv),{pl}=eventPlaces(ev,list),sc=S.sc[ev.id]||{};
-      h+=`<p class="note">${ev.type==='time'?'Время — 9:45 или 1:02:30. Не уложился в кап'+(ev.cap?' '+clock(ev.cap):'')+' — CAP+ и сколько повторений не успел, например CAP+15.':'Число'+(ev.unit?', '+esc(ev.unit):'')+'. Дробное — через запятую.'} Пустое поле — результата нет. Enter — к следующему участнику.</p>
-      <table class="ed"><thead><tr><th>Место</th><th>Участник</th><th>Результат</th></tr></thead><tbody>${list.map(a=>`<tr><td class="num">${pl[a.id]??''}</td><td>${esc(short(a.name))}<div class="note">${esc(a.club)}</div></td><td class="cell" style="width:170px"><input data-sc="${esc(a.id)}" value="${esc(raw(ev,sc[a.id]))}" inputmode="${ev.type==='time'?'text':'decimal'}" autocomplete="off" aria-label="Результат: ${esc(a.name)}"></td></tr>`).join('')||'<tr><td colspan="3" class="note">В категории нет участников.</td></tr>'}</tbody></table><div class="msg" id="msg"></div>
-      <label class="chk"><input type="checkbox" id="evDone"${S.done[ev.id]?' checked':''}> Комплекс завершён во всех категориях — считать в общем зачёте, даже если у кого-то нет результата</label>`;
+      h+=`<p class="note">${ev.type==='time'?'Время — 9:45 или просто 945 (1:02:30 — 10230). Не уложился в кап'+(ev.cap?' '+clock(ev.cap):'')+' — CAP+15 или +15 (сколько повторений не успел).':'Число'+(ev.unit?', '+esc(ev.unit):'')+'. Дробное — через запятую.'}${ev.tb?' Тай-брейк — через косую черту: «'+(ev.type==='time'?'CAP+15':'145')+' / '+(ev.tb==='time'?'4:30':'12')+'».':''} Без результата: DNF, DNS или DQ. Пустое поле — результата нет. Enter — к следующему.</p>
+      <input class="rfind" id="rFind" type="search" placeholder="Найти по фамилии или номеру" aria-label="Найти участника" autocomplete="off">
+      <table class="ed"><thead><tr><th>Место</th><th>Участник</th><th>Результат</th></tr></thead><tbody>${list.map(a=>`<tr data-q="${esc((a.name+' '+(a.bib||'')+' '+a.club).toLowerCase())}"><td class="num">${pl[a.id]??''}</td><td>${a.bib?`<b>№${esc(a.bib)}</b> `:''}${esc(short(a.name))}<div class="note">${esc(a.club)}</div></td><td class="cell" style="width:190px"><input data-sc="${esc(a.id)}" value="${esc(raw(ev,sc[a.id]))}" inputmode="${ev.type==='time'&&!ev.tb?'text':'decimal'}" autocomplete="off" enterkeyhint="next" aria-label="Результат: ${esc(a.name)}"></td></tr>`).join('')||'<tr><td colspan="3" class="note">В категории нет участников.</td></tr>'}</tbody></table><div class="msg" id="msg"></div>
+      ${isOwner()?`<label class="chk"><input type="checkbox" id="evDone"${S.done[ev.id]?' checked':''}> Комплекс завершён во всех категориях — считать в общем зачёте, даже если у кого-то нет результата</label>`:''}`;
     }
   }
   if(aTab==='ath'){
     if(!S.divs.length)h=needDiv;else{
     const list=S.ath.filter(a=>a.div===aDiv),dn=esc(S.divs.find(d=>d.id===aDiv)?.name||'');
     h=`<div class="row"><label class="f">Категория<select id="aDiv">${opt(S.divs,aDiv)}</select></label></div>
-    ${list.length?`<table class="ed stack"><thead><tr><th>Имя</th><th>Клуб</th><th>Город</th><th>Категория</th><th></th></tr></thead><tbody>${list.map(a=>`<tr><td class="cell"><input data-af="name" data-id="${esc(a.id)}" value="${esc(a.name)}" aria-label="Имя"></td><td class="cell"><input data-af="club" data-id="${esc(a.id)}" value="${esc(a.club)}" aria-label="Клуб"></td><td class="cell"><input data-af="city" data-id="${esc(a.id)}" value="${esc(a.city)}" aria-label="Город"></td><td class="cell"><select data-af="div" data-id="${esc(a.id)}" aria-label="Категория">${opt(S.divs,a.div)}</select></td><td><button class="x" type="button" data-del-a="${esc(a.id)}" aria-label="Удалить ${esc(a.name)}">✕</button></td></tr>`).join('')}</tbody></table>`:`<p class="note">В категории «${dn}» пока нет участников.</p>`}
-    <div class="row" style="margin-top:16px"><label class="f">Добавить — по строке на участника или команду: имя; клуб; город. Можно вставить столбцы из таблицы.<textarea id="bulk" placeholder="Иван Петров; Iron Box; Екатеринбург"></textarea></label></div>
-    <button class="btn red" type="button" id="addA">Добавить в «${dn}»</button>`}
+    ${list.length?`<table class="ed stack"><thead><tr><th>№</th><th>Имя или команда</th><th>Клуб</th><th>Город</th><th>Состав команды</th><th>Категория</th><th></th></tr></thead><tbody>${list.map(a=>`<tr><td class="cell" style="width:70px"><input data-af="bib" data-id="${esc(a.id)}" value="${esc(a.bib||'')}" inputmode="numeric" aria-label="Стартовый номер"></td><td class="cell"><input data-af="name" data-id="${esc(a.id)}" value="${esc(a.name)}" aria-label="Имя"></td><td class="cell"><input data-af="club" data-id="${esc(a.id)}" value="${esc(a.club)}" aria-label="Клуб"></td><td class="cell"><input data-af="city" data-id="${esc(a.id)}" value="${esc(a.city)}" aria-label="Город"></td><td class="cell"><input data-af="members" data-id="${esc(a.id)}" value="${esc(a.members||'')}" placeholder="для команд" aria-label="Состав команды"></td><td class="cell"><select data-af="div" data-id="${esc(a.id)}" aria-label="Категория">${opt(S.divs,a.div)}</select></td><td><button class="x" type="button" data-del-a="${esc(a.id)}" aria-label="Удалить ${esc(a.name)}">✕</button></td></tr>`).join('')}</tbody></table>`:`<p class="note">В категории «${dn}» пока нет участников.</p>`}
+    <div class="row" style="margin-top:16px"><label class="f">Добавить участников: по строке «имя; клуб; город» или вставьте таблицу из Excel / Google Формы вместе со строкой заголовков. Столбцы найдутся сами: ФИО (или Фамилия и Имя), Клуб, Город, Категория, Номер, Состав. Если есть столбец «Категория», участники разойдутся по категориям (новые создадутся).<textarea id="bulk" style="min-height:140px" placeholder="Иван Петров; Iron Box; Екатеринбург"></textarea></label></div>
+    <button class="btn red" type="button" id="addA">Добавить</button> <span class="note" id="impMsg">Без столбца «Категория» — в «${dn}».</span>`}
   }
   if(aTab==='evs'){
     h=`${S.evs.length?`<table class="ed stack"><thead><tr><th>Комплекс</th><th>Как считается</th><th>Тайм-кап</th><th>Единица</th><th>Завершён</th><th></th></tr></thead><tbody>${S.evs.map((e,i)=>`<tr><td class="cell"><input data-ef="name" data-id="${e.id}" value="${esc(e.name)}" aria-label="Название"></td><td class="cell"><select data-ef="type" data-id="${e.id}" aria-label="Как считается">${Object.entries(TYPES).map(([k,n])=>`<option value="${k}"${k===e.type?' selected':''}>${n}</option>`).join('')}</select></td><td class="cell">${e.type==='time'?`<input data-ef="cap" data-id="${e.id}" value="${e.cap?clock(e.cap):''}" placeholder="12:00" aria-label="Тайм-кап">`:''}</td><td class="cell">${e.type==='max'?`<input data-ef="unit" data-id="${e.id}" value="${esc(e.unit)}" placeholder="кг, повт." aria-label="Единица">`:''}</td><td><input type="checkbox" data-done="${e.id}"${S.done[e.id]?' checked':''} aria-label="Завершён" style="width:22px;height:22px"></td><td style="white-space:nowrap"><button class="x" type="button" data-up="${i}" aria-label="Выше"${i?'':' disabled'}>↑</button> <button class="x" type="button" data-del-e="${e.id}" aria-label="Удалить">✕</button></td></tr>
-      <tr><td colspan="6" class="cell" style="padding-bottom:16px"><textarea data-ef="desc" data-id="${e.id}" maxlength="3000" placeholder="Описание для зрителей: задание, веса, отдых — показывается по значку i в таблице" aria-label="Описание: ${esc(e.name)}">${esc(e.desc||'')}</textarea>
+      <tr><td colspan="6" class="cell" style="padding-bottom:16px"><div class="row" style="margin:0 0 8px"><label class="f s">Тай-брейк<select data-ef="tb" data-id="${e.id}"><option value="">нет</option><option value="time"${e.tb==='time'?' selected':''}>время (меньше — лучше)</option><option value="max"${e.tb==='max'?' selected':''}>число (больше — лучше)</option></select></label><span class="note" style="flex:1 1 200px;align-self:center">При равном результате выше тот, у кого лучше тай-брейк. Вводится через косую черту: «145 / 4:30».</span></div><textarea data-ef="desc" data-id="${e.id}" maxlength="3000" placeholder="Описание для зрителей: задание, веса, отдых — показывается по значку i в таблице" aria-label="Описание: ${esc(e.name)}">${esc(e.desc||'')}</textarea>
       ${S.t.scheme==='points'?`<div class="row" style="margin:8px 0 0"><label class="f s">Очки за 1 место<input data-ef="pmax" data-id="${e.id}" inputmode="numeric" value="${e.pmax||''}" placeholder="как в турнире"></label><label class="f s">Шаг<input data-ef="pstep" data-id="${e.id}" inputmode="decimal" value="${e.pstep?String(e.pstep).replace('.',','):''}" placeholder="пропорционально"></label><span class="note" style="flex:1 1 200px;align-self:center">${e.pmax>0?esc('1 место — '+ptsFor(1,e)+', 2 — '+ptsFor(2,e)+', 3 — '+ptsFor(3,e)+' очков'):'Пусто — очки как во всём турнире.'}</span></div>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="note">Комплексов пока нет.</p>'}
     <div class="msg" id="msg"></div><button class="btn red" type="button" id="addE">Добавить комплекс</button>
     <p class="note">Если поменять «как считается» у комплекса с результатами, его результаты удалятся.</p>`;
@@ -421,6 +474,13 @@ function renderAdmin(){
     h=`${S.divs.length?`<table class="ed"><tbody>${S.divs.map(d=>{const n=S.ath.filter(a=>a.div===d.id).length;return `<tr><td class="cell"><input data-df="${d.id}" value="${esc(d.name)}" aria-label="Название категории"></td><td class="cell" style="width:150px"><select data-dsex="${d.id}" aria-label="Пол">${[['','Пол: '+(sexOf({name:d.name})?SEXN[sexOf({name:d.name})].toLowerCase()+' (по названию)':'не указан')],['m','Мужчины'],['w','Женщины'],['x','Смешанная']].map(([k,l])=>`<option value="${k}"${(d.sex||'')===k?' selected':''}>${l}</option>`).join('')}</select></td><td class="note" style="width:80px">${n} уч.</td><td style="width:56px"><button class="x" type="button" data-del-d="${d.id}" aria-label="Удалить"${n?' disabled title="Сначала перенесите или удалите участников"':''}>✕</button></td></tr>`}).join('')}</tbody></table>`:'<p class="note">Категорий пока нет. Например: «Мужчины · Профи», «Женщины · Любители», «Команды».</p>'}
     <p class="note">Категории с одинаковым уровнем и разным полом (например, «Мужчины · Новички» и «Женщины · Новички») показываются в таблице одной вкладкой «Новички» с переключателем «Мужчины / Женщины». Пол берётся из названия, его можно указать вручную.</p>
     <div class="row" style="margin-top:14px"><label class="f">Новая категория<input id="newDiv" placeholder="Мужчины · Профи"></label><button class="btn red" type="button" id="addD">Добавить</button></div>`;
+  }
+  if(aTab==='jud'){
+    const J=JUDGES;if(J==null)loadJudges();
+    h=`<p class="note">Ссылка судьи даёт вносить только результаты — выбранного комплекса и категории или всех. Участников, комплексы и настройки по ней менять нельзя. Ссылку можно отозвать.</p>
+    ${newJudge?`<div class="keybox"><b>Ссылка для судьи «${esc(newJudge.name)}» — сохраните её сейчас, второй раз её не показать:</b><code id="jLink">${esc(newJudge.link)}</code><div><button class="btn dark" type="button" id="jCopy">Скопировать ссылку</button></div></div>`:''}
+    ${J==null?'<p class="note">Загружаем…</p>':J.length?`<table class="ed stack"><thead><tr><th>Судья</th><th>Что может вносить</th><th></th></tr></thead><tbody>${J.map(j=>`<tr><td>${esc(j.name)}</td><td class="note">${esc(scopeText(j))}</td><td style="width:120px"><button class="btn" type="button" data-jdel="${esc(j.id)}">Отозвать</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">Ссылок для судей пока нет.</p>'}
+    <div class="row" style="margin-top:16px"><label class="f">Имя судьи<input id="jName" maxlength="60" placeholder="Анна, судья комплекса 1"></label><label class="f">Комплекс<select id="jEv"><option value="">Все комплексы</option>${opt(S.evs,'')}</select></label><label class="f">Категория<select id="jDiv"><option value="">Все категории</option>${opt(S.divs,'')}</select></label><button class="btn red" type="button" id="jAdd">Создать ссылку</button></div>`;
   }
   if(aTab==='t'){
     h=`<div class="row"><label class="f">Название<input id="tn" value="${esc(S.t.name)}"></label><label class="f s">Дата<input id="td" type="date" value="${esc(S.t.date)}"></label><label class="f">Город<input id="tc" value="${esc(S.t.city)}"></label></div>
@@ -456,7 +516,8 @@ $('descDlg').addEventListener('click',e=>{if(e.target===$('descDlg'))$('descDlg'
 $('find').oninput=e=>{q=e.target.value;renderBoard()};
 $('sortBy').onchange=e=>{sortBy=e.target.value;renderBoard()};
 $('tbl').addEventListener('click',e=>{const ib=e.target.closest('[data-info]');if(ib){e.stopPropagation();const ev=S.evs.find(x=>x.id===ib.dataset.info);if(ev){$('descT').textContent=ev.name;$('descX').textContent=ev.desc||'';$('descDlg').showModal()}return}
-  const th=e.target.closest('th[data-sort]');if(th){sortBy=sortBy===th.dataset.sort?'':th.dataset.sort;renderBoard()}});
+  const th=e.target.closest('th[data-sort]');if(th){sortBy=sortBy===th.dataset.sort?'':th.dataset.sort;renderBoard();return}
+  const tr=e.target.closest('tbody tr[data-ath]');if(tr&&!TV)openAth(tr.dataset.ath)});
 // Подсказка «листайте вбок», пока таблица не помещается и её ещё не листали
 function swipeHint(){const s=$('tscroll'),more=s.scrollWidth-s.clientWidth-s.scrollLeft>4;$('tw').classList.toggle('more',more);$('swipe').hidden=!(more&&!swiped&&s.scrollLeft<4)}
 $('tscroll').addEventListener('scroll',()=>{if($('tscroll').scrollLeft>20)swiped=true;swipeHint()},{passive:true});
@@ -473,6 +534,7 @@ $('copyPub').onclick=e=>copy(pubUrl(),e.currentTarget);
 $('copyKey').onclick=e=>copy($('keyLink').textContent,e.currentTarget);
 $('aTabs').onclick=e=>{const b=e.target.closest('[data-a]');if(b){aTab=b.dataset.a;renderAdmin()}};
 const P=$('aPane');
+P.addEventListener('input',e=>{if(e.target.id!=='rFind')return;const v=e.target.value.trim().toLowerCase();P.querySelectorAll('tr[data-q]').forEach(tr=>tr.hidden=!!v&&!tr.dataset.q.includes(v))});
 P.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
   if(t.id==='aEv'){aEv=t.value;return renderAdmin()}
@@ -505,7 +567,8 @@ P.addEventListener('change',e=>{
   if(t.id==='logoFile'&&t.files[0]){$('logoMsg').textContent='Загружаем…';shrink(t.files[0]).then(file=>push({kind:'logo',file})).catch(()=>{$('logoMsg').textContent='Не получилось прочитать картинку.'})}
 });
 P.addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||t.tagName!=='INPUT')return;
-  if(t.dataset.sc){e.preventDefault();t.dispatchEvent(new Event('change',{bubbles:true}));const nx=[...P.querySelectorAll('[data-sc]')];nx[nx.indexOf(t)+1]?.focus();return}
+  if(t.dataset.sc){e.preventDefault();t.dispatchEvent(new Event('change',{bubbles:true}));const nx=[...P.querySelectorAll('[data-sc]')].filter(x=>!x.closest('tr').hidden);const n=nx[nx.indexOf(t)+1];if(n){n.focus();n.select()}return}
+  if(t.id==='rFind'){e.preventDefault();const f=[...P.querySelectorAll('[data-sc]')].find(x=>!x.closest('tr').hidden);if(f){f.focus();f.select()}return}
   if(t.id==='newDiv'){e.preventDefault();$('addD').click()}});
 P.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
@@ -516,9 +579,74 @@ P.addEventListener('click',e=>{
   if(d.up)return change(()=>{const i=+d.up;[S.evs[i-1],S.evs[i]]=[S.evs[i],S.evs[i-1]]});
   if(b.id==='addE')return change(()=>{const id=uid();S.evs.push({id,name:'Комплекс '+(S.evs.length+1),type:'time',cap:600,unit:''});aEv=id});
   if(b.id==='addD'){const n=$('newDiv').value.trim();if(!n)return $('newDiv').focus();return change(()=>{const id=uid();S.divs.push({id,name:n});aDiv=id;if(!div)div=id})}
-  if(b.id==='addA'){const lines=$('bulk').value.split('\n').map(l=>l.split(/[;\t]/).map(s=>s.trim())).filter(p=>p[0]);
-    if(!lines.length)return $('bulk').focus();change(()=>{for(const [name,club='',city=''] of lines)S.ath.push({id:uid(),name:name.slice(0,80),club,city,div:aDiv})})}
+  if(b.id==='addA'){const res=importRows($('bulk').value);if(!res.rows.length)return $('bulk').focus();
+    let made=0,added=0,skip=0;change(()=>{for(const x of res.rows){let dv=aDiv;
+      if(x.cat){const k=x.cat.toLowerCase().replace(/\s+/g,' ');let d=S.divs.find(d=>d.name.toLowerCase().replace(/\s+/g,' ')===k);if(!d){d={id:uid(),name:x.cat.slice(0,60)};S.divs.push(d);made++}dv=d.id}
+      if(!dv)continue;if(S.ath.some(a=>a.div===dv&&a.name.toLowerCase()===x.name.toLowerCase())){skip++;continue}
+      S.ath.push({id:uid(),name:x.name.slice(0,80),club:x.club||'',city:x.city||'',div:dv,bib:(x.bib||'').slice(0,10),members:(x.members||'').slice(0,300)});added++}});
+    $('impMsg').textContent='Добавлено: '+added+(made?', новых категорий: '+made:'')+(skip?', уже были: '+skip:'')+'.';$('bulk').value=''}
+  if(b.id==='jAdd'){b.disabled=true;api({action:'lb_judge_add',id:ID,key:KEYV,name:$('jName').value,ev:$('jEv').value,div:$('jDiv').value}).then(r=>{
+      if(!r.ok)throw 0;JUDGES=r.judges;newJudge={name:$('jName').value.trim()||'Судья',link:pubUrl()+'#j='+r.key};renderAdmin()}).catch(()=>{b.disabled=false;setSave('Не получилось создать ссылку судьи.',true)});return}
+  if(d.jdel){if(!confirm('Отозвать ссылку? Судья больше не сможет вносить результаты.'))return;api({action:'lb_judge_del',id:ID,key:KEYV,jid:d.jdel}).then(r=>{if(r.ok){JUDGES=r.judges;renderAdmin()}});return}
+  if(b.id==='jCopy')return copy($('jLink').textContent,b);
 });
+// Импорт участников: строки «имя; клуб; город» или таблица из Excel / Google Формы с заголовками.
+function importRows(text){
+  const lines=String(text||'').replace(/\r/g,'').split('\n').filter(l=>l.trim());if(!lines.length)return {rows:[]};
+  const sep=lines.some(l=>l.includes('\t'))?'\t':lines[0].includes(';')?';':',';
+  const cells=l=>l.split(sep).map(s=>s.trim().replace(/^"|"$/g,''));
+  const H=cells(lines[0]).map(s=>s.toLowerCase());
+  const find=re=>H.findIndex(x=>re.test(x));
+  const col={fio:find(/^(фио|ф\.и\.о|участник|имя и фамилия|фамилия и имя|фамилия,? имя|спортсмен|атлет|name|команда|название команды)/),last:find(/^фамилия$/),first:find(/^имя$/),
+    club:find(/(клуб|зал|club|box|гым|gym)/),city:find(/(город|city)/),cat:find(/(категори|дивизион|division|уровень)/),bib:find(/(номер|^№|bib)/),members:find(/(состав|участники команды|members)/)};
+  const header=col.fio>=0||col.last>=0||col.cat>=0||col.club>=0;
+  if(!header)return {rows:lines.map(l=>l.split(/[;\t]/).map(s=>s.trim())).filter(p=>p[0]).map(([name,club='',city=''])=>({name,club,city}))};
+  const g=(c,i)=>i>=0?(c[i]||'').trim():'';
+  return {rows:lines.slice(1).map(cells).map(c=>({name:(g(c,col.fio)||[g(c,col.last),g(c,col.first)].filter(Boolean).join(' ')).replace(/\s+/g,' '),club:g(c,col.club),city:g(c,col.city),cat:g(c,col.cat),bib:g(c,col.bib),members:g(c,col.members)})).filter(x=>x.name)};
+}
+async function loadJudges(){try{const r=await api({action:'lb_judges',id:ID,key:KEYV});JUDGES=r.ok?r.judges:[]}catch(e){JUDGES=[]}if(aTab==='jud')renderAdmin()}
+
+/* ---------- карточка участника ---------- */
+function openAth(id){
+  const a=S.ath.find(x=>x.id===id);if(!a)return;
+  const {rows,evs}=standings(a.div),r=rows.find(x=>x.a.id===id),pts=S.t.scheme==='points',dv=S.divs.find(d=>d.id===a.div);
+  $('athT').textContent=short(a.name)+(a.bib?' · №'+a.bib:'');
+  $('athTop').innerHTML=`<div class="big">${r&&(r.total||r.per.some(x=>x.counts&&x.p))?r.place:'—'}</div><div><b>${esc(dv?.name||'')}</b><div class="sub">${esc([a.club,a.city].filter(Boolean).join(' · '))}</div><div class="sub">Итого: ${r?num(r.total):'—'}${pts?' очк.':''}</div></div>`;
+  $('athX').innerHTML=(a.members?`<p><b>Состав:</b> ${esc(a.members)}</p>`:'')+`<table><thead><tr><th>Комплекс</th><th>Результат</th><th>Место</th></tr></thead><tbody>${evs.map((e,i)=>{const v=(S.sc[e.ev.id]||{})[id],x=r?.per[i];
+    return `<tr><td>${esc(e.ev.name)}</td><td>${v?esc(show(e.ev,v)):'—'}</td><td>${x&&x.p?x.p+(pts&&e.counts?' · '+num(x.pts)+' очк.':''):(v&&v.s?esc(STATN[v.s]):'—')}${e.count&&!e.counts?' <span class="note">(идёт)</span>':''}</td></tr>`}).join('')}</tbody></table>`;
+  $('athDlg').dataset.id=id;if(!$('athDlg').open)$('athDlg').showModal();
+}
+$('athClose').onclick=()=>{$('athDlg').close()};
+$('athDlg').addEventListener('click',e=>{if(e.target===$('athDlg'))$('athDlg').close()});
+$('athDlg').addEventListener('close',()=>{if(/#a=/.test(location.hash))history.replaceState(null,'',location.pathname+location.search)});
+$('athCopy').onclick=e=>copy(pubUrl()+'#a='+$('athDlg').dataset.id,e.currentTarget);
+
+/* ---------- протокол ---------- */
+function protocol(){
+  const out=[];for(const d of S.divs){const {rows,evs}=standings(d.id),pts=S.t.scheme==='points';
+    out.push({d,evs,pts,rows:rows.map(r=>({r,cells:evs.map((e,i)=>{const v=(S.sc[e.ev.id]||{})[r.a.id],x=r.per[i];return {res:v?show(e.ev,v):'',pl:x.p?String(x.p):'',pts:pts&&x.counts?num(x.pts):''}})}))})}
+  return out;
+}
+$('csvBtn').onclick=()=>{
+  const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"',L=[[S.t.name,dateRu(S.t.date),S.t.city].map(q).join(';'),''];
+  for(const p of protocol()){L.push(q(p.d.name));
+    L.push(['Место','№','Участник','Клуб','Город','Состав','Итого',...p.evs.flatMap(e=>[e.ev.name,'место'+(p.pts?' (очки)':'')])].map(q).join(';'));
+    for(const x of p.rows)L.push([x.r.place,x.r.a.bib||'',x.r.a.name,x.r.a.club,x.r.a.city,x.r.a.members||'',num(x.r.total),...x.cells.flatMap(c=>[c.res,c.pl+(c.pts?' ('+c.pts+')':'')])].map(q).join(';'));L.push('')}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download='Протокол '+(S.t.name||ID).replace(/[\\/:*?"<>|]/g,'')+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)};
+$('printBtn').onclick=()=>{
+  $('print').innerHTML=`<h1 style="font:700 22px Arial">${esc(S.t.name)}</h1><p style="font:13px Arial">${esc([dateRu(S.t.date),S.t.city].filter(Boolean).join(' · '))} · Протокол на ${esc(new Date().toLocaleString('ru-RU'))}</p>`+protocol().map(p=>`<h2>${esc(p.d.name)}</h2><table><thead><tr><th>Место</th><th>№</th><th>Участник</th><th>Клуб, город</th><th>Итого</th>${p.evs.map(e=>`<th>${esc(e.ev.name)}</th>`).join('')}</tr></thead><tbody>${p.rows.map(x=>`<tr><td>${x.r.place}</td><td>${esc(x.r.a.bib||'')}</td><td>${esc(x.r.a.name)}${x.r.a.members?'<br><small>'+esc(x.r.a.members)+'</small>':''}</td><td>${esc([x.r.a.club,x.r.a.city].filter(Boolean).join(', '))}</td><td>${num(x.r.total)}</td>${x.cells.map(c=>`<td>${esc(c.res)}${c.pl?' ('+c.pl+(c.pts?', '+c.pts:'')+')':''}</td>`).join('')}</tr>`).join('')}</tbody></table>`).join('');
+  window.print()};
+$('tvBtn').onclick=()=>window.open(pubUrl()+'&tv=1','_blank');
+
+/* ---------- экран для зала: категории по кругу, таблица прокручивается сама ---------- */
+function startTV(){
+  document.body.classList.add('tv');let i=0,t0=Date.now();
+  const order=()=>groups().flatMap(g=>g.divs).filter(d=>S.ath.some(a=>a.div===d.id));
+  setInterval(()=>{const o=order();if(!o.length)return;const dur=Math.max(15000,Math.min(60000,S.ath.filter(a=>a.div===div).length*1500));
+    const el=document.scrollingElement,max=el.scrollHeight-innerHeight,pass=Date.now()-t0;
+    if(pass<dur){if(max>0&&pass>3000)el.scrollTop=Math.min(max,max*(pass-3000)/(dur-6000));return}
+    i=(o.findIndex(d=>d.id===div)+1)%o.length;div=o[i].id;t0=Date.now();el.scrollTop=0;renderBoard()},200);
+}
 // Картинку уменьшаем до 800 px по большей стороне, чтобы быстро грузилась; SVG отправляем как есть.
 function shrink(f){
   const b64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(blob)});
@@ -541,11 +669,13 @@ async function openBoard(){
   try{r=await load()}catch(e){$('loading').innerHTML='<p class="empty">Не получилось загрузить лидерборд. Проверьте интернет и обновите страницу.</p>';return}
   if(!r||r.error){$('loading').innerHTML='<p class="empty">Такого лидерборда нет. <a href="/lb/">Создать новый</a></p>';return}
   take(r);$('loading').hidden=true;$('board').hidden=false;
-  const m=location.hash.match(/k=([a-f0-9]{20,})/i),saved=store.get('lb-key:'+ID);
+  const m=TV?null:location.hash.match(/[kj]=([a-f0-9]{20,})/i),saved=TV?null:store.get('lb-key:'+ID);
   const k=m?m[1]:saved;
   if(m)history.replaceState(null,'',location.pathname+location.search);
-  if(k){try{const c=await api({action:'lb_check',id:ID,key:k});if(c.ok){KEYV=k;store.set('lb-key:'+ID,k);admin=!!m||!S.divs.length}}catch(e){}}
+  if(k){try{const c=await api({action:'lb_check',id:ID,key:k});if(c.ok){KEYV=k;ROLE=c.role||'owner';SCOPE=c.scope||null;store.set('lb-key:'+ID,k);admin=!!m||(isOwner()&&!S.divs.length)}else if(saved&&!m)try{localStorage.removeItem('lb-key:'+ID)}catch(e){}}catch(e){}}
   render(true);
+  if(TV)startTV();
+  const am=location.hash.match(/a=([A-Za-z0-9_-]{1,20})/);if(am)openAth(am[1]);
   setInterval(poll,POLL);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 }
 function openStart(){

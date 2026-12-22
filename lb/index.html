@@ -114,7 +114,10 @@ table.lb{border-collapse:separate;border-spacing:0;width:100%;font-size:15px}
 .lb td{padding:10px 12px;border-bottom:1px solid var(--rule);vertical-align:middle;background:#fff}
 .lb tr:hover td{background:var(--gray)}
 .lb .pl{font:700 24px/1 var(--display);width:56px;text-align:center}
-.lb tr.p1 .pl{color:var(--red)}
+.lb tr.p1 .pl{color:#B8860B}.lb tr.p2 .pl{color:#7A8794}.lb tr.p3 .pl{color:#A0522D}
+.lb tr.p1 td{background:#FFF7DB}.lb tr.p2 td{background:#F2F4F6}.lb tr.p3 td{background:#FBEDE2}
+.lb tr.p1 td.sk,.lb tr.p2 td.sk,.lb tr.p3 td.sk{box-shadow:inset 4px 0 0 currentColor}
+.cup{display:block;font:600 10px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;margin-top:3px}
 .lb .who{min-width:180px}
 .lb .who b{display:block;font-weight:700}
 .lb .who span{font-size:13px;color:var(--muted)}
@@ -122,8 +125,20 @@ table.lb{border-collapse:separate;border-spacing:0;width:100%;font-size:15px}
 .lb th.tc{text-align:center}
 .lb .ev{white-space:nowrap;min-width:92px}
 .lb .ev b{font:600 18px/1 var(--display)}
-.lb .ev span{display:block;font-size:13px;color:var(--muted);margin-top:3px}
-.lb .ev.best b{color:var(--red)}
+.lb .ev span{display:block;font-size:13px;color:var(--muted);margin-top:4px}
+.lb .ev.best span{color:var(--red);font-weight:700}
+.info{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-left:6px;border:1px solid currentColor;border-radius:50%;background:none;font:700 12px/1 var(--sans);color:var(--muted);vertical-align:middle;cursor:pointer;text-transform:none}
+.info:hover{color:var(--red)}
+dialog.desc{border:0;padding:0;max-width:min(560px,calc(100vw - 32px));width:100%}
+dialog.desc::backdrop{background:rgba(0,0,0,.5)}
+dialog.desc h3{font-size:24px;padding:20px 20px 0}
+dialog.desc .tx{white-space:pre-wrap;padding:14px 20px;line-height:1.55;max-height:65vh;overflow:auto}
+dialog.desc .ft{padding:0 20px 20px;text-align:right}
+.sexes{display:flex;gap:6px;flex:0 0 auto}
+.sexes button{min-height:40px;padding:0 14px;border:1px solid var(--rule);background:#fff;font:500 14px var(--display);letter-spacing:.04em;text-transform:uppercase;border-radius:20px}
+.sexes button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.sexes button span{opacity:.7;margin-left:6px}
+.ed textarea{width:100%;min-height:70px;border:1px solid var(--rule);padding:8px 10px;font-size:15px;resize:vertical}
 .lb .ev.none,.lb .ev.prov b{color:var(--muted)}
 .lb th.sk,.lb td.sk{position:sticky;left:0;z-index:1}
 .lb td.sk2,.lb th.sk2{position:sticky;left:56px;z-index:1;box-shadow:6px 0 6px -6px rgba(0,0,0,.25)}
@@ -148,6 +163,7 @@ table.lb{border-collapse:separate;border-spacing:0;width:100%;font-size:15px}
   </div></section>
   <nav class="bar"><div class="wrap">
     <div class="tabs" id="divTabs" role="group" aria-label="Категории"></div>
+    <div class="sexes" id="sexTabs" role="group" aria-label="Пол" hidden></div>
     <input class="find" id="find" type="search" placeholder="Найти участника или клуб" aria-label="Поиск">
     <select class="sortby" id="sortBy" aria-label="Сортировка"></select>
   </div></nav>
@@ -197,6 +213,7 @@ table.ed{border-collapse:collapse;width:100%}
   </div>
 </div></section>
 
+<dialog class="desc" id="descDlg"><h3 id="descT"></h3><div class="tx" id="descX"></div><div class="ft"><button class="btn dark" type="button" id="descClose">Закрыть</button></div></dialog>
 <div class="wrap" id="loading"><p class="empty">Загружаем…</p></div>
 
 <script>
@@ -210,7 +227,12 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const GAMES=[100,94,88,84,80,76,72,68,64,60,58,56,54,52,50,48,46,44,42,40,38,36,34,32,30,28,26,24,22,20,18,16,14,12,10,8,6,4,2];
 // Очки за место: по таблице CrossFit Games или своя лесенка (за 1 место pmax, дальше минус pstep).
-const ptsFor=p=>{const t=S.t;if(!p)return 0;if(t.pstep>0)return Math.max(0,Math.round(((t.pmax||100)-(p-1)*t.pstep)*100)/100);return GAMES[p-1]||0};
+const r2=x=>Math.round(x*100)/100,num=x=>String(x).replace('.',',');
+// У комплекса могут быть свои очки: за 1 место ev.pmax и шаг ev.pstep; без шага — общая шкала, пропорционально уменьшенная.
+const ptsFor=(p,ev)=>{const t=S.t;if(!p)return 0;
+  const own=t.pstep>0,top=own?(t.pmax||100):100,base=own?Math.max(0,top-(p-1)*t.pstep):(GAMES[p-1]||0);
+  if(ev&&ev.pmax>0)return ev.pstep>0?Math.max(0,r2(ev.pmax-(p-1)*ev.pstep)):r2(base*ev.pmax/top);
+  return r2(base)};
 const ptsHint=()=>S&&S.t.pstep>0?'1 место — '+(S.t.pmax||100)+' очков, каждое следующее на '+String(S.t.pstep).replace('.',',')+' меньше. Побеждает тот, у кого больше очков.':SCHEMES.points.hint;
 const SCHEMES={places:{name:'Сумма мест',hint:'Место в каждом комплексе = очки. Побеждает тот, у кого сумма меньше.'},
   points:{name:'Очки по таблице',hint:'1 место — 100 очков, 2 — 94, 3 — 88 и дальше по таблице CrossFit Games. Побеждает тот, у кого больше очков.'}};
@@ -242,6 +264,13 @@ const raw=(ev,v)=>v==null?'':ev.type==='time'?(v.t!=null?clock(v.t):'CAP+'+v.r):
 // Уложившиеся — по времени; не уложившиеся — после них, кто меньше не доделал, тот выше.
 const rank=(ev,v)=>ev.type==='time'?(v.t!=null?v.t:1e7+v.r):-v.n;
 
+/* ---------- категории: уровень + пол ---------- */
+const SEXW={m:/(^|[\s·,\/(–—-])(мужчины|мужчин|муж\.?|юноши|парни|мальчики|м)(?=$|[\s·,\/)–—-])/i,w:/(^|[\s·,\/(–—-])(женщины|женщин|жен\.?|девушки|девочки|ж)(?=$|[\s·,\/)–—-])/i};
+const sexOf=d=>d.sex==='x'?'':d.sex||(SEXW.w.test(d.name)?'w':SEXW.m.test(d.name)?'m':'');
+const levelOf=d=>{const s=sexOf(d);if(!s)return d.name;const l=d.name.replace(SEXW[s],'$1').replace(/^[\s·,\/–—-]+|[\s·,\/–—-]+$/g,'').replace(/\s{2,}/g,' ');return l||'Все'};
+function groups(){const g=[];for(const d of S.divs){const l=levelOf(d),k=l.toLowerCase();let x=g.find(y=>y.k===k);if(!x)g.push(x={k,name:l,divs:[]});x.divs.push(d)}return g}
+const SEXN={m:'Мужчины',w:'Женщины'};
+
 /* ---------- подсчёт ---------- */
 function eventPlaces(ev,list){
   const sc=S.sc[ev.id]||{};
@@ -254,9 +283,9 @@ function standings(divId){
   const list=S.ath.filter(a=>a.div===divId),N=list.length,pts=S.t.scheme==='points';
   const evs=S.evs.map(ev=>{const e=eventPlaces(ev,list);return {ev,...e,counts:e.count>0&&(S.done[ev.id]||e.count===N)}});
   const rows=list.map(a=>{
-    const per=evs.map(e=>{const p=e.pl[a.id];const place=p??N;return {p,place,pts:pts?ptsFor(p):place,counts:e.counts}});
+    const per=evs.map(e=>{const p=e.pl[a.id];const place=p??N;return {p,place,pts:pts?ptsFor(p,e.ev):place,counts:e.counts}});
     const c=per.filter(x=>x.counts);
-    return {a,per,total:c.reduce((s,x)=>s+x.pts,0),sorted:c.map(x=>x.place).sort((x,y)=>x-y)};
+    return {a,per,total:r2(c.reduce((s,x)=>s+x.pts,0)),sorted:c.map(x=>x.place).sort((x,y)=>x-y)};
   });
   const cmp=(x,y)=>{if(x.total!==y.total)return pts?y.total-x.total:x.total-y.total;
     for(let i=0;i<x.sorted.length;i++)if(x.sorted[i]!==y.sorted[i])return x.sorted[i]-y.sorted[i];return 0};
@@ -321,7 +350,10 @@ function renderBoard(){
   const fresh=Date.now()-lastOk<POLL*3;
   $('liveBox').classList.toggle('off',!fresh);$('tUpd').textContent=UPD?'обновлено в '+hm(UPD):'';
   if(!S.divs.some(x=>x.id===div))div=S.divs[0]?.id;
-  $('divTabs').innerHTML=S.divs.map(x=>`<button type="button" data-d="${esc(x.id)}" aria-pressed="${x.id===div}">${esc(x.name)}<span>${S.ath.filter(a=>a.div===x.id).length}</span></button>`).join('');
+  const cnt=d=>S.ath.filter(a=>a.div===d.id).length,G=groups(),cur=G.find(g=>g.divs.some(d=>d.id===div));
+  $('divTabs').innerHTML=G.map(g=>`<button type="button" data-g="${esc(g.k)}" aria-pressed="${g===cur}">${esc(g.name)}<span>${g.divs.reduce((s,d)=>s+cnt(d),0)}</span></button>`).join('');
+  $('sexTabs').hidden=!cur||cur.divs.length<2;
+  $('sexTabs').innerHTML=cur&&cur.divs.length>1?cur.divs.map(d=>`<button type="button" data-d="${esc(d.id)}" aria-pressed="${d.id===div}">${esc(SEXN[sexOf(d)]&&cur.divs.filter(x=>sexOf(x)===sexOf(d)).length===1?SEXN[sexOf(d)]:d.name)}<span>${cnt(d)}</span></button>`).join(''):'';
   if(!S.divs.length){$('tbl').innerHTML='';$('empty').hidden=false;$('empty').textContent='Организатор ещё не заполнил лидерборд.';$('rules').textContent='';return}
   const {rows,evs}=standings(div),pts=t.scheme==='points';
   const ql=q.trim().toLowerCase();
@@ -335,14 +367,14 @@ function renderBoard(){
   $('empty').hidden=!!shown.length;$('empty').textContent=rows.length?'Никого не нашлось.':'В этой категории пока нет участников.';
   const head=e=>{const ev=e.ev,kind=ev.type==='time'?'время'+(ev.cap?', кап '+clock(ev.cap):''):(ev.unit||'максимум');
     const on=ev.id===sortBy;
-    return `<th${e.count?` class="sortable${on?' on':''}" data-sort="${esc(ev.id)}" title="Отсортировать по этому комплексу"`:''}>${esc(ev.name)}${on?' ▼':''}${!e.count?'<small>ещё не начался</small>':e.counts?`<small>${esc(kind)}</small>`:'<small class="live">идёт · в зачёт после завершения</small>'}</th>`};
+    return `<th${e.count?` class="sortable${on?' on':''}" data-sort="${esc(ev.id)}" title="Отсортировать по этому комплексу"`:''}>${esc(ev.name)}${ev.desc?`<button class="info" type="button" data-info="${esc(ev.id)}" aria-label="Описание комплекса">i</button>`:''}${on?' ▼':''}${!e.count?'<small>ещё не начался</small>':e.counts?`<small>${esc(kind)}</small>`:'<small class="live">идёт · в зачёт после завершения</small>'}</th>`};
   $('tbl').innerHTML=shown.length?`<thead><tr><th class="sk">${si>=0?'Место в<br>комплексе':'Место'}</th><th class="sk2">Участник</th><th class="tc">Итого</th>${evs.map(head).join('')}</tr></thead><tbody>${
-    shown.map(r=>`<tr class="p${si>=0?r.per[si].p:r.place}${ql?' hit':''}"><td class="pl sk">${si>=0?(r.per[si].p??'—'):r.place}</td><td class="who sk2"><b>${esc(short(r.a.name))}</b><span>${esc([r.a.club,r.a.city].filter(Boolean).join(' · '))}</span></td><td class="tot">${r.total}</td>${
+    shown.map(r=>`<tr class="p${si>=0?r.per[si].p:r.place}${ql?' hit':''}"><td class="pl sk">${si>=0?(r.per[si].p??'—'):r.place}${(si>=0?r.per[si].p:r.place)<=3&&(si>=0||r.total||r.per.some(x=>x.counts&&x.p))?'<span class="cup">'+['','золото','серебро','бронза'][si>=0?r.per[si].p:r.place]+'</span>':''}</td><td class="who sk2"><b>${esc(short(r.a.name))}</b><span>${esc([r.a.club,r.a.city].filter(Boolean).join(' · '))}</span></td><td class="tot">${num(r.total)}</td>${
       r.per.map((x,i)=>{const e=evs[i],ev=e.ev,v=(S.sc[ev.id]||{})[r.a.id];
         if(!e.count)return '<td class="ev none">—</td>';
-        return x.p?`<td class="ev${e.counts?'':' prov'}${x.p===1&&e.counts?' best':''}${i===si?' on':''}"><b>${x.p} место</b><span>${esc(show(ev,v))}${pts&&e.counts?' · '+x.pts+' очк.':''}</span></td>`:`<td class="ev none"><b>—</b><span>нет результата</span></td>`}).join('')
+        return x.p?`<td class="ev${e.counts?'':' prov'}${x.p===1&&e.counts?' best':''}${i===si?' on':''}"><b>${esc(show(ev,v))}</b><span>${pts&&e.counts?num(x.pts)+' очк. ('+x.p+')':x.p+' место'}</span></td>`:`<td class="ev none"><b>—</b><span>нет результата</span></td>`}).join('')
     }</tr>`).join('')}</tbody>`:'';
-  $('rules').textContent=(pts?ptsHint():SCHEMES.places.hint)+' Комплекс идёт в общий зачёт, когда у всех в категории есть результат или организатор отметил его завершённым. После этого у кого нет результата — '+(pts?'0 очков':'последнее место в категории')+'. При равенстве выше тот, у кого лучше места в комплексах.';
+  $('rules').textContent=(pts?ptsHint()+(S.evs.some(ev=>ev.pmax>0)?' У некоторых комплексов своя шкала: '+S.evs.filter(ev=>ev.pmax>0).map(ev=>ev.name+' — до '+ev.pmax+' очков').join(', ')+'.':''):SCHEMES.places.hint)+' Комплекс идёт в общий зачёт, когда у всех в категории есть результат или организатор отметил его завершённым. После этого у кого нет результата — '+(pts?'0 очков':'последнее место в категории')+'. При равенстве выше тот, у кого лучше места в комплексах.';
   swipeHint();
 }
 
@@ -379,12 +411,15 @@ function renderAdmin(){
     <button class="btn red" type="button" id="addA">Добавить в «${dn}»</button>`}
   }
   if(aTab==='evs'){
-    h=`${S.evs.length?`<table class="ed stack"><thead><tr><th>Комплекс</th><th>Как считается</th><th>Тайм-кап</th><th>Единица</th><th>Завершён</th><th></th></tr></thead><tbody>${S.evs.map((e,i)=>`<tr><td class="cell"><input data-ef="name" data-id="${e.id}" value="${esc(e.name)}" aria-label="Название"></td><td class="cell"><select data-ef="type" data-id="${e.id}" aria-label="Как считается">${Object.entries(TYPES).map(([k,n])=>`<option value="${k}"${k===e.type?' selected':''}>${n}</option>`).join('')}</select></td><td class="cell">${e.type==='time'?`<input data-ef="cap" data-id="${e.id}" value="${e.cap?clock(e.cap):''}" placeholder="12:00" aria-label="Тайм-кап">`:''}</td><td class="cell">${e.type==='max'?`<input data-ef="unit" data-id="${e.id}" value="${esc(e.unit)}" placeholder="кг, повт." aria-label="Единица">`:''}</td><td><input type="checkbox" data-done="${e.id}"${S.done[e.id]?' checked':''} aria-label="Завершён" style="width:22px;height:22px"></td><td style="white-space:nowrap"><button class="x" type="button" data-up="${i}" aria-label="Выше"${i?'':' disabled'}>↑</button> <button class="x" type="button" data-del-e="${e.id}" aria-label="Удалить">✕</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">Комплексов пока нет.</p>'}
+    h=`${S.evs.length?`<table class="ed stack"><thead><tr><th>Комплекс</th><th>Как считается</th><th>Тайм-кап</th><th>Единица</th><th>Завершён</th><th></th></tr></thead><tbody>${S.evs.map((e,i)=>`<tr><td class="cell"><input data-ef="name" data-id="${e.id}" value="${esc(e.name)}" aria-label="Название"></td><td class="cell"><select data-ef="type" data-id="${e.id}" aria-label="Как считается">${Object.entries(TYPES).map(([k,n])=>`<option value="${k}"${k===e.type?' selected':''}>${n}</option>`).join('')}</select></td><td class="cell">${e.type==='time'?`<input data-ef="cap" data-id="${e.id}" value="${e.cap?clock(e.cap):''}" placeholder="12:00" aria-label="Тайм-кап">`:''}</td><td class="cell">${e.type==='max'?`<input data-ef="unit" data-id="${e.id}" value="${esc(e.unit)}" placeholder="кг, повт." aria-label="Единица">`:''}</td><td><input type="checkbox" data-done="${e.id}"${S.done[e.id]?' checked':''} aria-label="Завершён" style="width:22px;height:22px"></td><td style="white-space:nowrap"><button class="x" type="button" data-up="${i}" aria-label="Выше"${i?'':' disabled'}>↑</button> <button class="x" type="button" data-del-e="${e.id}" aria-label="Удалить">✕</button></td></tr>
+      <tr><td colspan="6" class="cell" style="padding-bottom:16px"><textarea data-ef="desc" data-id="${e.id}" maxlength="3000" placeholder="Описание для зрителей: задание, веса, отдых — показывается по значку i в таблице" aria-label="Описание: ${esc(e.name)}">${esc(e.desc||'')}</textarea>
+      ${S.t.scheme==='points'?`<div class="row" style="margin:8px 0 0"><label class="f s">Очки за 1 место<input data-ef="pmax" data-id="${e.id}" inputmode="numeric" value="${e.pmax||''}" placeholder="как в турнире"></label><label class="f s">Шаг<input data-ef="pstep" data-id="${e.id}" inputmode="decimal" value="${e.pstep?String(e.pstep).replace('.',','):''}" placeholder="пропорционально"></label><span class="note" style="flex:1 1 200px;align-self:center">${e.pmax>0?esc('1 место — '+ptsFor(1,e)+', 2 — '+ptsFor(2,e)+', 3 — '+ptsFor(3,e)+' очков'):'Пусто — очки как во всём турнире.'}</span></div>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="note">Комплексов пока нет.</p>'}
     <div class="msg" id="msg"></div><button class="btn red" type="button" id="addE">Добавить комплекс</button>
     <p class="note">Если поменять «как считается» у комплекса с результатами, его результаты удалятся.</p>`;
   }
   if(aTab==='divs'){
-    h=`${S.divs.length?`<table class="ed"><tbody>${S.divs.map(d=>{const n=S.ath.filter(a=>a.div===d.id).length;return `<tr><td class="cell"><input data-df="${d.id}" value="${esc(d.name)}" aria-label="Название категории"></td><td class="note" style="width:110px">${n} уч.</td><td style="width:56px"><button class="x" type="button" data-del-d="${d.id}" aria-label="Удалить"${n?' disabled title="Сначала перенесите или удалите участников"':''}>✕</button></td></tr>`}).join('')}</tbody></table>`:'<p class="note">Категорий пока нет. Например: «Мужчины · Профи», «Женщины · Любители», «Команды».</p>'}
+    h=`${S.divs.length?`<table class="ed"><tbody>${S.divs.map(d=>{const n=S.ath.filter(a=>a.div===d.id).length;return `<tr><td class="cell"><input data-df="${d.id}" value="${esc(d.name)}" aria-label="Название категории"></td><td class="cell" style="width:150px"><select data-dsex="${d.id}" aria-label="Пол">${[['','Пол: '+(sexOf({name:d.name})?SEXN[sexOf({name:d.name})].toLowerCase()+' (по названию)':'не указан')],['m','Мужчины'],['w','Женщины'],['x','Смешанная']].map(([k,l])=>`<option value="${k}"${(d.sex||'')===k?' selected':''}>${l}</option>`).join('')}</select></td><td class="note" style="width:80px">${n} уч.</td><td style="width:56px"><button class="x" type="button" data-del-d="${d.id}" aria-label="Удалить"${n?' disabled title="Сначала перенесите или удалите участников"':''}>✕</button></td></tr>`}).join('')}</tbody></table>`:'<p class="note">Категорий пока нет. Например: «Мужчины · Профи», «Женщины · Любители», «Команды».</p>'}
+    <p class="note">Категории с одинаковым уровнем и разным полом (например, «Мужчины · Новички» и «Женщины · Новички») показываются в таблице одной вкладкой «Новички» с переключателем «Мужчины / Женщины». Пол берётся из названия, его можно указать вручную.</p>
     <div class="row" style="margin-top:14px"><label class="f">Новая категория<input id="newDiv" placeholder="Мужчины · Профи"></label><button class="btn red" type="button" id="addD">Добавить</button></div>`;
   }
   if(aTab==='t'){
@@ -412,10 +447,16 @@ function render(force){
 
 /* ---------- события панели ---------- */
 $('mode').onclick=()=>{admin=!admin;aDiv=div;renderAdmin();if(admin)$('admin').scrollIntoView({behavior:'smooth'})};
-$('divTabs').onclick=e=>{const b=e.target.closest('[data-d]');if(b){div=b.dataset.d;renderBoard()}};
+$('divTabs').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const g=groups().find(x=>x.k===b.dataset.g);if(!g)return;
+  const was=S.divs.find(d=>d.id===div),keep=was&&g.divs.find(d=>sexOf(d)&&sexOf(d)===sexOf(was));div=(keep||g.divs[0]).id;renderBoard()};
+$('sexTabs').onclick=e=>{const b=e.target.closest('[data-d]');if(b){div=b.dataset.d;renderBoard()}};
+// Описание комплекса — по значку ⓘ в шапке таблицы
+$('descClose').onclick=()=>$('descDlg').close();
+$('descDlg').addEventListener('click',e=>{if(e.target===$('descDlg'))$('descDlg').close()});
 $('find').oninput=e=>{q=e.target.value;renderBoard()};
 $('sortBy').onchange=e=>{sortBy=e.target.value;renderBoard()};
-$('tbl').addEventListener('click',e=>{const th=e.target.closest('th[data-sort]');if(th){sortBy=sortBy===th.dataset.sort?'':th.dataset.sort;renderBoard()}});
+$('tbl').addEventListener('click',e=>{const ib=e.target.closest('[data-info]');if(ib){e.stopPropagation();const ev=S.evs.find(x=>x.id===ib.dataset.info);if(ev){$('descT').textContent=ev.name;$('descX').textContent=ev.desc||'';$('descDlg').showModal()}return}
+  const th=e.target.closest('th[data-sort]');if(th){sortBy=sortBy===th.dataset.sort?'':th.dataset.sort;renderBoard()}});
 // Подсказка «листайте вбок», пока таблица не помещается и её ещё не листали
 function swipeHint(){const s=$('tscroll'),more=s.scrollWidth-s.clientWidth-s.scrollLeft>4;$('tw').classList.toggle('more',more);$('swipe').hidden=!(more&&!swiped&&s.scrollLeft<4)}
 $('tscroll').addEventListener('scroll',()=>{if($('tscroll').scrollLeft>20)swiped=true;swipeHint()},{passive:true});
@@ -453,7 +494,9 @@ P.addEventListener('change',e=>{
     if(d.ef==='cap'){const c=t.value.trim()?sec(t.value):0;if(c==null){t.classList.add('bad');$('msg').textContent='Кап пишите как 12:00';return}
       t.classList.remove('bad');return change(()=>{ev.cap=c},true)}
     if(d.ef==='type')return change(()=>{ev.type=t.value;S.sc[ev.id]={}});
+    if(d.ef==='pmax'||d.ef==='pstep'){const s=t.value.trim(),n=s?Number(s.replace(',','.')):0;if(!isFinite(n)||n<0){t.classList.add('bad');return}t.classList.remove('bad');return change(()=>{ev[d.ef]=d.ef==='pmax'?Math.round(n):n})}
     return change(()=>{ev[d.ef]=t.value.trim()},true)}
+  if(d.dsex!=null)return change(()=>{const x=S.divs.find(x=>x.id===d.dsex);if(x){if(t.value)x.sex=t.value;else delete x.sex}});
   if(d.df)return change(()=>{const x=S.divs.find(x=>x.id===d.df);if(x)x.name=t.value.trim()||'Категория'},true);
   if(['tn','td','tc'].includes(t.id))return change(()=>{S.t[{tn:'name',td:'date',tc:'city'}[t.id]]=t.value.trim()},true);
   if(t.name==='sch')return change(()=>{S.t.scheme=t.value});

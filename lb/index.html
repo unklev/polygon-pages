@@ -167,13 +167,18 @@ dialog.desc th{font:500 12px var(--display);letter-spacing:.06em;text-transform:
 #profile .start td,#profile .start th{text-align:left;padding:5px 6px;border-top:1px solid var(--rule)}#profile .place{font:700 28px var(--display)}
 .qrbox{display:flex;gap:14px;align-items:center}.qrbox svg{flex:none;border:1px solid var(--rule)}
 #print .qrp{page-break-inside:avoid;text-align:center;margin:0 0 40px}#print .qrp h2{font:700 26px Arial;margin:0 0 10px}#print .qrp p{font:14px Arial;margin:8px 0;word-break:break-all}
+.heat.now{border:3px solid var(--red)}.heat.nextup{border:2px dashed var(--ink)}.heat .tag{display:inline-block;font:700 12px var(--display);letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;margin-left:8px;vertical-align:middle;background:var(--red);color:#fff}.heat.nextup .tag{background:var(--ink)}
+.livebox{border:2px solid var(--red);background:#fff;padding:12px;margin:0 0 14px;display:grid;gap:8px}.livebox .row{gap:8px;margin:0}
+#tvHeats{display:none}body.tv.slide #tvHeats{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:8px}body.tv.slide #tw,body.tv.slide #heatsView{display:none!important}
+#tvHeats .heat{padding:16px 20px}#tvHeats .heat h3{font-size:30px}#tvHeats .heat td{font-size:24px;padding:8px 6px}#tvHeats .heat td.ln{font-size:30px;width:56px}#tvHeats .heat td small{display:inline;margin-left:12px;font-size:18px}#tvHeats .lbl{font:700 22px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--red);margin-bottom:6px}#tvHeats .heat.nextup+.lbl,#tvHeats .nx .lbl{color:var(--ink)}
 #print{display:none}
 @media print{body>*:not(#print){display:none!important}#print{display:block}#print h2{font:700 18px Arial;margin:18px 0 6px;text-transform:none}#print table{border-collapse:collapse;width:100%;font:11px Arial}#print td,#print th{border:1px solid #999;padding:3px 5px;text-align:left}}
 body.tv .top,body.tv .bar,body.tv #rules,body.tv main>.note,body.tv #swipe,body.tv #admin{display:none!important}
-body.tv{font-size:20px}body.tv .hero h1{font-size:56px}body.tv .lb{font-size:20px}body.tv .lb .pl{font-size:34px;width:80px}body.tv .lb td.sk2,body.tv .lb th.sk2{left:80px}body.tv .lb .ev b{font-size:24px}body.tv .lb .tot{font-size:30px}
+body.tv{font-size:20px}body.tv .hero .wrap{padding-top:10px;padding-bottom:10px;gap:4px}body.tv .hero h1{font-size:38px}body.tv .hero .logoimg{width:56px;height:56px}body.tv #tvCat{font-size:30px;margin:4px 0 6px}body.tv .lb td{padding:6px 12px}body.tv .lb .who b{display:inline}body.tv .lb .who span{margin-left:12px;font-size:16px}body.tv .lb .ev b{display:inline}body.tv .lb .ev span{display:inline;margin:0 0 0 10px}body.tv .lb{font-size:20px}body.tv .lb .pl{font-size:34px;width:80px}body.tv .lb td.sk2,body.tv .lb th.sk2{left:80px}body.tv .lb .ev b{font-size:24px}body.tv .lb .tot{font-size:30px}
 .tvgo{min-height:40px;margin-left:auto}@media(max-width:700px){.tvgo{display:none}}
 #tvExit{display:none;position:fixed;right:16px;bottom:16px;z-index:20;opacity:0;transition:opacity .3s}body.tv #tvExit{display:inline-flex}body.tv.mv #tvExit{opacity:1}body.tv.mv{cursor:auto}body.tv{cursor:none}
-#tvCat{display:none;font:700 40px/1.1 var(--display);text-transform:uppercase;margin:6px 0 14px}body.tv #tvCat{display:block}
+body.tv #tw{transition:opacity .35s ease}body.tv #tw.fade{opacity:0}
+#tvCat{display:none;white-space:pre;font:700 40px/1.1 var(--display);text-transform:uppercase;margin:6px 0 14px}body.tv #tvCat{display:block}
 .rfind{width:100%;min-height:48px;border:1px solid var(--rule);padding:0 12px;font-size:17px;margin:0 0 10px}
 .ed input[data-sc]{min-height:52px;font-size:20px;font-family:var(--display)}
 .lb .ev.none,.lb .ev.prov b{color:var(--muted)}
@@ -212,6 +217,7 @@ body.tv{font-size:20px}body.tv .hero h1{font-size:56px}body.tv .lb{font-size:20p
     <button class="btn dark" id="tvExit" type="button">✕ Выйти (Esc)</button>
     <p class="swipe" id="swipe" hidden>Проведите по таблице влево — там результаты комплексов <i>→</i></p>
     <div id="heatsView" hidden></div>
+    <div id="tvHeats"></div>
     <div class="tw" id="tw"><div class="scroll" id="tscroll"><table class="lb" id="tbl"></table></div></div>
     <p class="empty" id="empty" hidden></p>
     <p class="note" id="rules"></p>
@@ -518,13 +524,28 @@ function heatTimes(ev){const st=tStart(ev.hst),dur=+ev.hdur||0;if(st==null||!dur
   for(const d of S.divs){const H=heatOf(ev.id,d.id);if(!H)continue;H.h.forEach((_,i)=>{if(last!=null)t+=gap;out[d.id+':'+i]={from:t,to:t+dur};t+=dur;last=t})}
   return {map:out,end:last}}
 const schedText=ev=>{const T=heatTimes(ev);return T?`Начало ${hhmm(tStart(ev.hst))} · забег ${num(+ev.hdur)} мин${+ev.hgap?' · перерыв '+num(+ev.hgap)+' мин':''}${T.end!=null?' · окончание около '+hhmm(T.end):''}`:''};
+// Забег на площадке: S.live = {ev, div, i} ставит организатор или судья кнопкой «Следующий забег».
+// Пока кнопку не нажимали — в день турнира по расписанию (если оно задано), иначе «готовится» первый забег.
+function heatSeq(){const out=[];for(const ev of S.evs)for(const d of S.divs){if(!evIn(ev,d.id))continue;const H=heatOf(ev.id,d.id);if(H)H.h.forEach((_,i)=>out.push({ev:ev.id,div:d.id,i}))}return out}
+function curHeat(){const q=heatSeq();if(!q.length)return null;const L=S.live;let k=L?q.findIndex(x=>x.ev===L.ev&&x.div===L.div&&x.i===L.i):-1;
+  if(k<0&&!L&&(!S.t.date||S.t.date===today())){const d=new Date(),m=d.getHours()*60+d.getMinutes();
+    k=q.findIndex(x=>{const ev=S.evs.find(e=>e.id===x.ev),T=ev&&heatTimes(ev),tt=T&&T.map[x.div+':'+x.i];return tt&&tt.from<=m&&m<tt.to})}
+  return {q,k,now:k>=0?q[k]:null,next:q[k+1]||null}}
+const heatName=x=>{const ev=S.evs.find(e=>e.id===x.ev),d=S.divs.find(e=>e.id===x.div),T=ev&&heatTimes(ev),tt=T&&T.map[x.div+':'+x.i];
+  return (ev?ev.name:'')+' · '+(d?d.name:'')+' · Забег '+(x.i+1)+(tt?' ('+hhmm(tt.from)+'–'+hhmm(tt.to)+')':'')};
+function liveBox(){const c=curHeat();if(!c)return '';
+  return `<div class="livebox"><div><b>На площадке:</b> ${c.now?esc(heatName(c.now)):'забеги ещё не начались'}<br><span class="note">Готовятся: ${c.next?esc(heatName(c.next)):'— это последний забег'}</span></div>
+  <div class="row"><button class="btn" type="button" data-live="prev"${c.k<0?' disabled':''}>← Назад</button><button class="btn red" type="button" data-live="next"${c.next?'':' disabled'}>${c.now?'Следующий забег →':'Начать: первый забег →'}</button></div>
+  <span class="note">Нажимайте, когда забег вышел на площадку — экран в зале и зрители увидят, кто бежит и кто готовится.</span></div>`}
+function heatBig(x,label,cls){const H=heatOf(x.ev,x.div);if(!H)return '';const by=Object.fromEntries(S.ath.map(a=>[a.id,a]));
+  return `<div class="${cls||''}"><div class="lbl">${label}</div><div class="heat"><h3>${esc(heatName(x))}</h3><table><tbody>${H.h[x.i].map((id,l)=>{const a=by[id];return a?`<tr><td class="ln">${l+1}</td><td><b>${esc(short(a.name))}</b>${a.bib?' №'+esc(a.bib):''}<small>${esc(a.club||'')}</small></td></tr>`:''}).join('')}</tbody></table></div></div>`}
 const heatOf=(evId,divId)=>{const x=(S.heats[evId]||{})[divId];return x&&Array.isArray(x.h)?x:null};
 function heatsHtml(ev,divId,edit){const H=heatOf(ev.id,divId);if(!H)return '';
   const list=S.ath.filter(a=>a.div===divId),by=Object.fromEntries(list.map(a=>[a.id,a])),ql=q.trim().toLowerCase();
   const inH=new Set(H.h.flat().filter(id=>by[id])),out=list.filter(a=>!inH.has(a.id));
   const sel=(i,l,id)=>`<select data-lane="${i}:${l}" aria-label="Забег ${i+1}, дорожка ${l+1}"><option value="">— свободна —</option>${list.slice().sort((x,y)=>x.name.localeCompare(y.name,'ru')).map(a=>`<option value="${esc(a.id)}"${a.id===id?' selected':''}>${esc(short(a.name))}${a.bib?' №'+esc(a.bib):''}</option>`).join('')}</select>`;
-  const T=heatTimes(ev);
-  return `<div class="heats">${H.h.map((lanes,i)=>{const tt=T&&T.map[divId+':'+i];return `<div class="heat"><h3>Забег ${i+1}${tt?`<time>${hhmm(tt.from)}–${hhmm(tt.to)}</time>`:''}</h3><table><tbody>${lanes.map((id,l)=>{const a=by[id];
+  const T=heatTimes(ev),C=curHeat(),is=(x,i)=>x&&x.ev===ev.id&&x.div===divId&&x.i===i;
+  return `<div class="heats">${H.h.map((lanes,i)=>{const tt=T&&T.map[divId+':'+i],st=C&&is(C.now,i)?'now':C&&is(C.next,i)?'nextup':'';return `<div class="heat${st?' '+st:''}"><h3>Забег ${i+1}${st?`<span class="tag">${st==='now'?'на площадке':'готовятся'}</span>`:''}${tt?`<time>${hhmm(tt.from)}–${hhmm(tt.to)}</time>`:''}</h3><table><tbody>${lanes.map((id,l)=>{const a=by[id];
     const hit=a&&ql&&(a.name+' '+a.club+' '+a.city+' '+(a.bib||'')).toLowerCase().includes(ql);
     return `<tr class="${a?'':'emp'}${hit?' hit':''}"${a&&!edit?` data-ath="${esc(a.id)}"`:''}><td class="ln" title="Дорожка">${l+1}</td><td>${edit?sel(i,l,a?id:''):a?`<b>${esc(short(a.name))}</b>${a.bib?' <span class="bib">№'+esc(a.bib)+'</span>':''}<small>${esc([a.club,a.city].filter(Boolean).join(' · '))}</small>`:'—'}</td></tr>`}).join('')}</tbody></table></div>`}).join('')}</div>${out.length?`<p class="note">Не попали в забеги: ${out.map(a=>esc(short(a.name))).join(', ')}${edit?' — поставьте их на свободные дорожки или сформируйте забеги заново.':''}</p>`:''}`}
 function printHeats(ev){
@@ -581,6 +602,7 @@ function renderBoard(){
     }</tr>`).join('')}</tbody>`:'';
   $('rules').textContent=(pts?ptsHint()+(evsFor(div).some(ev=>evMode(ev))?' Свои очки у комплексов: '+evsFor(div).filter(ev=>evMode(ev)).map(pmText).join('; ')+'.':''):SCHEMES.places.hint)+' Комплекс идёт в общий зачёт, когда у всех в категории есть результат или организатор отметил его завершённым. После этого у кого нет результата (и у DNF, DNS, DQ) — '+(pts?'0 очков':'последнее место в категории')+'. В комплексах с тай-брейком (ТБ) при равном результате выше тот, у кого лучше тай-брейк. При равенстве в общем зачёте выше тот, у кого лучше места в комплексах. Нажмите на участника, чтобы увидеть все его результаты.';
   if(hv)$('swipe').hidden=true;else swipeHint();
+  if(document.body.classList.contains('tv'))tvLayout();
 }
 
 /* ---------- панель организатора ---------- */
@@ -609,7 +631,7 @@ function renderAdmin(){
   if(aTab==='res'){
     const MEd=ME.filter(e=>evIn(e,aDiv));if(!MEd.some(e=>e.id===aEv))aEv=MEd[0]?.id;
     const ev=MEd.find(e=>e.id===aEv);
-    h=`${isOwner()?'':`<p class="note">Ваша ссылка судьи: ${esc(scopeText(SCOPE||{}))}.</p>`}<div class="row"><label class="f">Комплекс<select id="aEv">${MEd.length?opt(MEd,aEv):'<option>—</option>'}</select></label><label class="f">Категория<select id="aDiv">${opt(MD,aDiv)}</select></label></div>`;
+    h=`${isOwner()?'':`<p class="note">Ваша ссылка судьи: ${esc(scopeText(SCOPE||{}))}.</p>`}${liveBox()}<div class="row"><label class="f">Комплекс<select id="aEv">${MEd.length?opt(MEd,aEv):'<option>—</option>'}</select></label><label class="f">Категория<select id="aDiv">${opt(MD,aDiv)}</select></label></div>`;
     if(!ev)h+=S.evs.length?'<p class="note">У этой категории нет комплексов — отметьте её у нужных комплексов в разделе «Комплексы».</p>':'<p class="note">Сначала добавьте комплекс — раздел «Комплексы».</p>';
     else{
       const list=S.ath.filter(a=>a.div===aDiv),{pl}=eventPlaces(ev,list),sc=S.sc[ev.id]||{};
@@ -646,7 +668,7 @@ function renderAdmin(){
     if(!S.divs.length)h=needDiv;else if(!ev)h=`<div class="row"><label class="f">Категория<select id="aDiv">${opt(S.divs,aDiv)}</select></label></div><p class="note">${S.evs.length?'У этой категории нет комплексов — отметьте её у нужных комплексов в разделе «Комплексы».':'Сначала добавьте комплекс — раздел «Комплексы».'}</p>`;
     else{const cur=heatOf(ev.id,aDiv),c=cur?{n:cur.n,src:cur.src||'total',o:cur.o||'up',fill:cur.fill||'even'}:hCfg;hCfg=c;
       const N=S.ath.filter(a=>a.div===aDiv).length,z=heatSizes(N,c.n,c.fill),lo=laneOrder(c.n),SN=SRCN();if(!SN[c.src])c.src='total';
-      h=`<div class="row"><label class="f">Комплекс<select id="hEv">${opt(HE,ev.id)}</select></label><label class="f">Категория<select id="aDiv">${opt(S.divs,aDiv)}</select></label></div>
+      h=`${liveBox()}<div class="row"><label class="f">Комплекс<select id="hEv">${opt(HE,ev.id)}</select></label><label class="f">Категория<select id="aDiv">${opt(S.divs,aDiv)}</select></label></div>
       <p class="note" style="margin:14px 0 6px"><b>Расписание комплекса «${esc(ev.name)}»</b> — для всех его забегов</p>
       <div class="row"><label class="f s">Начало первого забега<input id="hSt" value="${esc(ev.hst||'')}" placeholder="10:00" inputmode="numeric"></label><label class="f s">Длительность забега, мин<input id="hDur" value="${ev.hdur?num(ev.hdur):''}" placeholder="${ev.type==='time'&&ev.cap?Math.ceil(ev.cap/60):'12'}" inputmode="decimal"></label><label class="f s">Перерыв между забегами, мин<input id="hGap" value="${ev.hgap?num(ev.hgap):''}" placeholder="0" inputmode="decimal"></label></div>
       <p class="note">${schedText(ev)?esc(schedText(ev))+'. ':'Укажите начало и длительность — у каждого забега появится время. '}Забеги идут подряд: категории по порядку из вкладки «Категории», внутри — по номерам забегов.</p>
@@ -798,6 +820,8 @@ P.addEventListener('click',e=>{
   if(d.delE){const ev=S.evs.find(x=>x.id===d.delE);if(ev&&Object.keys(S.sc[ev.id]||{}).length&&!confirm('Удалить комплекс «'+ev.name+'» вместе с результатами?'))return;return change(()=>{S.evs=S.evs.filter(x=>x.id!==d.delE);delete S.sc[d.delE];delete S.done[d.delE]})}
   if(d.delD)return change(()=>{S.divs=S.divs.filter(x=>x.id!==d.delD)});
   if(b.id==='logoDel')return push({kind:'logo',file:null});
+  if(d.live){const c=curHeat();if(!c)return;const t=d.live==='next'?(c.k<0?c.q[0]:c.next):(c.k>0?c.q[c.k-1]:null);b.disabled=true;
+    return api({action:'lb_live',id:ID,key:KEYV,live:t}).then(r=>{if(!r.ok)throw 0;take(r.data);render(true)}).catch(()=>{b.disabled=false;setSave('Не получилось переключить забег.',true)})}
   if(b.id==='finBtn'){if(queue.length)return setSave('Подождите, пока сохранятся изменения, и нажмите ещё раз.',true);
     if(!confirm('Подвести итоги? Ввод результатов закроется для всех, включая судей.'))return;b.disabled=true;
     return api({action:'lb_freeze',id:ID,key:KEYV,on:true,summary:summaryText()}).then(r=>{if(!r.ok)throw 0;take(r.data);render(true);setSave('Итоги подведены'+(r.linked?', ссылка на результаты вписана в календарь Полигона.':'.'))}).catch(()=>{b.disabled=false;setSave('Не получилось подвести итоги — попробуйте ещё раз.',true)})}
@@ -843,7 +867,8 @@ function importRows(text){
   const find=re=>H.findIndex(x=>re.test(x));
   const col={fio:find(/^(фио|ф\.и\.о|участник|имя и фамилия|фамилия и имя|фамилия,? имя|спортсмен|атлет|name|команда|название команды)/),last:find(/^фамилия$/),first:find(/^имя$/),
     club:find(/(клуб|зал|club|box|гым|gym)/),city:find(/(город|city)/),cat:find(/(категори|дивизион|division|уровень)/),bib:find(/(номер|^№|bib)/),members:find(/(состав|участники команды|members)/)};
-  const header=col.fio>=0||col.last>=0||col.cat>=0||col.club>=0;
+  // строка заголовков — только если какая-то ячейка целиком похожа на заголовок (а не клуб «Iron Box» в первой строке)
+  const header=H.some(x=>/^(фио|ф\.и\.о\.?|участник|участница|имя|фамилия|имя и фамилия|фамилия и имя|фамилия,? имя|спортсмен|атлет|name|команда|название команды|клуб|зал|club|город|city|категория|дивизион|division|уровень|номер|стартовый номер|№|bib|состав( команды)?)$/.test(x))&&(col.fio>=0||col.last>=0||col.cat>=0||col.club>=0);
   if(!header)return {rows:lines.map(l=>l.split(/[;\t]/).map(s=>s.trim())).filter(p=>p[0]).map(([name,club='',city=''])=>({name,club,city}))};
   const g=(c,i)=>i>=0?(c[i]||'').trim():'';
   return {rows:lines.slice(1).map(cells).map(c=>({name:(g(c,col.fio)||[g(c,col.last),g(c,col.first)].filter(Boolean).join(' ')).replace(/\s+/g,' '),club:g(c,col.club),city:g(c,col.city),cat:g(c,col.cat),bib:g(c,col.bib),members:g(c,col.members)})).filter(x=>x.name)};
@@ -929,19 +954,48 @@ $('printBtn').onclick=()=>{
 $('tvBtn').onclick=()=>window.open(pubUrl()+'&tv=1','_blank');
 
 /* ---------- экран для зала: категории по кругу, таблица прокручивается сама ---------- */
-let tvTimer=0,tvMove=0;
+// Экран для зала: таблица листается страницами (сколько строк помещается на экран), с мягкой сменой;
+// после последней страницы — следующая категория. Время на страницу — ?tvs=секунды (по умолчанию 10).
+// Стрелки ← → листают вручную, пробел — пауза.
+let tvTimer=0,tvMove=0,tvPage=0,tvPages=[],tvPause=false;
+const TVS=Math.max(4,Math.min(60,+params.get('tvs')||10))*1000;
+function tvLayout(){
+  if(!document.body.classList.contains('tv'))return;
+  if(document.body.classList.contains('slide')){$('tvCat').textContent='Забеги';const h=tvSlideHtml();if(h)$('tvHeats').innerHTML=h;return}
+  const tb=document.querySelector('#tbl tbody');if(!tb)return;
+  const rows=[...tb.rows];rows.forEach(r=>r.style.display='');
+  if(scrollY)scrollTo(0,0);
+  const avail=innerHeight-tb.getBoundingClientRect().top-16;
+  tvPages=[];let cur=[],h=0;
+  rows.forEach(r=>{const rh=r.offsetHeight;if(cur.length&&h+rh>avail){tvPages.push(cur);cur=[];h=0}cur.push(r);h+=rh});
+  if(cur.length)tvPages.push(cur);
+  if(tvPage>=tvPages.length)tvPage=0;
+  rows.forEach(r=>r.style.display='none');(tvPages[tvPage]||[]).forEach(r=>r.style.display='');
+  const dv=S.divs.find(d=>d.id===div);
+  $('tvCat').textContent=(dv?dv.name:'')+(tvPages.length>1?'  ·  '+(tvPage+1)+' / '+tvPages.length:'');
+}
+function tvStep(dir){
+  const order=groups().flatMap(g=>g.divs).filter(d=>S.ath.some(a=>a.div===d.id));if(!order.length)return;
+  const t=$('tw');t.classList.add('fade');
+  setTimeout(()=>{
+    if(document.body.classList.contains('slide')){document.body.classList.remove('slide');if((dir||1)>0){tvPage=tvPages.length}else{tvPage=tvPages.length-1;tvLayout();t.classList.remove('fade');return}}
+    else if((dir||1)>0&&tvPage+1>=tvPages.length&&tvSlideHtml()){$('tvHeats').innerHTML=tvSlideHtml();document.body.classList.add('slide');tvPage++;t.classList.remove('fade');$('tvCat').textContent='Забеги';return}
+    else tvPage+=dir||1;
+    if(tvPage>=tvPages.length||tvPage<0){const i=order.findIndex(d=>d.id===div),n=order.length;
+      div=order[((i<0?0:i)+(tvPage<0?-1:1)+n)%n].id;renderBoard();tvPage=tvPage<0?tvPages.length-1:0}
+    tvLayout();t.classList.remove('fade')},350);
+}
+function tvSlideHtml(){const c=curHeat();if(!c||(!c.now&&!c.next))return '';return (c.now?heatBig(c.now,'Сейчас на площадке','cur'):'')+(c.next?heatBig(c.next,'Готовятся','nx'):'')}
 function startTV(){
   if(tvTimer)return;
-  document.body.classList.add('tv');let i=0,t0=Date.now();
-  const order=()=>groups().flatMap(g=>g.divs).filter(d=>S.ath.some(a=>a.div===d.id));
-  tvTimer=setInterval(()=>{const o=order();if(!o.length)return;const dur=Math.max(15000,Math.min(60000,S.ath.filter(a=>a.div===div).length*1500));
-    const el=document.scrollingElement,max=el.scrollHeight-innerHeight,pass=Date.now()-t0;
-    if(pass<dur){if(max>0&&pass>3000)el.scrollTop=Math.min(max,max*(pass-3000)/(dur-6000));return}
-    i=(o.findIndex(d=>d.id===div)+1)%o.length;div=o[i].id;t0=Date.now();el.scrollTop=0;renderBoard()},200);
-  renderBoard();
+  document.body.classList.add('tv');tvPage=0;renderBoard();
+  tvTimer=setInterval(()=>{if(!tvPause)tvStep(1)},TVS);
 }
+addEventListener('keydown',e=>{if(!tvTimer)return;
+  if(e.key==='ArrowRight'){tvStep(1)}else if(e.key==='ArrowLeft'){tvStep(-1)}else if(e.key===' '){tvPause=!tvPause;e.preventDefault()}});
+addEventListener('resize',()=>{if(tvTimer)tvLayout()});
 function stopTV(){
-  clearInterval(tvTimer);tvTimer=0;document.body.classList.remove('tv','mv');
+  clearInterval(tvTimer);tvTimer=0;document.body.classList.remove('tv','mv','slide');
   if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
   if(params.get('tv')==='1'){params.delete('tv');history.replaceState(null,'',location.pathname+'?'+params.toString())}
   scrollTo(0,0);renderBoard();

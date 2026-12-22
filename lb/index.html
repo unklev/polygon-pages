@@ -149,6 +149,13 @@ dialog.desc th{font:500 12px var(--display);letter-spacing:.06em;text-transform:
 .card-top .big{font:700 44px/1 var(--display)}
 .card-top .sub{font-size:14px;color:var(--muted)}
 .ft .btn{margin-left:6px}
+.vtabs{flex:0 0 auto}
+.heats{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin:10px 0 22px}
+.heat{border:1px solid var(--rule);background:#fff;padding:10px 12px}.heat h3{font:700 16px/1.2 var(--display);text-transform:uppercase;letter-spacing:.04em;margin:0 0 6px}
+.heat table{width:100%;border-collapse:collapse}.heat td{padding:5px 4px;border-top:1px solid var(--rule);vertical-align:middle}.heat td.ln{width:34px;font:700 18px var(--display);text-align:center;color:var(--muted)}
+.heat h3 time{float:right;font:500 14px var(--body,inherit);letter-spacing:0;text-transform:none;color:var(--muted)}
+.heat td small{display:block;color:var(--muted);font-size:12px}.heat tr.emp td{color:#bbb}.heat tr.hit td{background:#fff6c9}.heat select{width:100%;min-height:36px}
+#heatsView h2{font-size:24px;margin:18px 0 0}#heatsView .note{margin:4px 0 0}
 #print{display:none}
 @media print{body>*:not(#print){display:none!important}#print{display:block}#print h2{font:700 18px Arial;margin:18px 0 6px;text-transform:none}#print table{border-collapse:collapse;width:100%;font:11px Arial}#print td,#print th{border:1px solid #999;padding:3px 5px;text-align:left}}
 body.tv .top,body.tv .bar,body.tv #rules,body.tv main>.note,body.tv #swipe,body.tv #admin{display:none!important}
@@ -185,12 +192,14 @@ body.tv{font-size:20px}body.tv .hero h1{font-size:56px}body.tv .lb{font-size:20p
     <div class="sexes" id="sexTabs" role="group" aria-label="Пол" hidden></div>
     <input class="find" id="find" type="search" placeholder="Найти участника или клуб" aria-label="Поиск">
     <select class="sortby" id="sortBy" aria-label="Сортировка"></select>
+    <div class="tabs vtabs" id="viewTabs" role="group" aria-label="Что показать" hidden></div>
     <button class="btn tvgo" id="tvGo" type="button" title="Крупная таблица на весь экран, категории сменяются сами">⛶ Экран для зала</button>
   </div></nav>
   <main class="wrap">
     <div id="tvCat"></div>
     <button class="btn dark" id="tvExit" type="button">✕ Выйти (Esc)</button>
     <p class="swipe" id="swipe" hidden>Проведите по таблице влево — там результаты комплексов <i>→</i></p>
+    <div id="heatsView" hidden></div>
     <div class="tw" id="tw"><div class="scroll" id="tscroll"><table class="lb" id="tbl"></table></div></div>
     <p class="empty" id="empty" hidden></p>
     <p class="note" id="rules"></p>
@@ -255,11 +264,22 @@ const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s
 const GAMES=[100,94,88,84,80,76,72,68,64,60,58,56,54,52,50,48,46,44,42,40,38,36,34,32,30,28,26,24,22,20,18,16,14,12,10,8,6,4,2];
 // Очки за место: по таблице CrossFit Games или своя лесенка (за 1 место pmax, дальше минус pstep).
 const r2=x=>Math.round(x*100)/100,num=x=>String(x).replace('.',',');
-// У комплекса могут быть свои очки: за 1 место ev.pmax и шаг ev.pstep; без шага — общая шкала, пропорционально уменьшенная.
-const ptsFor=(p,ev)=>{const t=S.t;if(!p)return 0;
+// У комплекса свой вариант очков ev.pm: '' — как в турнире; scale — шкала турнира, но за 1 место ev.pmax;
+// games — таблица CrossFit Games (за 1 место ev.pmax, по умолчанию 100); own — за 1 место ev.pmax, дальше минус ev.pstep;
+// count — по числу участников категории (N, N−1 … 1); off — комплекс без очков. Старые данные без pm: pmax+pstep → own, только pmax → scale.
+const PM={'':'Как во всём турнире',scale:'Как в турнире, но своё число за 1 место',games:'Таблица CrossFit Games',own:'Свой шаг',count:'По числу участников',off:'Без очков (не в зачёт)'};
+const evMode=ev=>!ev?'':ev.pm&&PM[ev.pm]?ev.pm:ev.pm===''?'':ev.pmax>0?(ev.pstep>0?'own':'scale'):'';
+const ptsFor=(p,ev,N)=>{const t=S.t;if(!p)return 0;
   const own=t.pstep>0,top=own?(t.pmax||100):100,base=own?Math.max(0,top-(p-1)*t.pstep):(GAMES[p-1]||0);
-  if(ev&&ev.pmax>0)return ev.pstep>0?Math.max(0,r2(ev.pmax-(p-1)*ev.pstep)):r2(base*ev.pmax/top);
+  const m=evMode(ev),mx=ev&&ev.pmax>0?ev.pmax:0;
+  if(m==='off')return 0;
+  if(m==='count')return Math.max(0,(N||0)-p+1);
+  if(m==='games'){const g=GAMES[p-1]||0;return r2(mx?g*mx/100:g)}
+  if(m==='own')return Math.max(0,r2((mx||100)-(p-1)*(ev.pstep||5)));
+  if(m==='scale'&&mx)return r2(base*mx/top);
   return r2(base)};
+const pmText=ev=>{const m=evMode(ev);if(!m)return '';if(m==='off')return ev.name+' — без очков';if(m==='count')return ev.name+' — по числу участников (1 место — столько очков, сколько участников в категории, последнее — 1)';
+  return ev.name+' — '+[1,2,3].map(p=>num(ptsFor(p,ev))).join(', ')+' очков за 1–3 места'};
 const ptsHint=()=>S&&S.t.pstep>0?'1 место — '+(S.t.pmax||100)+' очков, каждое следующее на '+String(S.t.pstep).replace('.',',')+' меньше. Побеждает тот, у кого больше очков.':SCHEMES.points.hint;
 const SCHEMES={places:{name:'Сумма мест',hint:'Место в каждом комплексе = очки. Побеждает тот, у кого сумма меньше.'},
   points:{name:'Очки по таблице',hint:'1 место — 100 очков, 2 — 94, 3 — 88 и дальше по таблице CrossFit Games. Побеждает тот, у кого больше очков.'}};
@@ -325,7 +345,7 @@ function standings(divId){
   const list=S.ath.filter(a=>a.div===divId),N=list.length,pts=S.t.scheme==='points';
   const evs=S.evs.map(ev=>{const e=eventPlaces(ev,list);return {ev,...e,counts:e.count>0&&(S.done[ev.id]||e.count===N)}});
   const rows=list.map(a=>{
-    const per=evs.map(e=>{const p=e.pl[a.id];const place=p??N;return {p,place,pts:pts?ptsFor(p,e.ev):place,counts:e.counts}});
+    const per=evs.map(e=>{const p=e.pl[a.id];const place=p??N;return {p,place,pts:pts?ptsFor(p,e.ev,N):place,counts:e.counts}});
     const c=per.filter(x=>x.counts);
     return {a,per,total:r2(c.reduce((s,x)=>s+x.pts,0)),sorted:c.map(x=>x.place).sort((x,y)=>x-y)};
   });
@@ -352,9 +372,9 @@ const params=new URLSearchParams(location.search);
 const ID=(params.get('id')||'').toLowerCase().replace(/[^a-z0-9-]/g,'');
 let S=null,REV=0,UPD=0,KEYV=null,ROLE='',SCOPE=null,admin=false,hist=[],queue=[],busy=false,lastOk=0,JUDGES=null,newJudge=null;
 const TV=params.get('tv')==='1';
-let div=null,q='',sortBy='',swiped=false,aTab='res',aEv=null,aDiv=null;
+let div=null,q='',sortBy='',swiped=false,aTab='res',aEv=null,aDiv=null,view='table',hEv=null,hCfg={n:6,src:'total',o:'up',fill:'even'};
 const blank=()=>({t:{name:'',date:'',city:'',scheme:'places'},divs:[],evs:[],ath:[],sc:{},done:{}});
-const norm=s=>{s=Object.assign(blank(),s||{});s.sc=s.sc||{};s.done=s.done||{};return s};
+const norm=s=>{s=Object.assign(blank(),s||{});s.sc=s.sc||{};s.done=s.done||{};s.heats=s.heats&&typeof s.heats==='object'?s.heats:{};return s};
 function take(data){S=norm(data.state);REV=data.rev;UPD=data.upd||Date.now();lastOk=Date.now()}
 
 function setSave(t,bad){const e=$('saveState');e.textContent=t;e.classList.toggle('bad',!!bad)}
@@ -378,6 +398,44 @@ async function run(){
   busy=false;renderBoard();run();
 }
 // Изменение устройства турнира: применяем у себя и отправляем всё целиком.
+/* ---------- забеги ---------- */
+// Дорожки от центра: лучший в центре, второй слева от него, третий справа, четвёртый слева от второго и т. д.
+const laneOrder=n=>{const c=Math.floor(n/2)+1,o=[c];for(let k=1;o.length<n;k++){if(c-k>=1)o.push(c-k);if(c+k<=n&&o.length<n)o.push(c+k)}return o};
+// Размеры забегов от сильнейшего: «выровнять» (13 по 6 → 5, 4, 4) или «полные» (6, 6, 1).
+function heatSizes(N,n,fill){if(!N||!n)return[];const H=Math.ceil(N/n);if(fill==='full'){const z=Array(H).fill(n);z[H-1]=N-n*(H-1);return z}
+  const b=Math.floor(N/H),x=N%H;return Array.from({length:H},(_,i)=>b+(i<x?1:0))}
+const SRCN=()=>({total:'общему зачёту',...Object.fromEntries(S.evs.map(e=>[e.id,'результату: '+e.name])),list:'порядку в списке участников',random:'жеребьёвке (случайно)'});
+function seedList(divId,src){const list=S.ath.filter(a=>a.div===divId);
+  if(src==='random'){const l=list.slice();for(let i=l.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[l[i],l[j]]=[l[j],l[i]]}return l}
+  if(src==='list')return list;
+  const ev=S.evs.find(e=>e.id===src);
+  if(ev){const {pl}=eventPlaces(ev,list);return list.map((a,i)=>({a,i,p:pl[a.id]??1e9})).sort((x,y)=>x.p-y.p||x.i-y.i).map(x=>x.a)}
+  return standings(divId).rows.map(r=>r.a)}
+function makeHeats(divId,c){const R=seedList(divId,c.src),lo=laneOrder(c.n),out=[];let k=0;
+  for(const z of heatSizes(R.length,c.n,c.fill)){const lanes=Array(c.n).fill('');R.slice(k,k+z).forEach((a,j)=>{lanes[lo[j]-1]=a.id});k+=z;out.push(lanes)}
+  if(c.o!=='down')out.reverse();return out}
+// Расписание комплекса: ev.hst — начало «ЧЧ:ММ», ev.hdur — длительность забега, ev.hgap — перерыв (минуты).
+// Забеги идут подряд: категории в порядке вкладки «Категории», внутри — по номерам забегов.
+const hhmm=m=>{m=Math.round(m)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const tStart=v=>{const x=String(v||'').trim().match(/^(\d{1,2})[:.]?(\d{2})$/);if(!x)return null;const h=+x[1],m=+x[2];return h<24&&m<60?h*60+m:null};
+function heatTimes(ev){const st=tStart(ev.hst),dur=+ev.hdur||0;if(st==null||!dur)return null;const gap=+ev.hgap||0,out={};let t=st,last=null;
+  for(const d of S.divs){const H=heatOf(ev.id,d.id);if(!H)continue;H.h.forEach((_,i)=>{if(last!=null)t+=gap;out[d.id+':'+i]={from:t,to:t+dur};t+=dur;last=t})}
+  return {map:out,end:last}}
+const schedText=ev=>{const T=heatTimes(ev);return T?`Начало ${hhmm(tStart(ev.hst))} · забег ${num(+ev.hdur)} мин${+ev.hgap?' · перерыв '+num(+ev.hgap)+' мин':''}${T.end!=null?' · окончание около '+hhmm(T.end):''}`:''};
+const heatOf=(evId,divId)=>{const x=(S.heats[evId]||{})[divId];return x&&Array.isArray(x.h)?x:null};
+function heatsHtml(ev,divId,edit){const H=heatOf(ev.id,divId);if(!H)return '';
+  const list=S.ath.filter(a=>a.div===divId),by=Object.fromEntries(list.map(a=>[a.id,a])),ql=q.trim().toLowerCase();
+  const inH=new Set(H.h.flat().filter(id=>by[id])),out=list.filter(a=>!inH.has(a.id));
+  const sel=(i,l,id)=>`<select data-lane="${i}:${l}" aria-label="Забег ${i+1}, дорожка ${l+1}"><option value="">— свободна —</option>${list.slice().sort((x,y)=>x.name.localeCompare(y.name,'ru')).map(a=>`<option value="${esc(a.id)}"${a.id===id?' selected':''}>${esc(short(a.name))}${a.bib?' №'+esc(a.bib):''}</option>`).join('')}</select>`;
+  const T=heatTimes(ev);
+  return `<div class="heats">${H.h.map((lanes,i)=>{const tt=T&&T.map[divId+':'+i];return `<div class="heat"><h3>Забег ${i+1}${tt?`<time>${hhmm(tt.from)}–${hhmm(tt.to)}</time>`:''}</h3><table><tbody>${lanes.map((id,l)=>{const a=by[id];
+    const hit=a&&ql&&(a.name+' '+a.club+' '+a.city+' '+(a.bib||'')).toLowerCase().includes(ql);
+    return `<tr class="${a?'':'emp'}${hit?' hit':''}"${a&&!edit?` data-ath="${esc(a.id)}"`:''}><td class="ln" title="Дорожка">${l+1}</td><td>${edit?sel(i,l,a?id:''):a?`<b>${esc(short(a.name))}</b>${a.bib?' <span class="bib">№'+esc(a.bib)+'</span>':''}<small>${esc([a.club,a.city].filter(Boolean).join(' · '))}</small>`:'—'}</td></tr>`}).join('')}</tbody></table></div>`}).join('')}</div>${out.length?`<p class="note">Не попали в забеги: ${out.map(a=>esc(short(a.name))).join(', ')}${edit?' — поставьте их на свободные дорожки или сформируйте забеги заново.':''}</p>`:''}`}
+function printHeats(ev){
+  $('print').innerHTML=`<h1 style="font:700 22px Arial">${esc(S.t.name)} — стартовые листы</h1><p style="font:13px Arial">${esc(ev.name)}${ev.cap&&ev.type==='time'?' · кап '+clock(ev.cap):''}${schedText(ev)?' · '+esc(schedText(ev)):''}</p>`+S.divs.filter(d=>heatOf(ev.id,d.id)).map(d=>{const by=Object.fromEntries(S.ath.map(a=>[a.id,a]));
+    const T=heatTimes(ev);return heatOf(ev.id,d.id).h.map((lanes,i)=>{const tt=T&&T.map[d.id+':'+i];return `<h2>${esc(d.name)} · Забег ${i+1}${tt?' · '+hhmm(tt.from)+'–'+hhmm(tt.to):''}</h2><table><thead><tr><th>Дорожка</th><th>№</th><th>Участник</th><th>Клуб, город</th><th>Результат</th></tr></thead><tbody>${lanes.map((id,l)=>{const a=by[id];return `<tr><td>${l+1}</td><td>${a?esc(a.bib||''):''}</td><td>${a?esc(a.name):'—'}</td><td>${a?esc([a.club,a.city].filter(Boolean).join(', ')):''}</td><td style="width:120px"></td></tr>`}).join('')}</tbody></table>`}).join('')}).join('');
+  window.print()}
+
 function change(fn,soft){
   const {sc,...rest}=S;hist.push({k:'s',st:JSON.stringify(rest)});if(hist.length>40)hist.shift();
   fn();UPD=Date.now();if(soft){renderBoard();$('undo').disabled=false}else render(true);
@@ -399,17 +457,21 @@ function renderBoard(){
   $('sexTabs').hidden=!cur||cur.divs.length<2;
   $('sexTabs').innerHTML=cur&&cur.divs.length>1?cur.divs.map(d=>`<button type="button" data-d="${esc(d.id)}" aria-pressed="${d.id===div}">${esc(SEXN[sexOf(d)]&&cur.divs.filter(x=>sexOf(x)===sexOf(d)).length===1?SEXN[sexOf(d)]:d.name)}<span>${cnt(d)}</span></button>`).join(''):'';
   if(!S.divs.length){$('tbl').innerHTML='';$('empty').hidden=false;$('empty').textContent='Организатор ещё не заполнил лидерборд.';$('rules').textContent='';return}
+  const hEvs=S.evs.filter(ev=>heatOf(ev.id,div));if(!hEvs.length||TV)view='table';
+  $('viewTabs').hidden=!hEvs.length||TV;$('viewTabs').innerHTML=hEvs.length?[['table','Таблица'],['heats','Забеги']].map(([k,n])=>`<button type="button" data-v="${k}" aria-pressed="${view===k}">${n}</button>`).join(''):'';
+  const hv=view==='heats';$('heatsView').hidden=!hv;$('tw').hidden=hv;
+  if(hv){$('heatsView').innerHTML=hEvs.map(ev=>`<h2>${esc(ev.name)}</h2>${schedText(ev)?`<p class="note"><b>${esc(schedText(ev))}</b></p>`:''}<p class="note">Дорожки от центра: лучший — в центре, второй — слева от него, третий — справа и дальше по очереди. Нажмите на участника, чтобы увидеть его результаты.</p>${heatsHtml(ev,div,false)}`).join('')}
   const {rows,evs}=standings(div),pts=t.scheme==='points';
   const ql=q.trim().toLowerCase();
   if(sortBy&&!evs.some(e=>e.ev.id===sortBy))sortBy='';
   $('sortBy').innerHTML='<option value="">По общему зачёту</option>'+evs.filter(e=>e.count).map(e=>`<option value="${esc(e.ev.id)}"${e.ev.id===sortBy?' selected':''}>По комплексу: ${esc(e.ev.name)}</option>`).join('');
-  $('sortBy').value=sortBy;$('sortBy').hidden=!evs.some(e=>e.count);
+  $('sortBy').value=sortBy;$('sortBy').hidden=!evs.some(e=>e.count)||hv;
   const si=evs.findIndex(e=>e.ev.id===sortBy);
   let list=rows;
   if(si>=0)list=rows.slice().sort((x,y)=>(x.per[si].p??1e9)-(y.per[si].p??1e9)||x.place-y.place);
   const shown=ql?list.filter(r=>(r.a.name+' '+r.a.club+' '+r.a.city+' '+(r.a.bib||'')+' '+(r.a.members||'')).toLowerCase().includes(ql)):list;
   const dv=S.divs.find(d=>d.id===div);$('tvCat').textContent=dv?dv.name:'';
-  $('empty').hidden=!!shown.length;$('empty').textContent=rows.length?'Никого не нашлось.':'В этой категории пока нет участников.';
+  $('empty').hidden=!!shown.length||hv;$('empty').textContent=rows.length?'Никого не нашлось.':'В этой категории пока нет участников.';
   const head=e=>{const ev=e.ev,kind=ev.type==='time'?'время'+(ev.cap?', кап '+clock(ev.cap):''):(ev.unit||'максимум');
     const on=ev.id===sortBy;
     return `<th${e.count?` class="sortable${on?' on':''}" data-sort="${esc(ev.id)}" title="Отсортировать по этому комплексу"`:''}>${esc(ev.name)}${ev.desc?`<button class="info" type="button" data-info="${esc(ev.id)}" aria-label="Описание комплекса">i</button>`:''}${on?' ▼':''}${!e.count?'<small>ещё не начался</small>':e.counts?`<small>${esc(kind)}</small>`:'<small class="live">идёт · в зачёт после завершения</small>'}</th>`};
@@ -420,12 +482,12 @@ function renderBoard(){
         if(v&&v.s)return `<td class="ev st${i===si?' on':''}"><b>${STAT[v.s]}</b><span>${e.counts?(pts?'0 очк.':'последнее место'):esc(STATN[v.s])}</span></td>`;
         return x.p?`<td class="ev${e.counts?'':' prov'}${x.p===1&&e.counts?' best':''}${i===si?' on':''}"><b>${esc(show(ev,v))}</b><span>${pts&&e.counts?num(x.pts)+' очк. ('+x.p+')':x.p+' место'}</span></td>`:`<td class="ev none"><b>—</b><span>нет результата</span></td>`}).join('')
     }</tr>`).join('')}</tbody>`:'';
-  $('rules').textContent=(pts?ptsHint()+(S.evs.some(ev=>ev.pmax>0)?' У некоторых комплексов своя шкала: '+S.evs.filter(ev=>ev.pmax>0).map(ev=>ev.name+' — до '+ev.pmax+' очков').join(', ')+'.':''):SCHEMES.places.hint)+' Комплекс идёт в общий зачёт, когда у всех в категории есть результат или организатор отметил его завершённым. После этого у кого нет результата (и у DNF, DNS, DQ) — '+(pts?'0 очков':'последнее место в категории')+'. В комплексах с тай-брейком (ТБ) при равном результате выше тот, у кого лучше тай-брейк. При равенстве в общем зачёте выше тот, у кого лучше места в комплексах. Нажмите на участника, чтобы увидеть все его результаты.';
-  swipeHint();
+  $('rules').textContent=(pts?ptsHint()+(S.evs.some(ev=>evMode(ev))?' Свои очки у комплексов: '+S.evs.filter(ev=>evMode(ev)).map(pmText).join('; ')+'.':''):SCHEMES.places.hint)+' Комплекс идёт в общий зачёт, когда у всех в категории есть результат или организатор отметил его завершённым. После этого у кого нет результата (и у DNF, DNS, DQ) — '+(pts?'0 очков':'последнее место в категории')+'. В комплексах с тай-брейком (ТБ) при равном результате выше тот, у кого лучше тай-брейк. При равенстве в общем зачёте выше тот, у кого лучше места в комплексах. Нажмите на участника, чтобы увидеть все его результаты.';
+  if(hv)$('swipe').hidden=true;else swipeHint();
 }
 
 /* ---------- панель организатора ---------- */
-const ATABS=[['res','Результаты'],['ath','Участники'],['evs','Комплексы'],['divs','Категории'],['jud','Судьи'],['t','Турнир']];
+const ATABS=[['res','Результаты'],['ath','Участники'],['evs','Комплексы'],['divs','Категории'],['heats','Забеги'],['jud','Судьи'],['t','Турнир']];
 const isOwner=()=>ROLE==='owner';
 // что можно судье: свой комплекс и своя категория (пусто — все)
 const myEvs=()=>S.evs.filter(e=>isOwner()||!SCOPE?.ev||e.id===SCOPE.ev);
@@ -470,14 +532,33 @@ function renderAdmin(){
   if(aTab==='evs'){
     h=`${S.evs.length?`<table class="ed stack"><thead><tr><th>Комплекс</th><th>Как считается</th><th>Тайм-кап</th><th>Единица</th><th>Завершён</th><th></th></tr></thead><tbody>${S.evs.map((e,i)=>`<tr><td class="cell"><input data-ef="name" data-id="${e.id}" value="${esc(e.name)}" aria-label="Название"></td><td class="cell"><select data-ef="type" data-id="${e.id}" aria-label="Как считается">${Object.entries(TYPES).map(([k,n])=>`<option value="${k}"${k===e.type?' selected':''}>${n}</option>`).join('')}</select></td><td class="cell">${e.type==='time'?`<input data-ef="cap" data-id="${e.id}" value="${e.cap?clock(e.cap):''}" placeholder="12:00" aria-label="Тайм-кап">`:''}</td><td class="cell">${e.type==='max'?`<input data-ef="unit" data-id="${e.id}" value="${esc(e.unit)}" placeholder="кг, повт." aria-label="Единица">`:''}</td><td><input type="checkbox" data-done="${e.id}"${S.done[e.id]?' checked':''} aria-label="Завершён" style="width:22px;height:22px"></td><td style="white-space:nowrap"><button class="x" type="button" data-up="${i}" aria-label="Выше"${i?'':' disabled'}>↑</button> <button class="x" type="button" data-del-e="${e.id}" aria-label="Удалить">✕</button></td></tr>
       <tr><td colspan="6" class="cell" style="padding-bottom:16px"><div class="row" style="margin:0 0 8px"><label class="f s">Тай-брейк<select data-ef="tb" data-id="${e.id}"><option value="">нет</option><option value="time"${e.tb==='time'?' selected':''}>время (меньше — лучше)</option><option value="max"${e.tb==='max'?' selected':''}>число (больше — лучше)</option></select></label><span class="note" style="flex:1 1 200px;align-self:center">При равном результате выше тот, у кого лучше тай-брейк. Вводится через косую черту: «145 / 4:30».</span></div><textarea data-ef="desc" data-id="${e.id}" maxlength="3000" placeholder="Описание для зрителей: задание, веса, отдых — показывается по значку i в таблице" aria-label="Описание: ${esc(e.name)}">${esc(e.desc||'')}</textarea>
-      ${S.t.scheme==='points'?`<div class="row" style="margin:8px 0 0"><label class="f s">Очки за 1 место<input data-ef="pmax" data-id="${e.id}" inputmode="numeric" value="${e.pmax||''}" placeholder="как в турнире"></label><label class="f s">Шаг<input data-ef="pstep" data-id="${e.id}" inputmode="decimal" value="${e.pstep?String(e.pstep).replace('.',','):''}" placeholder="пропорционально"></label><span class="note" style="flex:1 1 200px;align-self:center">${e.pmax>0?esc('1 место — '+ptsFor(1,e)+', 2 — '+ptsFor(2,e)+', 3 — '+ptsFor(3,e)+' очков'):'Пусто — очки как во всём турнире.'}</span></div>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="note">Комплексов пока нет.</p>'}
+      ${S.t.scheme==='points'?(()=>{const m=evMode(e),inp=(f,lab,ph,v)=>`<label class="f s">${lab}<input data-ef="${f}" data-id="${e.id}" inputmode="decimal" value="${v}" placeholder="${ph}"></label>`;
+        return `<div class="row" style="margin:8px 0 0"><label class="f s" style="flex:0 1 300px">Очки в этом комплексе<select data-ef="pm" data-id="${e.id}">${Object.entries(PM).map(([k,n])=>`<option value="${k}"${k===m?' selected':''}>${n}</option>`).join('')}</select></label>${m==='scale'||m==='games'?inp('pmax','За 1 место',m==='games'?'100':'',e.pmax||''):''}${m==='own'?inp('pmax','За 1 место','100',e.pmax||100)+inp('pstep','Минус за каждое место','5',num(e.pstep||5)):''}<span class="note" style="flex:1 1 200px;align-self:center">${!m?'Как выбрано во вкладке «Турнир».':m==='off'?'Результаты и места видны, но очков комплекс не даёт.':m==='count'?'1 место — столько очков, сколько участников в категории, каждое следующее на 1 меньше, последнее — 1.':esc('1 место — '+num(ptsFor(1,e))+', 2 — '+num(ptsFor(2,e))+', 3 — '+num(ptsFor(3,e))+', 10 — '+num(ptsFor(10,e))+' очков')}</span></div>`})():''}</td></tr>`).join('')}</tbody></table>`:'<p class="note">Комплексов пока нет.</p>'}
     <div class="msg" id="msg"></div><button class="btn red" type="button" id="addE">Добавить комплекс</button>
     <p class="note">Если поменять «как считается» у комплекса с результатами, его результаты удалятся.</p>`;
   }
   if(aTab==='divs'){
-    h=`${S.divs.length?`<table class="ed"><tbody>${S.divs.map(d=>{const n=S.ath.filter(a=>a.div===d.id).length;return `<tr><td class="cell"><input data-df="${d.id}" value="${esc(d.name)}" aria-label="Название категории"></td><td class="cell" style="width:150px"><select data-dsex="${d.id}" aria-label="Пол">${[['','Пол: '+(sexOf({name:d.name})?SEXN[sexOf({name:d.name})].toLowerCase()+' (по названию)':'не указан')],['m','Мужчины'],['w','Женщины'],['x','Смешанная']].map(([k,l])=>`<option value="${k}"${(d.sex||'')===k?' selected':''}>${l}</option>`).join('')}</select></td><td class="note" style="width:80px">${n} уч.</td><td style="width:56px"><button class="x" type="button" data-del-d="${d.id}" aria-label="Удалить"${n?' disabled title="Сначала перенесите или удалите участников"':''}>✕</button></td></tr>`}).join('')}</tbody></table>`:'<p class="note">Категорий пока нет. Например: «Мужчины · Профи», «Женщины · Любители», «Команды».</p>'}
-    <p class="note">Категории с одинаковым уровнем и разным полом (например, «Мужчины · Новички» и «Женщины · Новички») показываются в таблице одной вкладкой «Новички» с переключателем «Мужчины / Женщины». Пол берётся из названия, его можно указать вручную.</p>
+    h=`${S.divs.length?`<table class="ed"><tbody>${S.divs.map((d,i)=>{const n=S.ath.filter(a=>a.div===d.id).length;return `<tr><td class="cell"><input data-df="${d.id}" value="${esc(d.name)}" aria-label="Название категории"></td><td class="cell" style="width:150px"><select data-dsex="${d.id}" aria-label="Пол">${[['','Пол: '+(sexOf({name:d.name})?SEXN[sexOf({name:d.name})].toLowerCase()+' (по названию)':'не указан')],['m','Мужчины'],['w','Женщины'],['x','Смешанная']].map(([k,l])=>`<option value="${k}"${(d.sex||'')===k?' selected':''}>${l}</option>`).join('')}</select></td><td class="note" style="width:80px">${n} уч.</td><td style="width:104px;white-space:nowrap"><button class="x" type="button" data-dup="${i}" aria-label="Выше"${i?'':' disabled'}>↑</button> <button class="x" type="button" data-del-d="${d.id}" aria-label="Удалить"${n?' disabled title="Сначала перенесите или удалите участников"':''}>✕</button></td></tr>`}).join('')}</tbody></table>`:'<p class="note">Категорий пока нет. Например: «Мужчины · Профи», «Женщины · Любители», «Команды».</p>'}
+    <p class="note">Категории с одинаковым уровнем и разным полом (например, «Мужчины · Новички» и «Женщины · Новички») показываются в таблице одной вкладкой «Новички» с переключателем «Мужчины / Женщины». Пол берётся из названия, его можно указать вручную. Порядок категорий (стрелка ↑) — это и порядок забегов в расписании.</p>
     <div class="row" style="margin-top:14px"><label class="f">Новая категория<input id="newDiv" placeholder="Мужчины · Профи"></label><button class="btn red" type="button" id="addD">Добавить</button></div>`;
+  }
+  if(aTab==='heats'){
+    if(!S.evs.some(e=>e.id===hEv))hEv=S.evs[0]?.id;const ev=S.evs.find(e=>e.id===hEv);
+    if(!S.divs.length)h=needDiv;else if(!ev)h='<p class="note">Сначала добавьте комплекс — раздел «Комплексы».</p>';
+    else{const cur=heatOf(ev.id,aDiv),c=cur?{n:cur.n,src:cur.src||'total',o:cur.o||'up',fill:cur.fill||'even'}:hCfg;hCfg=c;
+      const N=S.ath.filter(a=>a.div===aDiv).length,z=heatSizes(N,c.n,c.fill),lo=laneOrder(c.n),SN=SRCN();if(!SN[c.src])c.src='total';
+      h=`<div class="row"><label class="f">Комплекс<select id="hEv">${opt(S.evs,ev.id)}</select></label><label class="f">Категория<select id="aDiv">${opt(S.divs,aDiv)}</select></label></div>
+      <p class="note" style="margin:14px 0 6px"><b>Расписание комплекса «${esc(ev.name)}»</b> — для всех его забегов</p>
+      <div class="row"><label class="f s">Начало первого забега<input id="hSt" value="${esc(ev.hst||'')}" placeholder="10:00" inputmode="numeric"></label><label class="f s">Длительность забега, мин<input id="hDur" value="${ev.hdur?num(ev.hdur):''}" placeholder="${ev.type==='time'&&ev.cap?Math.ceil(ev.cap/60):'12'}" inputmode="decimal"></label><label class="f s">Перерыв между забегами, мин<input id="hGap" value="${ev.hgap?num(ev.hgap):''}" placeholder="0" inputmode="decimal"></label></div>
+      <p class="note">${schedText(ev)?esc(schedText(ev))+'. ':'Укажите начало и длительность — у каждого забега появится время. '}Забеги идут подряд: категории по порядку из вкладки «Категории», внутри — по номерам забегов.</p>
+      <p class="note" style="margin:14px 0 6px"><b>Расстановка</b></p>
+      <div class="row"><label class="f s">Участников в забеге<input id="hN" type="number" min="1" max="40" inputmode="numeric" value="${c.n}"></label>
+      <label class="f s" style="flex:0 1 280px">Расставить по<select id="hSrc">${Object.entries(SN).map(([k,n])=>`<option value="${esc(k)}"${k===c.src?' selected':''}>${esc(n)}</option>`).join('')}</select></label>
+      <label class="f s" style="flex:0 1 230px">Сильнейшие<select id="hO"><option value="up"${c.o!=='down'?' selected':''}>в последнем забеге</option><option value="down"${c.o==='down'?' selected':''}>в первом забеге</option></select></label>
+      <label class="f s" style="flex:0 1 260px">Если не делится поровну<select id="hFill"><option value="even"${c.fill!=='full'?' selected':''}>выровнять забеги</option><option value="full"${c.fill==='full'?' selected':''}>полные, остаток отдельно</option></select></label></div>
+      <p class="note">${N?`${N} уч. → ${z.length} ${z.length===1?'забег':z.length<5?'забега':'забегов'} (${(c.o==='down'?z:z.slice().reverse()).join(', ')} по порядку). Дорожки: лучший на ${lo[0]}-й, дальше ${lo.slice(1,5).join(', ')}${lo.length>5?'…':'.'}`:'В категории нет участников.'} При смене настроек забеги расставляются заново. Новые результаты забеги сами не меняют — чтобы учесть их, нажмите «Сформировать заново».</p>
+      <div class="row" style="gap:8px"><button class="btn red" type="button" id="hMake"${N?'':' disabled'}>${cur?'Сформировать заново':'Сформировать забеги'}</button><button class="btn" type="button" id="hMakeAll">Для всех категорий</button>${cur?'<button class="btn" type="button" id="hDel">Удалить забеги</button>':''}${S.divs.some(d=>heatOf(ev.id,d.id))?'<button class="btn" type="button" id="hPrint">Печать стартовых листов</button>':''}</div>
+      ${cur?`<p class="note" style="margin-top:14px">Поменять вручную: выберите участника на дорожке — если он уже стоит в другом месте, они поменяются местами. Зрители видят забеги в таблице по кнопке «Забеги».</p>${heatsHtml(ev,aDiv,true)}`:'<p class="note" style="margin-top:14px">Для этого комплекса и категории забегов ещё нет.</p>'}`}
   }
   if(aTab==='jud'){
     const J=JUDGES;if(J==null)loadJudges();
@@ -519,6 +600,8 @@ $('descClose').onclick=()=>$('descDlg').close();
 $('descDlg').addEventListener('click',e=>{if(e.target===$('descDlg'))$('descDlg').close()});
 $('find').oninput=e=>{q=e.target.value;renderBoard()};
 $('sortBy').onchange=e=>{sortBy=e.target.value;renderBoard()};
+$('viewTabs').onclick=e=>{const b=e.target.closest('[data-v]');if(b){view=b.dataset.v;renderBoard()}};
+$('heatsView').addEventListener('click',e=>{const tr=e.target.closest('tr[data-ath]');if(tr)openAth(tr.dataset.ath)});
 $('tbl').addEventListener('click',e=>{const ib=e.target.closest('[data-info]');if(ib){e.stopPropagation();const ev=S.evs.find(x=>x.id===ib.dataset.info);if(ev){$('descT').textContent=ev.name;$('descX').textContent=ev.desc||'';$('descDlg').showModal()}return}
   const th=e.target.closest('th[data-sort]');if(th){sortBy=sortBy===th.dataset.sort?'':th.dataset.sort;renderBoard();return}
   const tr=e.target.closest('tbody tr[data-ath]');if(tr&&!TV)openAth(tr.dataset.ath)});
@@ -542,6 +625,15 @@ P.addEventListener('input',e=>{if(e.target.id!=='rFind')return;const v=e.target.
 P.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
   if(t.id==='aEv'){aEv=t.value;return renderAdmin()}
+  if(t.id==='hEv'){hEv=t.value;return renderAdmin()}
+  if(['hSt','hDur','hGap'].includes(t.id)){const ev=S.evs.find(e=>e.id===hEv);if(!ev)return;const v=t.value.trim();
+    if(t.id==='hSt'){if(v&&tStart(v)==null){t.classList.add('bad');return}return change(()=>{ev.hst=v?hhmm(tStart(v)):''})}
+    const n=v?Number(v.replace(',','.')):0;if(!isFinite(n)||n<0||n>600){t.classList.add('bad');return}return change(()=>{ev[t.id==='hDur'?'hdur':'hgap']=Math.round(n*10)/10})}
+  if(['hN','hSrc','hO','hFill'].includes(t.id)){const k={hN:'n',hSrc:'src',hO:'o',hFill:'fill'}[t.id];let v=t.value;
+    if(k==='n'){v=Math.round(+v);if(!(v>=1&&v<=40)){t.classList.add('bad');return}}
+    hCfg={...hCfg,[k]:v};const cur=heatOf(hEv,aDiv);if(cur)return change(()=>{cur[k]=v;cur.h=makeHeats(aDiv,{n:cur.n,src:cur.src,o:cur.o,fill:cur.fill})});return renderAdmin()}
+  if(t.dataset.lane){const cur=heatOf(hEv,aDiv);if(!cur)return;const [i,l]=t.dataset.lane.split(':').map(Number),id=t.value;
+    return change(()=>{const old=cur.h[i][l]||'';if(id){for(const lanes of cur.h){const j=lanes.indexOf(id);if(j>=0){lanes[j]=old;break}}}cur.h[i][l]=id})}
   if(t.id==='aDiv'){aDiv=t.value;div=aDiv;renderBoard();return renderAdmin()}
   if(t.id==='evDone')return change(()=>{if(t.checked)S.done[aEv]=true;else delete S.done[aEv]});
   if(d.done)return change(()=>{if(t.checked)S.done[d.done]=true;else delete S.done[d.done]});
@@ -560,6 +652,7 @@ P.addEventListener('change',e=>{
     if(d.ef==='cap'){const c=t.value.trim()?sec(t.value):0;if(c==null){t.classList.add('bad');$('msg').textContent='Кап пишите как 12:00';return}
       t.classList.remove('bad');return change(()=>{ev.cap=c},true)}
     if(d.ef==='type')return change(()=>{ev.type=t.value;S.sc[ev.id]={}});
+    if(d.ef==='pm')return change(()=>{const v=t.value;ev.pm=v;if(v===''||v==='count'||v==='off'){ev.pmax=0;ev.pstep=0}else if(v==='own'){ev.pmax=ev.pmax||100;ev.pstep=ev.pstep||5}else{ev.pstep=0;if(v==='scale')ev.pmax=ev.pmax||100}});
     if(d.ef==='pmax'||d.ef==='pstep'){const s=t.value.trim(),n=s?Number(s.replace(',','.')):0;if(!isFinite(n)||n<0){t.classList.add('bad');return}t.classList.remove('bad');return change(()=>{ev[d.ef]=d.ef==='pmax'?Math.round(n):n})}
     return change(()=>{ev[d.ef]=t.value.trim()},true)}
   if(d.dsex!=null)return change(()=>{const x=S.divs.find(x=>x.id===d.dsex);if(x){if(t.value)x.sex=t.value;else delete x.sex}});
@@ -580,6 +673,12 @@ P.addEventListener('click',e=>{
   if(d.delE){const ev=S.evs.find(x=>x.id===d.delE);if(ev&&Object.keys(S.sc[ev.id]||{}).length&&!confirm('Удалить комплекс «'+ev.name+'» вместе с результатами?'))return;return change(()=>{S.evs=S.evs.filter(x=>x.id!==d.delE);delete S.sc[d.delE];delete S.done[d.delE]})}
   if(d.delD)return change(()=>{S.divs=S.divs.filter(x=>x.id!==d.delD)});
   if(b.id==='logoDel')return push({kind:'logo',file:null});
+  if(b.id==='hMake'){if(heatOf(hEv,aDiv)&&!confirm('Расставить забеги заново? Ручные перестановки пропадут.'))return;return change(()=>{(S.heats[hEv]=S.heats[hEv]||{})[aDiv]={...hCfg,h:makeHeats(aDiv,hCfg)}})}
+  if(b.id==='hMakeAll'){const ds=S.divs.filter(d=>S.ath.some(a=>a.div===d.id));if(ds.some(d=>heatOf(hEv,d.id))&&!confirm('Расставить забеги заново во всех категориях? Ручные перестановки пропадут.'))return;
+    return change(()=>{S.heats[hEv]=S.heats[hEv]||{};for(const d of ds)S.heats[hEv][d.id]={...hCfg,h:makeHeats(d.id,hCfg)}})}
+  if(b.id==='hDel'){if(!confirm('Удалить забеги этой категории?'))return;return change(()=>{if(S.heats[hEv])delete S.heats[hEv][aDiv]})}
+  if(b.id==='hPrint'){const ev=S.evs.find(e=>e.id===hEv);if(ev)printHeats(ev);return}
+  if(d.dup)return change(()=>{const i=+d.dup;[S.divs[i-1],S.divs[i]]=[S.divs[i],S.divs[i-1]]});
   if(d.up)return change(()=>{const i=+d.up;[S.evs[i-1],S.evs[i]]=[S.evs[i],S.evs[i-1]]});
   if(b.id==='addE')return change(()=>{const id=uid();S.evs.push({id,name:'Комплекс '+(S.evs.length+1),type:'time',cap:600,unit:''});aEv=id});
   if(b.id==='addD'){const n=$('newDiv').value.trim();if(!n)return $('newDiv').focus();return change(()=>{const id=uid();S.divs.push({id,name:n});aDiv=id;if(!div)div=id})}

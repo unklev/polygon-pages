@@ -9,9 +9,11 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&display=swap">
+<link rel="preload" href="/assets/tilda/static.tildacdn.com/tild3037-3862-4139-a463-633065303164/bebas_neue_bold.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=PT+Serif:ital,wght@0,400;0,700;1,400&display=swap">
 <style>
-:root{--red:#E20B2D;--ink:#131313;--rule:#D9D9D9;--muted:#666;--pale:#FFF1F3;--display:'Oswald','Arial Narrow',sans-serif;--sans:Arial,'Helvetica Neue',sans-serif}
+@font-face{font-family:neuesoviet;src:url(/assets/tilda/static.tildacdn.com/tild3037-3862-4139-a463-633065303164/bebas_neue_bold.woff) format('woff');font-weight:100 900;font-style:normal;font-display:swap}
+:root{--red:#E20B2D;--ink:#131313;--rule:#D9D9D9;--muted:#666;--pale:#FFF1F3;--display:neuesoviet,'Oswald','Arial Narrow',sans-serif;--serif:'PT Serif',Georgia,serif;--sans:Arial,'Helvetica Neue',sans-serif}
 *{box-sizing:border-box}
 body{margin:0;color:var(--ink);font:17px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
 a{color:inherit}a:hover{color:var(--red)}
@@ -36,6 +38,7 @@ li{margin:0 0 6px}
 .cta b{font-family:var(--display);font-size:22px;text-transform:uppercase;font-weight:600}
 footer{border-top:1px solid var(--rule);margin-top:40px;padding:20px 0 32px;font-size:14px;color:var(--muted)}
 @media(max-width:600px){.logo small{display:none}.toc ol{columns:1}main td:first-child{width:auto}main table,main tbody,main tr,main td{display:block}main thead{display:none}main tr{border-top:1px solid var(--rule);padding:8px 0}main td{border:0;padding:2px 0}}
+main p,main li{font-family:var(--serif)}.hero p{font-family:var(--serif)}main h2{font-weight:500;letter-spacing:.01em}
 </style>
 </head>
 <body>

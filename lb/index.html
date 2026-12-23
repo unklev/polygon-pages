@@ -563,7 +563,9 @@ const localQueue=()=>{try{return JSON.parse(localStorage.getItem('lb-q:'+ID)||'[
 let offline=false;
 
 function setSave(t,bad){const e=$('saveState');e.textContent=t;e.classList.toggle('bad',!!bad)}
-function push(op){queue.push(op);keepLocal(true);run()}
+// несколько правок одного результата подряд (отрезки гонки) уходят одним запросом — последним значением
+function push(op){if(op.kind==='score'){const w=queue.slice(busy?1:0).find(o=>o.kind==='score'&&o.ev===op.ev&&o.ath===op.ath);if(w){w.v=op.v;keepLocal(true);return run()}}
+  queue.push(op);keepLocal(true);run()}
 async function run(){
   if(busy||!queue.length)return;busy=true;
   const op=queue[0];setSave('Сохраняем…');

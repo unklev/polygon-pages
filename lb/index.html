@@ -80,6 +80,7 @@ label.f.s{flex:0 1 160px}
 .radio{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .radio label{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--rule);padding:12px;flex:1 1 260px;cursor:pointer;background:#fff}
 .radio input{margin-top:4px}.radio b{display:block}
+.chk{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:14px}.chk label{display:flex;gap:6px;align-items:center;cursor:pointer}
 .err{color:var(--red);font-size:14px;min-height:21px;margin:8px 0 0}
 .keybox{border:2px solid var(--red);background:var(--pale);padding:16px;margin:0 0 16px;display:grid;gap:10px}
 .keybox code{font-size:14px;overflow-wrap:anywhere;background:#fff;padding:8px;border:1px solid var(--rule)}
@@ -104,8 +105,11 @@ label.f.s{flex:0 1 160px}
     <form class="card" id="newForm" novalidate>
       <div class="row"><label class="f">Название турнира<input id="nName" required maxlength="150" placeholder="Кубок Урала 2027"></label></div>
       <div class="row"><label class="f s">Дата<input id="nDate" type="date"></label><label class="f">Город<input id="nCity" maxlength="80"></label></div>
-      <p class="note" style="margin:4px 0 8px">Как считать общий зачёт (можно поменять позже)</p>
-      <div class="radio" id="nScheme"></div>
+      <p class="note" style="margin:4px 0 8px">Формат турнира</p>
+      <div class="radio" id="nFmt"><label><input type="radio" name="nfmt" value="cf" checked><span><b>Турнир по комплексам</b><span class="note">Кроссфит, функциональное многоборье: несколько комплексов, места или очки в каждом и общий зачёт.</span></span></label><label><input type="radio" name="nfmt" value="hx"><span><b>Фитнес-гонка HYROX</b><span class="note">Всё готово сразу: 8 × (1 км бега + станция), 16 отрезков, итог по времени, штраф, возрастные группы и старт волнами.</span></span></label></div>
+      <div id="nHx" hidden><p class="note" style="margin:4px 0 8px">Категории (можно поменять позже)</p><div class="chk" id="nHxDivs"></div></div>
+      <div id="nCf"><p class="note" style="margin:4px 0 8px">Как считать общий зачёт (можно поменять позже)</p>
+      <div class="radio" id="nScheme"></div></div>
       <div class="row"><label class="f">Ваше имя и телефон или Telegram — чтобы мы могли помочь, если что-то пойдёт не так<input id="nContact" required maxlength="200" placeholder="Иван, @ivan или +7 900 000-00-00"></label></div>
       <button class="btn red" type="submit" id="nGo">Создать</button>
       <p class="err" id="nErr" role="alert"></p>
@@ -355,6 +359,9 @@ const SCHEMES={places:{name:'Сумма мест',hint:'Место в каждо
   points:{name:'Очки по таблице',hint:'1 место — 100 очков, 2 — 94, 3 — 88 и дальше по таблице CrossFit Games. Побеждает тот, у кого больше очков. Таблица рассчитана на категории до 30–40 участников — если больше, во вкладке «Турнир» задайте свой шаг поменьше.'}};
 const TYPES={time:'На время (меньше — лучше)',max:'Максимум (больше — лучше)',race:'Фитнес-гонка (HYROX, CRACE): итог и отрезки'};
 // ---------- фитнес-гонка: 8 × (бег 1 км + станция), итоговое время, отрезки, штраф ----------
+// категории HYROX для быстрого создания (on — отмечена по умолчанию)
+const HX_DIVS=[{name:'Open Мужчины',sex:'m',on:1},{name:'Open Женщины',sex:'w',on:1},{name:'Pro Мужчины',sex:'m'},{name:'Pro Женщины',sex:'w'},
+  {name:'Двойки мужчины',sex:'m',on:1},{name:'Двойки женщины',sex:'w',on:1},{name:'Двойки микст',sex:'x',on:1},{name:'Эстафета 4×',sex:'x'}];
 const RACE_HYROX=['Бег 1 км','SkiErg 1000 м','Бег 1 км','Толкание саней 50 м','Бег 1 км','Тяга саней 50 м','Бег 1 км','Берпи с прыжком 80 м','Бег 1 км','Гребля 1000 м','Бег 1 км','Фермерская прогулка 200 м','Бег 1 км','Выпады с мешком 100 м','Бег 1 км','Броски мяча в цель 100'];
 const segsOf=ev=>ev.segs&&ev.segs.length?ev.segs:RACE_HYROX;
 const isRun=n=>/^(бег|run|забег)/i.test(String(n||'').trim());
@@ -1434,6 +1441,10 @@ async function openBoard(){
 function openStart(){
   $('loading').hidden=true;$('start').hidden=false;
   $('nScheme').innerHTML=schemeRadios('nsch','places');
+  $('nHxDivs').innerHTML=HX_DIVS.map((d,i)=>`<label><input type="checkbox" value="${i}"${d.on?' checked':''}>${esc(d.name)}</label>`).join('');
+  const fmtSync=()=>{const hx=document.querySelector('[name=nfmt]:checked')?.value==='hx';$('nHx').hidden=!hx;$('nCf').hidden=hx;
+    if(hx&&!$('nName').value.trim())$('nName').placeholder='HYROX Екатеринбург 2027';else if(!hx)$('nName').placeholder='Кубок Урала 2027'};
+  $('nFmt').onchange=fmtSync;if(params.get('new')==='hyrox'){document.querySelector('[name=nfmt][value=hx]').checked=true}fmtSync();
   if(params.has('new'))setTimeout(()=>{$('newForm').scrollIntoView({block:'start'});$('nName').focus({preventScroll:true})},50);
   // «Создать» → окно: коротко как работает, ссылка на инструкцию, капча (если включена) → создание
   let cap={key:null,id:null,token:''};
@@ -1451,6 +1462,7 @@ function openStart(){
     const name=$('nName').value.trim(),contact=$('nContact').value.trim();
     if(name.length<3){err.textContent='Напишите название турнира.';return $('nName').focus()}
     if(contact.length<3){err.textContent='Оставьте контакт — имя и телефон или Telegram.';return $('nContact').focus()}
+    if(document.querySelector('[name=nfmt]:checked')?.value==='hx'&&!$('nHxDivs').querySelector('input:checked')){err.textContent='Отметьте хотя бы одну категорию.';return}
     err.textContent='';$('ndErr').textContent='';$('ndGo').disabled=false;$('ndGo').textContent='Создать лидерборд';
     $('newDlg').showModal();capLoad();
   };
@@ -1462,7 +1474,13 @@ function openStart(){
     const name=$('nName').value.trim(),contact=$('nContact').value.trim();
     go.disabled=true;go.textContent='Создаём…';
     try{
-      const r=await api({action:'lb_create',contact,captcha:cap.token,state:{t:{name,date:$('nDate').value,city:$('nCity').value.trim(),scheme:document.querySelector('[name=nsch]:checked')?.value||'places'}}});
+      const st={t:{name,date:$('nDate').value,city:$('nCity').value.trim(),scheme:document.querySelector('[name=nsch]:checked')?.value||'places'}};
+      if(document.querySelector('[name=nfmt]:checked')?.value==='hx'){
+        st.t.scheme='places';
+        st.divs=[...$('nHxDivs').querySelectorAll('input:checked')].map(c=>({id:uid(),name:HX_DIVS[+c.value].name,sex:HX_DIVS[+c.value].sex}));
+        st.evs=[{id:uid(),name:'HYROX',type:'race',segs:RACE_HYROX.slice(),divs:st.divs.map(d=>d.id),hst:'09:00',hdur:10,hgap:0,
+          desc:'8 × (1 км бега + станция). Итог — время от старта волны до финиша, штраф прибавляется.'}]}
+      const r=await api({action:'lb_create',contact,captcha:cap.token,state:st});
       if(!r.ok){if(r.error==='captcha'){cap.token='';if(cap.id!=null&&window.smartCaptcha)window.smartCaptcha.reset(cap.id);throw new Error('Проверка «Я не робот» не прошла — отметьте ещё раз.')}
         throw new Error(r.error==='busy'?'Сервис сейчас занят, попробуйте через минуту.':'Не получилось создать лидерборд.')}
       store.set('lb-key:'+r.id,r.key);store.set('lb-new:'+r.id,'1');

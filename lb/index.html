@@ -189,7 +189,7 @@ dialog.desc th{font:500 14px var(--display);letter-spacing:.06em;text-transform:
 #tvHeats{display:none}body.tv.slide #tvHeats{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:8px}body.tv.slide #tw,body.tv.slide #heatsView{display:none!important}
 #tvHeats .heat{padding:16px 20px}#tvHeats .heat h3{font-size:30px}#tvHeats .heat td{font-size:24px;padding:8px 6px}#tvHeats .heat td.ln{font-size:30px;width:56px}#tvHeats .heat td small{display:inline;margin-left:12px;font-size:18px}#tvHeats .lbl{font:700 22px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--red);margin-bottom:6px}#tvHeats .heat.nextup+.lbl,#tvHeats .nx .lbl{color:var(--ink)}
 #print{display:none}
-@media print{body>*:not(#print){display:none!important}#print{display:block}#print h2{font:700 18px Arial;margin:18px 0 6px;text-transform:none}#print table{border-collapse:collapse;width:100%;font:11px Arial}#print td,#print th{border:1px solid #999;padding:3px 5px;text-align:left}}
+@media print{body>*:not(#print){display:none!important}#print .jsheet{page-break-after:always}#print{display:block}#print h2{font:700 18px Arial;margin:18px 0 6px;text-transform:none}#print table{border-collapse:collapse;width:100%;font:11px Arial}#print td,#print th{border:1px solid #999;padding:3px 5px;text-align:left}}
 body.tv .top,body.tv .bar,body.tv #rules,body.tv main>.note,body.tv #swipe,body.tv #admin{display:none!important}
 body.tv{font-size:20px}body.tv .hero .wrap{padding-top:10px;padding-bottom:10px;gap:4px}body.tv .hero h1{font-size:38px}body.tv .hero .logoimg{width:56px;height:56px}body.tv #tvCat{font-size:30px;margin:4px 0 6px}body.tv .lb td{padding:6px 12px}body.tv .lb .who b{display:inline}body.tv .lb .who span{margin-left:12px;font-size:16px}body.tv .lb .ev b{display:inline}body.tv .lb .ev span{display:inline;margin:0 0 0 10px}body.tv .lb{font-size:20px}body.tv .lb .pl{font-size:34px;width:80px}body.tv .lb td.sk2,body.tv .lb th.sk2{left:80px}body.tv .lb .ev b{font-size:24px}body.tv .lb .tot{font-size:30px}
 .tvgo{min-height:40px;margin-left:auto}@media(max-width:700px){.tvgo{display:none}}
@@ -286,7 +286,7 @@ table.ed{border-collapse:collapse;width:100%}
   </div>
 </div></section>
 
-<dialog class="desc" id="athDlg"><h3 id="athT"></h3><div class="card-top" id="athTop"></div><div class="tx" id="athX"></div><div class="ft"><button class="btn" type="button" id="athCopy">Ссылка на участника</button><button class="btn dark" type="button" id="athClose">Закрыть</button></div></dialog>
+<dialog class="desc" id="athDlg"><h3 id="athT"></h3><div class="card-top" id="athTop"></div><div class="tx" id="athX"></div><div class="ft"><button class="btn" type="button" id="athCopy" title="Отправьте участнику: по ссылке он увидит свои забеги, дорожки и результаты">Ссылка для участника</button><button class="btn dark" type="button" id="athClose">Закрыть</button></div></dialog>
 <div id="print"></div>
 <dialog class="desc" id="regDlg"><h3>Запись на турнир</h3><form class="tx regf" id="regForm">
   <p class="note" id="regNote"></p>
@@ -517,17 +517,27 @@ const TV=params.get('tv')==='1';
 let div=null,q='',sortBy='',swiped=false,aTab='res',aEv=null,aDiv=null,view='table',hEv=null,hCfg={n:6,src:'total',o:'up',fill:'even'};
 const blank=()=>({t:{name:'',date:'',city:'',scheme:'places'},divs:[],evs:[],ath:[],sc:{},done:{}});
 const norm=s=>{s=Object.assign(blank(),s||{});s.sc=s.sc||{};s.done=s.done||{};s.heats=s.heats&&typeof s.heats==='object'?s.heats:{};return s};
-function take(data){S=norm(data.state);REV=data.rev;UPD=data.upd||Date.now();lastOk=Date.now()}
+function take(data){S=norm(data.state);REV=data.rev;UPD=data.upd||Date.now();lastOk=Date.now();keepLocal()}
+// Без интернета: у организатора и судьи последняя версия турнира и неотправленные изменения лежат на этом устройстве.
+// Страницу можно закрыть и открыть снова — изменения уйдут, когда появится связь.
+let keepT=0;
+function keepLocal(now){if(!KEYV||!ID)return;clearTimeout(keepT);const f=()=>{try{
+    localStorage.setItem('lb-cache:'+ID,JSON.stringify({rev:REV,upd:UPD,state:S,at:Date.now()}));
+    if(queue.length)localStorage.setItem('lb-q:'+ID,JSON.stringify(queue.filter(o=>o.kind!=='logo')));else localStorage.removeItem('lb-q:'+ID)}catch(e){}};
+  if(now)f();else keepT=setTimeout(f,300)}
+const localData=()=>{try{return JSON.parse(localStorage.getItem('lb-cache:'+ID)||'null')}catch(e){return null}};
+const localQueue=()=>{try{return JSON.parse(localStorage.getItem('lb-q:'+ID)||'[]')}catch(e){return []}};
+let offline=false;
 
 function setSave(t,bad){const e=$('saveState');e.textContent=t;e.classList.toggle('bad',!!bad)}
-function push(op){queue.push(op);run()}
+function push(op){queue.push(op);keepLocal(true);run()}
 async function run(){
   if(busy||!queue.length)return;busy=true;
   const op=queue[0];setSave('Сохраняем…');
   try{
     const body=op.kind==='save'?{action:'lb_save',id:ID,key:KEYV,base:REV,state:S}:op.kind==='logo'?{action:'lb_logo',id:ID,key:KEYV,file:op.file}:{action:'lb_score',id:ID,key:KEYV,ev:op.ev,ath:op.ath,v:op.v};
     const r=await api(body);
-    if(r.ok){queue.shift();REV=r.data.rev;UPD=r.data.upd;lastOk=Date.now();
+    if(r.ok){queue.shift();REV=r.data.rev;UPD=r.data.upd;lastOk=Date.now();offline=false;keepLocal(true);
       if(op.kind==='logo'){S.t.logo=r.data.state.t.logo;render(true)}
       if(!queue.length){take(r.data);setSave('Сохранено в '+hm(Date.now()))}}
     else if(r.error==='conflict'){queue=[];take(r.data);hist=[];render(true);setSave('Категории, комплексы или участников только что изменили с другого устройства — показаны свежие данные. Повторите последнее действие.',true)}
@@ -537,7 +547,7 @@ async function run(){
     else if(r.error==='bad_file'){queue.shift();setSave('Картинка не подошла: нужен PNG, JPG, WebP или SVG.',true)}
     else if(r.error==='too_big'){queue.shift();setSave('Слишком много данных для одного турнира — разделите его.',true)}
     else{queue.shift();setSave('Не сохранилось ('+(r.error||'ошибка')+'). Повторите.',true)}
-  }catch(e){setSave('Нет связи — повторим через 5 секунд. Не закрывайте страницу.',true);busy=false;setTimeout(run,5000);return}
+  }catch(e){offline=true;keepLocal(true);setSave('Нет интернета — изменения сохранены на этом устройстве ('+queue.length+'), отправим сами, когда появится связь.',true);busy=false;setTimeout(run,5000);return}
   busy=false;renderBoard();run();
 }
 // Изменение устройства турнира: применяем у себя и отправляем всё целиком.
@@ -579,6 +589,16 @@ function curHeat(){const q=heatSeq();if(!q.length)return null;const L=S.live;let
   return {q,k,now:k>=0?q[k]:null,next:q[k+1]||null}}
 const heatName=x=>{const ev=S.evs.find(e=>e.id===x.ev),d=S.divs.find(e=>e.id===x.div),T=ev&&heatTimes(ev),tt=T&&T.map[x.div+':'+x.i];
   return (ev?ev.name:'')+' · '+(d?d.name:'')+' · Забег '+(x.i+1)+(tt?' ('+hhmm(tt.from)+'–'+hhmm(tt.to)+')':'')};
+// Все дорожки забегов, отобранные условием f(H,i,l,id): для судьи, листов судей и карточки участника.
+function laneRows(f){const by=Object.fromEntries(S.ath.map(a=>[a.id,a])),rows=[];
+  S.evs.forEach((ev,ei)=>{const T=heatTimes(ev);S.divs.forEach(d=>{const H=heatOf(ev.id,d.id);if(!H)return;
+    H.h.forEach((lanes,i)=>lanes.forEach((id,l)=>{if(!f(H,i,l,id))return;const tt=T&&T.map[d.id+':'+i];rows.push({ev,ei,d,i,l,a:by[id],tt,j:((H.j||[])[i]||[])[l]||''})}))})});
+  return rows.sort((x,y)=>(x.tt?x.tt.from:1e9)-(y.tt?y.tt.from:1e9)||x.ei-y.ei)}
+function judgeSheet(j){const rows=laneRows((H,i,l)=>((H.j||[])[i]||[])[l]===j.id);if(!rows.length)return '';
+  return `<div class="jsheet"><h2>${esc(S.t.name)}</h2><p style="font:15px Arial;margin:0 0 10px">Судья: <b>${esc(j.name)}</b>${S.t.date?' · '+esc(dateRu(S.t.date)):''}</p>
+  <table><thead><tr><th>Время</th><th>Комплекс</th><th>Категория</th><th>Забег</th><th>Дорожка</th><th>№</th><th>Участник</th><th style="width:22%">Результат</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.tt?hhmm(r.tt.from):''}</td><td>${esc(r.ev.name)}</td><td>${esc(r.d.name)}</td><td>${r.i+1}</td><td><b>${r.l+1}</b></td><td>${r.a?esc(r.a.bib||''):''}</td><td>${r.a?esc(r.a.name):'— свободна —'}</td><td style="height:30px"></td></tr>`).join('')}</tbody></table>
+  <p style="font:12px Arial;margin-top:14px">Подпись судьи: ____________________</p></div>`}
+function printJudgeSheets(list){const h=list.map(judgeSheet).filter(Boolean).join('');if(!h){alert('У судей пока нет дорожек: сформируйте забеги во вкладке «Забеги».');return}$('print').innerHTML=h;window.print()}
 function liveBox(){const c=curHeat();if(!c)return '';
   return `<div class="livebox"><div><b>На площадке:</b> ${c.now?esc(heatName(c.now)):'забеги ещё не начались'}<br><span class="note">Готовятся: ${c.next?esc(heatName(c.next)):'— это последний забег'}</span></div>
   <div class="row"><button class="btn" type="button" data-live="prev"${c.k<0?' disabled':''}>← Назад</button><button class="btn red" type="button" data-live="next"${c.next?'':' disabled'}>${c.now?'Следующий забег →':'Начать: первый забег →'}</button></div>
@@ -603,7 +623,7 @@ function printHeats(ev){
 
 function change(fn,soft){
   const {sc,...rest}=S;hist.push({k:'s',st:JSON.stringify(rest)});if(hist.length>40)hist.shift();
-  fn();UPD=Date.now();if(soft){renderBoard();$('undo').disabled=false}else render(true);
+  fn();UPD=Date.now();keepLocal();if(soft){renderBoard();$('undo').disabled=false}else render(true);
   if(!queue.slice(busy?1:0).some(o=>o.kind==='save'))push({kind:'save'});
 }
 
@@ -683,11 +703,8 @@ function renderAdmin(){
   let h='';
   const needDiv='<p class="note">Сначала добавьте категорию — раздел «Категории».</p>';
   if(aTab==='jv'){
-    const me=SCOPE?.id,by=Object.fromEntries(S.ath.map(a=>[a.id,a])),rows=[];
-    for(const ev of S.evs){const T=heatTimes(ev);for(const d of S.divs){const H=heatOf(ev.id,d.id);if(!H||!H.j)continue;
-      H.h.forEach((lanes,i)=>lanes.forEach((id,l)=>{if((H.j[i]||[])[l]!==me)return;const tt=T&&T.map[d.id+':'+i];rows.push({ev,d,i,l,a:by[id],tt})}))}}
-    rows.sort((x,y)=>(x.tt?x.tt.from:1e9)-(y.tt?y.tt.from:1e9));
-    h=`${liveBox()}<p class="note">Здесь ваши дорожки во всех забегах. Результаты вносит организатор.</p>${rows.length?`<div class="jcards">${rows.map(r=>`<div class="jcard"><div class="jln">Дорожка<b>${r.l+1}</b></div><div><div class="jat">${r.a?esc(short(r.a.name))+(r.a.bib?' <span class="note">№'+esc(r.a.bib)+'</span>':''):'<span class="note">дорожка свободна</span>'}</div><div class="note">${esc(r.ev.name)} · ${esc(r.d.name)} · <b>Забег ${r.i+1}</b>${r.tt?' · '+hhmm(r.tt.from):''}</div></div></div>`).join('')}</div>`:'<p class="note">Вас пока не поставили ни в один забег. Когда организатор сформирует забеги, они появятся здесь.</p>'}`;
+    const me=SCOPE?.id,rows=laneRows((H,i,l)=>((H.j||[])[i]||[])[l]===me);
+    h=`${liveBox()}<p class="note">Здесь ваши дорожки во всех забегах. Результаты вносит организатор.${rows.length?' <button class="btn" type="button" id="jvPrint">Распечатать мой лист</button>':''}</p>${rows.length?`<div class="jcards">${rows.map(r=>`<div class="jcard"><div class="jln">Дорожка<b>${r.l+1}</b></div><div><div class="jat">${r.a?esc(short(r.a.name))+(r.a.bib?' <span class="note">№'+esc(r.a.bib)+'</span>':''):'<span class="note">дорожка свободна</span>'}</div><div class="note">${esc(r.ev.name)} · ${esc(r.d.name)} · <b>Забег ${r.i+1}</b>${r.tt?' · '+hhmm(r.tt.from):''}</div></div></div>`).join('')}</div>`:'<p class="note">Вас пока не поставили ни в один забег. Когда организатор сформирует забеги, они появятся здесь.</p>'}`;
   }
   if(aTab==='res'){
     const MEd=ME.filter(e=>evIn(e,aDiv));if(!MEd.some(e=>e.id===aEv))aEv=MEd[0]?.id;
@@ -708,7 +725,7 @@ function renderAdmin(){
     h=`<div class="row"><label class="f">Категория<select id="aDiv">${opt(S.divs,aDiv)}</select></label></div>
     ${list.length?`<table class="ed stack"><thead><tr><th>№</th><th>Имя или команда</th><th>Клуб</th><th>Город</th><th>Состав команды</th><th>Категория</th><th></th></tr></thead><tbody>${list.map(a=>`<tr><td class="cell" style="width:70px"><input data-af="bib" data-id="${esc(a.id)}" value="${esc(a.bib||'')}" inputmode="numeric" aria-label="Стартовый номер"></td><td class="cell"><input data-af="name" data-id="${esc(a.id)}" value="${esc(a.name)}" aria-label="Имя"></td><td class="cell"><input data-af="club" data-id="${esc(a.id)}" value="${esc(a.club)}" aria-label="Клуб"></td><td class="cell"><input data-af="city" data-id="${esc(a.id)}" value="${esc(a.city)}" aria-label="Город"></td><td class="cell"><input data-af="members" data-id="${esc(a.id)}" value="${esc(a.members||'')}" placeholder="для команд" aria-label="Состав команды"></td><td class="cell"><select data-af="div" data-id="${esc(a.id)}" aria-label="Категория">${opt(S.divs,a.div)}</select></td><td><button class="x" type="button" data-del-a="${esc(a.id)}" aria-label="Удалить ${esc(a.name)}">✕</button></td></tr>`).join('')}</tbody></table>`:`<p class="note">В категории «${dn}» пока нет участников.</p>`}
     <div class="row" style="margin-top:16px"><label class="f">Добавить участников: по строке «имя; клуб; город» или вставьте таблицу из Excel / Google Формы вместе со строкой заголовков. Столбцы найдутся сами: ФИО (или Фамилия и Имя), Клуб, Город, Категория, Номер, Состав. Если есть столбец «Категория», участники разойдутся по категориям (новые создадутся).<textarea id="bulk" style="min-height:140px" placeholder="Иван Петров; Iron Box; Екатеринбург"></textarea></label></div>
-    <button class="btn red" type="button" id="addA">Добавить</button> <span class="note" id="impMsg">Без столбца «Категория» — в «${dn}».</span>`}
+    <button class="btn" type="button" id="aFileBtn">Загрузить файл Excel</button><input type="file" id="aFile" accept=".xlsx,.csv" hidden> <button class="btn red" type="button" id="addA">Добавить</button> <span class="note" id="impMsg">Без столбца «Категория» — в «${dn}».</span>`}
   }
   if(aTab==='evs'){
     const UN=S.evs.some(e=>e.type==='max');
@@ -765,6 +782,7 @@ function renderAdmin(){
     ${newJudge?`<div class="keybox"><b>Ссылка для судьи «${esc(newJudge.name)}» — сохраните её сейчас, второй раз её не показать:</b><div class="qrbox">${qrSvg(newJudge.link,140)}<code id="jLink">${esc(newJudge.link)}</code></div><div><button class="btn dark" type="button" id="jCopy">Скопировать ссылку</button> <button class="btn" type="button" id="jPrint">Распечатать для судьи</button></div></div>`:''}
     ${J==null?'<p class="note">Загружаем…</p>':J.length?`<table class="ed stack"><thead><tr><th title="Встаёт на эту дорожку">№</th><th>Судья</th><th></th></tr></thead><tbody>${J.map((j,i)=>`<tr><td class="num">${i+1}</td><td><b>${esc(j.name)}</b></td><td style="white-space:nowrap;width:220px">${i?`<button class="btn" type="button" data-jup="${esc(j.id)}" title="Выше" aria-label="Выше">↑</button> `:''}<button class="btn" type="button" data-jdel="${esc(j.id)}">Удалить</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">Судей пока нет.</p>'}
     <div class="row" style="margin-top:16px"><label class="f">Имя судьи<input id="jName" maxlength="60" placeholder="Анна Иванова"></label><button class="btn red" type="button" id="jAdd">Добавить судью и создать ссылку</button></div>
+    ${J&&J.length?'<div class="row" style="margin-top:10px"><button class="btn dark" type="button" id="jSheets">Листы судей для печати</button><span class="note">на каждого судью: его забеги, дорожки, участники и графа для результата</span></div>':''}
     <h3 style="margin-top:22px">Список судей из Excel</h3>
     <p class="note">Скопируйте столбец с именами из Excel и вставьте сюда — по одному судье в строке, в порядке дорожек. Или загрузите файл .xlsx / .csv: имена возьмём из первого столбца (если есть столбцы «Фамилия» и «Имя» — соединим их). Судьи добавятся в конец списка.</p>
     <textarea id="jBulk" rows="6" style="width:100%" placeholder="Анна Иванова&#10;Борис Петров&#10;Вера Смирнова">${esc(jBulk)}</textarea>
@@ -931,6 +949,9 @@ P.addEventListener('click',e=>{
     api({action:'lb_judge_move',id:ID,key:KEYV,jid:d.jup,dir:-1}).then(r=>{if(r.ok){JUDGES=r.judges;setSave('Порядок судей сохранён')}else setSave('Порядок судей не сохранился — обновите страницу',true)}).catch(()=>setSave('Нет связи — порядок судей не сохранился',true)).finally(()=>{jMoving=false;renderAdmin()});return}
   if(d.jdel){if(!confirm('Удалить судью? Его ссылка перестанет работать, дорожки останутся без судьи.'))return;api({action:'lb_judge_del',id:ID,key:KEYV,jid:d.jdel}).then(r=>{if(r.ok){JUDGES=r.judges;renderAdmin()}});return}
   if(b.id==='jCopy')return copy($('jLink').textContent,b);
+  if(b.id==='jSheets')return printJudgeSheets(JUDGES||[]);
+  if(b.id==='jvPrint')return printJudgeSheets([{id:SCOPE?.id,name:SCOPE?.name||'судья'}]);
+  if(b.id==='aFileBtn'){$('aFile').value='';$('aFile').click();return}
   if(b.id==='jFileBtn'){$('jFile').value='';$('jFile').click();return}
   if(b.id==='jBulkAdd')return judgesBulkAdd(b);
   if(b.id==='jsXl'&&newJudges)return judgesLinksXlsx();
@@ -1008,6 +1029,8 @@ function openAth(id){
   $('athTop').innerHTML=`<div class="big">${r&&(r.total||r.per.some(x=>x.counts&&x.p))?r.place:'—'}</div><div><b>${esc(dv?.name||'')}</b><div class="sub">${esc([a.club,a.city].filter(Boolean).join(' · '))}</div><div class="sub">Итого: ${r?num(r.total):'—'}${pts?' очк.':''}</div></div>`;
   $('athX').innerHTML=(a.members?`<p><b>Состав:</b> ${esc(a.members)}</p>`:'')+`<table><thead><tr><th>Комплекс</th><th>Результат</th><th>Место</th></tr></thead><tbody>${evs.map((e,i)=>{const v=(S.sc[e.ev.id]||{})[id],x=r?.per[i];
     return `<tr><td>${esc(e.ev.name)}</td><td>${v?esc(show(e.ev,v)):'—'}</td><td>${x&&x.p?x.p+(pts&&e.counts?' · '+num(x.pts)+' очк.':''):(v&&v.s?esc(STATN[v.s]):x&&x.out?'не прошёл отбор':'—')}${e.ev.ex?' <span class="note">(не в зачёте)</span>':''}</td></tr>`}).join('')}</tbody></table>`;
+  const hr=laneRows((H,i,l,x)=>x===id),C=curHeat(),now=x=>C&&C.now&&C.now.ev===x.ev.id&&C.now.div===x.d.id&&C.now.i===x.i,nx=x=>C&&C.next&&C.next.ev===x.ev.id&&C.next.div===x.d.id&&C.next.i===x.i;
+  if(hr.length)$('athX').insertAdjacentHTML('beforeend',`<h4 style="margin:18px 0 6px">Забеги</h4><table><thead><tr><th>Комплекс</th><th>Забег</th><th>Дорожка</th><th>Старт</th></tr></thead><tbody>${hr.map(x=>`<tr${now(x)?' class="hit"':''}><td>${esc(x.ev.name)}</td><td>${x.i+1}${now(x)?' <b style="color:var(--red)">· на площадке</b>':nx(x)?' <b>· готовится</b>':''}</td><td><b>${x.l+1}</b></td><td>${x.tt?hhmm(x.tt.from):'—'}</td></tr>`).join('')}</tbody></table>`);
   $('athX').insertAdjacentHTML('beforeend','<div class="other" id="athOther"><h4>Другие турниры на Полигоне</h4><p class="note">Ищем…</p></div>');
   $('athDlg').dataset.id=id;if(!$('athDlg').open)$('athDlg').showModal();
   loadOthers().then(list=>{if($('athDlg').dataset.id!==id||!$('athOther'))return;const st=otherStarts(a,list);
@@ -1139,6 +1162,13 @@ function namesFromRows(rows){rows=rows.map(r=>(r||[]).map(c=>c&&typeof c==='obje
   else{const c=(rows.find(r=>r.some(Boolean))||[]).findIndex(Boolean);pick=r=>r[Math.max(0,c)];if(/^(фио|судья|судьи|имя|№)$/i.test(pick(rows[0]||[])||''))body=rows.slice(1)}
   return body.map(r=>String(pick(r)||'').replace(/\s+/g,' ').trim()).filter(x=>x&&!/^\d+$/.test(x))}
 document.addEventListener('input',e=>{if(e.target.id==='jBulk')jBulk=e.target.value});
+// участники из файла: таблица превращается в текст, как при вставке из Excel, и разбирается тем же разбором
+document.addEventListener('change',async e=>{if(e.target.id!=='aFile')return;const f=e.target.files[0];if(!f)return;
+  try{const rows=(/\.xlsx$/i.test(f.name)?await readXlsx(await f.arrayBuffer()):readCsv(await f.text())).map(r=>(r||[]).map(c=>c&&typeof c==='object'?String(c.num??''):String(c??'').replace(/[\t\r\n]+/g,' ').trim()));
+    const body=rows.filter(r=>r.some(Boolean));if(body.length<2)throw new Error('в файле нет строк с участниками');
+    $('bulk').value=body.map(r=>r.join('\t')).join('\n');$('bulk').focus();
+    $('impMsg').textContent='Из файла взято строк: '+(body.length-1)+' (первая — заголовки). Проверьте и нажмите «Добавить».'}
+  catch(err){alert('Не получилось прочитать файл: '+(err.message||err)+'. Нужен .xlsx или .csv, первая строка — заголовки: ФИО (или Фамилия и Имя), Клуб, Город, Категория, Номер.')}});
 document.addEventListener('change',async e=>{if(e.target.id!=='jFile')return;const f=e.target.files[0];if(!f)return;
   try{const rows=/\.xlsx$/i.test(f.name)?await readXlsx(await f.arrayBuffer()):readCsv(await f.text());const n=namesFromRows(rows);if(!n.length)throw new Error('в файле не нашлось имён');
     jBulk=n.join('\n');renderAdmin();setSave('Из файла взято имён: '+n.length+' — проверьте список и нажмите «Добавить всех»')}
@@ -1220,24 +1250,34 @@ function shrink(f){
     c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
     const type=f.type==='image/png'?'image/png':'image/jpeg';c.toBlob(bl=>bl?b64(bl).then(data=>ok({data,type,name:f.name})):no(),type,.88)};img.src=u});
 }
-addEventListener('beforeunload',e=>{if(queue.length){e.preventDefault();e.returnValue=''}});
+// изменения лежат на устройстве — закрывать страницу можно; спрашиваем, только если сохранить их не удалось
+addEventListener('beforeunload',e=>{if(queue.length&&!(KEYV&&localStorage.getItem('lb-q:'+ID))){e.preventDefault();e.returnValue=''}});
+addEventListener('online',()=>{if(queue.length)run();else poll()});
+if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('/lb/sw.js').catch(()=>{}));
 
 /* ---------- запуск ---------- */
 async function poll(){
   if(document.hidden||busy||queue.length)return;
-  try{const r=await load();if(r&&r.state){if(r.rev!==REV){take(r);render()}else{lastOk=Date.now();renderBoard()}}}catch(e){renderBoard()}
+  try{const r=await load();if(r&&r.state){if(offline){offline=false;setSave('Связь восстановлена')}if(r.rev!==REV){take(r);render()}else{lastOk=Date.now();renderBoard()}}}catch(e){renderBoard()}
 }
 async function openBoard(){
   $('loading').hidden=false;
   let r;
-  try{r=await load()}catch(e){$('loading').innerHTML='<p class="empty">Не получилось загрузить лидерборд. Проверьте интернет и обновите страницу.</p>';return}
+  const LD=TV?null:localData(),LQ=TV?[]:localQueue();
+  try{r=await load()}catch(e){if(LD&&LD.state){r=LD;offline=true}else{$('loading').innerHTML='<p class="empty">Не получилось загрузить лидерборд. Проверьте интернет и обновите страницу.</p>';return}}
   if(!r||r.error){$('loading').innerHTML='<p class="empty">Такого лидерборда нет. <a href="/lb/">Создать новый</a></p>';return}
   take(r);$('loading').hidden=true;$('board').hidden=false;
   // ключ организатора и ключ судьи хранятся раздельно: открыв ссылку судьи, организатор не теряет свою
   const m=TV?null:location.hash.match(/[kj]=([a-z0-9]{10,})/i),savedK=TV?null:store.get('lb-key:'+ID),savedJ=TV?null:store.get('lb-jkey:'+ID),saved=savedK||savedJ;
   const k=m?m[1]:saved;
   if(m)history.replaceState(null,'',location.pathname+location.search);
-  if(k){try{const c=await api({action:'lb_check',id:ID,key:k});if(c.ok){KEYV=k;ROLE=c.role||'owner';SCOPE=c.scope||null;store.set((isOwner()?'lb-key:':'lb-jkey:')+ID,k);admin=!!m||(isOwner()&&!S.divs.length)}else if(saved&&!m)try{localStorage.removeItem((savedK?'lb-key:':'lb-jkey:')+ID)}catch(e){}}catch(e){}}
+  if(k){try{const c=await api({action:'lb_check',id:ID,key:k});if(c.ok){KEYV=k;ROLE=c.role||'owner';SCOPE=c.scope||null;store.set((isOwner()?'lb-key:':'lb-jkey:')+ID,k);store.set('lb-role:'+ID,JSON.stringify({k:k.slice(-6),role:ROLE,scope:SCOPE}));admin=!!m||(isOwner()&&!S.divs.length)}else if(saved&&!m)try{localStorage.removeItem((savedK?'lb-key:':'lb-jkey:')+ID)}catch(e){}}
+    catch(e){/* нет связи: пускаем по ключу, который уже проверяли на этом устройстве */let R=null;try{R=JSON.parse(store.get('lb-role:'+ID)||'null')}catch(x){}
+      if(R&&R.k===k.slice(-6)){KEYV=k;ROLE=R.role||'owner';SCOPE=R.scope||null;offline=true}}}
+  // неотправленные изменения с прошлого раза: возвращаем их и отправляем
+  if(KEYV&&LQ.length&&LD&&LD.state){const {rev,upd}=r;S=norm(LD.state);REV=Math.max(rev||0,REV);UPD=upd||UPD;queue=LQ;setSave('Есть изменения, не отправленные в прошлый раз ('+LQ.length+') — отправляем…');setTimeout(run,300)}
+  else if(KEYV)keepLocal();
+  if(offline)setSave(queue.length?'Нет интернета — изменения сохранены на этом устройстве ('+queue.length+'), отправим сами, когда появится связь.':'Нет интернета — показаны данные, сохранённые на этом устройстве'+(LD&&LD.at?' в '+hm(LD.at):'')+'. Можно вносить результаты: отправим, когда появится связь.',true);
   render(true);
   if(TV)startTV();
   const am=location.hash.match(/a=([A-Za-z0-9_-]{1,20})/);if(am)openAth(am[1]);

@@ -720,7 +720,7 @@ function renderBoard(){
   const lg=$('tLogo');if(t.logo){if(lg.getAttribute('src')!==t.logo)lg.src=t.logo;lg.alt='Логотип: '+(t.name||'');lg.hidden=false}else lg.hidden=true;document.title=(t.name||'Лидерборд')+' — результаты онлайн · Полигон';
   $('tWhen').textContent=[dateRu(t.date),t.city].filter(Boolean).join(' · ');
   $('tScheme').textContent=S.evs.length&&S.evs.every(e=>e.type==='race')?'Зачёт: по итоговому времени':'Зачёт: '+SCHEMES[t.scheme].name.toLowerCase();
-  $('tFin').hidden=!t.frozen;$('regGo').hidden=!regOpen()||TV;
+  $('tFin').hidden=!t.frozen;$('regGo').hidden=true;
   const fresh=Date.now()-lastOk<POLL*3;
   $('liveBox').classList.toggle('off',!fresh);$('tUpd').textContent=UPD?'обновлено в '+hm(UPD):'';
   if(!S.divs.some(x=>x.id===div))div=S.divs[0]?.id;
@@ -859,7 +859,7 @@ function renderAdmin(){
   }
   if(aTab==='regs'){
     if(REGS==null)loadRegs();
-    h=`<p class="note">${regOpen()?'Запись открыта: на странице турнира есть кнопка «Записаться на турнир». QR-код на запись — в «QR-коды для печати».':'Запись сейчас закрыта — включите её во вкладке «Турнир».'} Принятая заявка попадает в список участников; контакт видите только вы.</p>
+    h=`<p class="note">${regOpen()?'Запись открыта: кнопка «Регистрация» на странице турнира на thepolygon.ru ведёт сюда (сайт обновляется в течение нескольких минут). Ссылка на запись: '+esc(pubUrl().replace(/^https?:\/\//,''))+'#reg, QR-код — в «QR-коды для печати».':'Запись сейчас закрыта — включите её во вкладке «Турнир».'} Принятая заявка попадает в список участников; контакт видите только вы.</p>
     ${REGS==null?'<p class="note">Загружаем…</p>':REGS.length?`${PAYON()?`<p class="note">Оплачено: <b>${REGS.filter(x=>x.paid).length} из ${REGS.length}</b>${S.t.reg&&S.t.reg.fee?' · взнос '+esc(S.t.reg.fee):''}. Увидели платёж в кабинете платёжного сервиса — нажмите кнопку в колонке «Взнос».</p>`:''}<table class="ed stack"><thead><tr><th>Когда</th><th>Участник</th><th>Категория</th><th>Контакт</th>${PAYON()?'<th>Взнос</th>':''}<th></th></tr></thead><tbody>${REGS.map(x=>`<tr${x.paid?' class="paid"':''}><td class="note">${esc(new Date(x.ts).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</td><td><b>${esc(x.name)}</b><div class="note">${esc([x.club,x.city].filter(Boolean).join(' · '))}${x.members?'<br>Состав: '+esc(x.members):''}</div></td><td class="cell"><select data-rdiv="${esc(x.id)}" aria-label="Категория">${opt(S.divs,x.div)}</select></td><td>${esc(x.contact)}</td>${PAYON()?`<td style="white-space:nowrap"><button class="btn${x.paid?' dark':''}" type="button" data-rpaid="${esc(x.id)}" aria-pressed="${x.paid?'true':'false'}" title="${x.paid?'Отмечено '+esc(new Date(x.paid).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+' — нажмите, чтобы снять':'Нажмите, когда увидите платёж'}">${x.paid?'✓ Оплачено':'Не оплачено'}</button></td>`:''}<td style="white-space:nowrap"><button class="btn red" type="button" data-rok="${esc(x.id)}">Принять</button> <button class="btn" type="button" data-rdel="${esc(x.id)}">Отклонить</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">Новых заявок нет.</p>'}`;
   }
   if(aTab==='hist'){
@@ -893,7 +893,7 @@ function renderAdmin(){
     <div class="fin"><b>Ссылка организатора</b><code class="olink" id="oLink">${esc(ownerUrl())}</code>
       <div><button class="btn dark" type="button" id="oCopy">Скопировать</button> <button class="btn" type="button" id="oRekey">${KEYV&&KEYV.length>20?'Сделать короткую ссылку':'Сменить ссылку'}</button></div>
       <span class="note">По этой ссылке открывается панель организатора с любого устройства. Не давайте её судьям и зрителям: для судей — вкладка «Судьи», зрителям — ${esc(pubUrl().replace(/^https?:\/\//,''))}. ${KEYV&&KEYV.length>20?'«Сделать короткую ссылку» выдаст новую ссылку короче, старая перестанет работать.':'Если ссылка попала к посторонним — смените её: старая перестанет работать.'}</span></div>
-    <div class="fin"><b>Запись участников</b><label class="chk"><input type="checkbox" id="regOn"${rg.on?' checked':''}> Принимать заявки на странице турнира (кнопка «Записаться на турнир»)</label>
+    <div class="fin"><b>Запись участников</b><label class="chk"><input type="checkbox" id="regOn"${rg.on?' checked':''}> Принимать заявки через лидерборд — кнопка «Регистрация» на странице турнира на сайте будет вести на запись</label>
       <div class="row"><label class="f s">Запись до (включительно)<input id="regUntil" type="date" value="${esc(rg.until||'')}"></label><label class="f">Текст для участников<input id="regNoteIn" maxlength="500" value="${esc(rg.note||'')}" placeholder="Что взять с собой, как добраться"></label></div>
       <div class="row"><label class="f s">Стартовый взнос<input id="regFee" maxlength="60" value="${esc(rg.fee||'')}" placeholder="2000 ₽"></label><label class="f">Ссылка на оплату<input id="regPay" type="url" maxlength="500" value="${esc(rg.pay||'')}" placeholder="https://… — из ЮKassa, Т-Банка, Продамуса или QR СБП"></label></div>
       <span class="note">Заявки приходят во вкладку «Заявки», вы принимаете их в список участников. Если указать ссылку на оплату, после отправки заявки участник увидит кнопку «Оплатить взнос» — деньги приходят сразу вам. Оплату сверяйте в своём кабинете и отмечайте во вкладке «Заявки».</span></div>

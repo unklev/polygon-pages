@@ -86,6 +86,8 @@ label.f.s{flex:0 1 160px}
 .radio label:has(input:checked){border-color:var(--ink)}
 .olink{display:block;word-break:break-all;font-size:15px;background:#f4f4f4;padding:8px 10px;margin:6px 0 10px}
 .hxd{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:14px}.hxd label{display:flex;gap:6px;align-items:center;cursor:pointer}.hxd input{width:20px;height:20px}
+.regf .agree{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;color:var(--muted)}.regf .agree input{flex:0 0 20px;width:20px;height:20px;margin:1px 0 0}
+.tgbox .owners{margin:8px 0 10px;padding:0;list-style:none}.tgbox .owners li{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule)}.tgbox .owners li span{flex:1}
 .paybox{margin:6px 0 14px}.paybox .btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}.paybox .note{margin-top:10px}
 tr.paid td{background:#f1f8f2}
 .err{color:var(--red);font-size:14px;min-height:21px;margin:8px 0 0}
@@ -315,6 +317,7 @@ table.ed{border-collapse:collapse;width:100%}
   <div class="row"><label class="f">Город<input id="rCity" maxlength="60"></label></div>
   <div class="row"><label class="f">Состав команды — если вы команда<input id="rMembers" maxlength="300"></label></div>
   <div class="row"><label class="f">Телефон или Telegram — увидит только организатор<input id="rContact" required maxlength="200"></label></div>
+  <div class="row"><label class="chk agree"><input type="checkbox" id="rAgree"> <span>Согласен(на) на обработку персональных данных по <a href="/lb/privacy/" target="_blank" rel="noopener">политике «Полигона»</a>: заявку увидит организатор турнира, а имя, клуб, город и результаты появятся в таблице.</span></label></div>
   <input class="hp" id="rHp" tabindex="-1" autocomplete="off" aria-hidden="true">
   <p class="note" id="regMsg" role="status"></p>
   <div class="paybox" id="regPayBox" hidden><a class="btn red" id="regPayA" href="#" target="_blank" rel="noopener noreferrer">Оплатить взнос</a><p class="note">Откроется страница оплаты организатора турнира. В комментарии к платежу укажите: <b id="regPayWho"></b>. Организатор отметит оплату, когда увидит платёж.</p></div>
@@ -888,11 +891,16 @@ function renderAdmin(){
     <div class="row" style="margin-top:8px"><button class="btn" type="button" id="jFileBtn">Загрузить файл</button><input type="file" id="jFile" accept=".xlsx,.csv,.txt" hidden><button class="btn red" type="button" id="jBulkAdd">Добавить всех и создать ссылки</button></div>`;
   }
   if(aTab==='t'){
-    const rg=S.t.reg||{};
+    const rg=S.t.reg||{};if(TGO==null&&isOwner()&&!offline)loadTg();
     h=`<div class="fin">${S.t.frozen?`<b>Итоги турнира подведены — ввод результатов закрыт.</b><div><button class="btn" type="button" id="unfinBtn">Открыть ввод снова</button></div>`:`<b>Итоги турнира</b><span class="note">Когда все результаты внесены: ввод для всех закроется, на странице появится «Итоги окончательные», ссылка на результаты сама впишется в календарь Полигона, а бот пришлёт черновик поста с призёрами. Открыть ввод можно в любой момент.</span><div><button class="btn red" type="button" id="finBtn">Подвести итоги и закрыть ввод</button></div>`}</div>
     <div class="fin"><b>Ссылка организатора</b><code class="olink" id="oLink">${esc(ownerUrl())}</code>
       <div><button class="btn dark" type="button" id="oCopy">Скопировать</button> <button class="btn" type="button" id="oRekey">${KEYV&&KEYV.length>20?'Сделать короткую ссылку':'Сменить ссылку'}</button></div>
       <span class="note">По этой ссылке открывается панель организатора с любого устройства. Не давайте её судьям и зрителям: для судей — вкладка «Судьи», зрителям — ${esc(pubUrl().replace(/^https?:\/\//,''))}. ${KEYV&&KEYV.length>20?'«Сделать короткую ссылку» выдаст новую ссылку короче, старая перестанет работать.':'Если ссылка попала к посторонним — смените её: старая перестанет работать.'}</span></div>
+    <div class="fin tgbox"><b>Telegram-бот организатора</b>
+      <span class="note">Привяжите турнир к своему Telegram: бот @${'polygoncalendarbot'} будет присылать новые заявки, а по команде /my — ссылки на панели всех ваших турниров. Так ссылку организатора не потерять. Второму организатору перешлите новую ссылку привязки.</span>
+      ${TGO==null?'<p class="note">Загружаем…</p>':TGO.length?`<ul class="owners">${TGO.map(o=>`<li><span>✓ ${esc(o.name)}</span><button class="btn" type="button" data-tgdel="${esc(o.chat)}">Отвязать</button></li>`).join('')}</ul>`:'<p class="note" style="margin:8px 0">Пока не привязан ни один Telegram.</p>'}
+      ${TGL?`<div class="keybox" style="margin:6px 0 10px"><b>Откройте ссылку в Telegram и нажмите «Запустить» — или перешлите её второму организатору. Ссылка одноразовая, действует 15 минут.</b><div class="qrbox">${qrSvg(TGL,120)}<code>${esc(TGL)}</code></div><div><a class="btn dark" href="${esc(TGL)}" target="_blank" rel="noopener">Открыть в Telegram</a> <button class="btn" type="button" id="tgCopy">Скопировать ссылку</button></div></div>`:''}
+      <div><button class="btn red" type="button" id="tgLink">${TGO&&TGO.length?'Ссылка для ещё одного организатора':'Привязать к Telegram'}</button></div></div>
     <div class="fin"><b>Запись участников</b><label class="chk"><input type="checkbox" id="regOn"${rg.on?' checked':''}> Принимать заявки через лидерборд — кнопка «Регистрация» на странице турнира на сайте будет вести на запись</label>
       <div class="row"><label class="f s">Запись до (включительно)<input id="regUntil" type="date" value="${esc(rg.until||'')}"></label><label class="f">Текст для участников<input id="regNoteIn" maxlength="500" value="${esc(rg.note||'')}" placeholder="Что взять с собой, как добраться"></label></div>
       <div class="row"><label class="f s">Стартовый взнос<input id="regFee" maxlength="60" value="${esc(rg.fee||'')}" placeholder="2000 ₽"></label><label class="f">Ссылка на оплату<input id="regPay" type="url" maxlength="500" value="${esc(rg.pay||'')}" placeholder="https://… — из ЮKassa, Т-Банка, Продамуса или QR СБП"></label></div>
@@ -950,6 +958,12 @@ const pubUrl=()=>location.origin+'/lb/?'+ID;
 const ownerUrl=()=>pubUrl().replace(/^https?:\/\//,'')+'#k='+KEYV;
 $('copyPub').onclick=e=>copy(pubUrl(),e.currentTarget);
 $('copyKey').onclick=e=>copy($('keyLink').textContent,e.currentTarget);
+document.addEventListener('click',e=>{const b=e.target.closest('#tgLink,#tgCopy,[data-tgdel]');if(!b)return;
+  if(b.id==='tgCopy')return copy(TGL,b);
+  if(b.dataset.tgdel){if(!confirm('Отвязать этот Telegram? Бот перестанет присылать ему заявки и ссылку на панель.'))return;
+    return api({action:'lb_tg_del',id:ID,key:KEYV,chat:b.dataset.tgdel}).then(r=>{if(r.ok){TGO=r.owners;renderAdmin()}})}
+  b.disabled=true;api({action:'lb_tg',id:ID,key:KEYV}).then(r=>{if(!r.ok)throw 0;TGL=r.link;TGO=r.owners;renderAdmin();clearInterval(window.__tgT);const t0=Date.now();window.__tgT=setInterval(()=>{if(Date.now()-t0>9e5){TGL='';clearInterval(window.__tgT)}if(aTab==='t')loadTg()},15000)})
+    .catch(()=>{b.disabled=false;setSave('Не получилось создать ссылку — проверьте интернет.',true)})});
 document.addEventListener('click',e=>{const b=e.target.closest('#oCopy,#oRekey');if(!b)return;
   if(b.id==='oCopy')return copy('https://'+ownerUrl(),b);
   if(!confirm('Сделать новую ссылку организатора? Старая перестанет работать — откройте панель на других устройствах уже по новой.'))return;
@@ -1114,6 +1128,9 @@ async function loadLog(){try{const r=await api({action:'lb_log',id:ID,key:KEYV})
 async function loadRegs(){try{const r=await api({action:'lb_regs',id:ID,key:KEYV});REGS=r.ok?r.regs:[]}catch(e){REGS=[]}if(admin)renderAdmin()}
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 // оплата взноса: ссылка организатора; отметку «оплачено» ставит он сам
+// Telegram-кабинет организатора: привязанные аккаунты (TGO) и одноразовая ссылка привязки (TGL)
+let TGO=null,TGL='';
+const loadTg=()=>api({action:'lb_tg_list',id:ID,key:KEYV}).then(r=>{const n=r.ok?r.owners:[],ch=JSON.stringify(n)!==JSON.stringify(TGO);TGO=n;if(ch&&aTab==='t'&&!document.activeElement?.matches('#aPane input,#aPane textarea'))renderAdmin()}).catch(()=>{TGO=TGO||[]});
 const PAYON=()=>!!(S&&S.t.reg&&(S.t.reg.pay||S.t.reg.fee))||!!(REGS&&REGS.some(x=>x.paid));
 const regOpen=()=>!!(S&&S.t.reg&&S.t.reg.on&&!S.t.frozen&&S.divs.length&&(!S.t.reg.until||today()<=S.t.reg.until));
 // Черновик поста с призёрами по категориям.
@@ -1130,12 +1147,13 @@ function openReg(){if(!regOpen())return;$('rDiv').innerHTML='<option value="">�
 $('regGo').onclick=openReg;$('regClose').onclick=()=>$('regDlg').close();
 $('regForm').onsubmit=async e=>{e.preventDefault();const m=$('regMsg'),name=$('rName').value.trim(),dv=$('rDiv').value,contact=$('rContact').value.trim();
   if(name.length<3){m.textContent='Напишите фамилию и имя.';return $('rName').focus()}if(!dv){m.textContent='Выберите категорию.';return $('rDiv').focus()}if(contact.length<3){m.textContent='Оставьте телефон или Telegram.';return $('rContact').focus()}
+  if(!$('rAgree').checked){m.textContent='Отметьте согласие на обработку персональных данных — без него организатор не сможет принять заявку.';return $('rAgree').focus()}
   $('regSend').disabled=true;m.textContent='Отправляем…';
-  try{const r=await api({action:'lb_reg',id:ID,name,div:dv,club:$('rClub').value,city:$('rCity').value,members:$('rMembers').value,contact,hp:$('rHp').value});
+  try{const r=await api({action:'lb_reg',id:ID,name,div:dv,club:$('rClub').value,city:$('rCity').value,members:$('rMembers').value,contact,hp:$('rHp').value,agree:1});
     if(r.ok){const pay=S.t.reg.pay||r.pay||'';m.textContent=r.dup?'Такая заявка уже есть — организатор её увидит.':'Заявка отправлена! Организатор подтвердит её, и вы появитесь в списке участников.';
       if(pay){$('regPayA').href=pay;$('regPayA').textContent='Оплатить взнос'+(S.t.reg.fee?' — '+S.t.reg.fee:'');$('regPayWho').textContent=name;$('regPayBox').hidden=false;$('regForm').querySelectorAll('.row').forEach(x=>x.hidden=true);$('regFeeNote').hidden=true;$('regSend').hidden=true}
-      $('regForm').querySelectorAll('input').forEach(x=>{if(x.id!=='rHp')x.value=''})}
-    else{m.textContent=r.error==='reg_closed'?'Запись уже закрыта.':r.error==='busy'?'Слишком много заявок сразу — попробуйте через несколько минут.':'Не получилось отправить заявку.';$('regSend').disabled=false}}
+      $('regForm').querySelectorAll('input').forEach(x=>{if(x.id!=='rHp'&&x.type!=='checkbox')x.value=''});$('rAgree').checked=false}
+    else{m.textContent=r.error==='reg_closed'?'Запись уже закрыта.':r.error==='no_agree'?'Отметьте согласие на обработку персональных данных.':r.error==='busy'?'Слишком много заявок сразу — попробуйте через несколько минут.':'Не получилось отправить заявку.';$('regSend').disabled=false}}
   catch(x){m.textContent='Нет связи. Попробуйте ещё раз.';$('regSend').disabled=false}};
 /* ---------- страница участника: все старты в лидербордах Полигона ---------- */
 $('pFind').onsubmit=e=>{e.preventDefault();const v=$('pQ').value.trim();if(v)location.href='/lb/?q='+encodeURIComponent(v)};

@@ -1034,7 +1034,7 @@ def cal_html(e):
     if e['past']:
         return ''
     q = lambda x: quote(x, safe='')
-    url, reg = SITE + ev_url(e), e['reg'] or e['link']
+    url, reg = SITE + ev_url(e), lb_reg(e) or e['reg'] or e['link']
     where = 'Онлайн' if e['online'] else (e['place'] if e['place'] and e['city_short'].lower() in e['place'].lower() else ', '.join(x for x in [e['place'], e['city']] if x))
     det = [plain(e['descr'], 400)] if e['descr'] else []
     if e['deadline'] and e['deadline'] >= TODAY:
@@ -1057,7 +1057,7 @@ def ics(e):
         return str(s or '').replace('\\', '\\\\').replace(';', '\\;').replace(',', '\\,').replace('\n', '\\n')
     stamp = dt.datetime.now(dt.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
     url = SITE + ev_url(e)
-    reg = e['reg'] or e['link']
+    reg = lb_reg(e) or e['reg'] or e['link']
     where = 'Онлайн' if e['online'] else (e['place'] if e['place'] and e['city_short'].lower() in e['place'].lower() else ', '.join(x for x in [e['place'], e['city']] if x))
 
     def alarm(text, trig):

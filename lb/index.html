@@ -80,6 +80,7 @@ label.f.s{flex:0 1 160px}
 .radio{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .radio label{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--rule);padding:12px;flex:1 1 260px;cursor:pointer;background:#fff}
 .radio input{margin-top:4px}.radio b{display:block}
+.olink{display:block;word-break:break-all;font-size:15px;background:#f4f4f4;padding:8px 10px;margin:6px 0 10px}
 .hxd{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:14px}.hxd label{display:flex;gap:6px;align-items:center;cursor:pointer}.hxd input{width:20px;height:20px}
 .paybox{margin:6px 0 14px}.paybox .btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}.paybox .note{margin-top:10px}
 tr.paid td{background:#f1f8f2}
@@ -554,7 +555,8 @@ async function load(){
 
 /* ---------- состояние ---------- */
 const params=new URLSearchParams(location.search);
-const ID=(params.get('id')||'').toLowerCase().replace(/[^a-z0-9-]/g,'');
+// адрес турнира: /lb/?slug (короткий) или /lb/?id=slug (старый, тоже работает)
+const ID=(params.get('id')||([...params].find(([k,v])=>v===''&&/^[a-z0-9-]{1,60}$/i.test(k))||[''])[0]).toLowerCase().replace(/[^a-z0-9-]/g,'');
 let jMoving=false,newJudges=null,jBulk='',S=null,REV=0,UPD=0,KEYV=null,ROLE='',SCOPE=null,admin=false,hist=[],queue=[],busy=false,lastOk=0,JUDGES=null,newJudge=null,LOG=null,REGS=null;
 const PN=(params.get('p')||'').trim().slice(0,100),QN=params.has('q')?(params.get('q')||'').trim().slice(0,100):null;
 const TV=params.get('tv')==='1';
@@ -863,6 +865,9 @@ function renderAdmin(){
   if(aTab==='t'){
     const rg=S.t.reg||{};
     h=`<div class="fin">${S.t.frozen?`<b>Итоги турнира подведены — ввод результатов закрыт.</b><div><button class="btn" type="button" id="unfinBtn">Открыть ввод снова</button></div>`:`<b>Итоги турнира</b><span class="note">Когда все результаты внесены: ввод для всех закроется, на странице появится «Итоги окончательные», ссылка на результаты сама впишется в календарь Полигона, а бот пришлёт черновик поста с призёрами. Открыть ввод можно в любой момент.</span><div><button class="btn red" type="button" id="finBtn">Подвести итоги и закрыть ввод</button></div>`}</div>
+    <div class="fin"><b>Ссылка организатора</b><code class="olink" id="oLink">${esc(ownerUrl())}</code>
+      <div><button class="btn dark" type="button" id="oCopy">Скопировать</button> <button class="btn" type="button" id="oRekey">${KEYV&&KEYV.length>20?'Сделать короткую ссылку':'Сменить ссылку'}</button></div>
+      <span class="note">По этой ссылке открывается панель организатора с любого устройства. Не давайте её судьям и зрителям: для судей — вкладка «Судьи», зрителям — ${esc(pubUrl().replace(/^https?:\/\//,''))}. ${KEYV&&KEYV.length>20?'«Сделать короткую ссылку» выдаст новую ссылку короче, старая перестанет работать.':'Если ссылка попала к посторонним — смените её: старая перестанет работать.'}</span></div>
     <div class="fin"><b>Запись участников</b><label class="chk"><input type="checkbox" id="regOn"${rg.on?' checked':''}> Принимать заявки на странице турнира (кнопка «Записаться на турнир»)</label>
       <div class="row"><label class="f s">Запись до (включительно)<input id="regUntil" type="date" value="${esc(rg.until||'')}"></label><label class="f">Текст для участников<input id="regNoteIn" maxlength="500" value="${esc(rg.note||'')}" placeholder="Что взять с собой, как добраться"></label></div>
       <div class="row"><label class="f s">Стартовый взнос<input id="regFee" maxlength="60" value="${esc(rg.fee||'')}" placeholder="2000 ₽"></label><label class="f">Ссылка на оплату<input id="regPay" type="url" maxlength="500" value="${esc(rg.pay||'')}" placeholder="https://… — из ЮKassa, Т-Банка, Продамуса или QR СБП"></label></div>
@@ -916,9 +921,16 @@ $('undo').onclick=()=>{const u=hist.pop();if(!u)return;
   else{const prev=JSON.parse(u.st);S=norm({...prev,sc:S.sc});if(!queue.slice(busy?1:0).some(o=>o.kind==='save'))push({kind:'save'})}
   UPD=Date.now();render(true)};
 const copy=async(text,btn)=>{try{await navigator.clipboard.writeText(text);const o=btn.textContent;btn.textContent='Скопировано';setTimeout(()=>btn.textContent=o,1500)}catch(e){prompt('Скопируйте ссылку:',text)}};
-const pubUrl=()=>location.origin+'/lb/?id='+ID;
+const pubUrl=()=>location.origin+'/lb/?'+ID;
+const ownerUrl=()=>pubUrl().replace(/^https?:\/\//,'')+'#k='+KEYV;
 $('copyPub').onclick=e=>copy(pubUrl(),e.currentTarget);
 $('copyKey').onclick=e=>copy($('keyLink').textContent,e.currentTarget);
+document.addEventListener('click',e=>{const b=e.target.closest('#oCopy,#oRekey');if(!b)return;
+  if(b.id==='oCopy')return copy('https://'+ownerUrl(),b);
+  if(!confirm('Сделать новую ссылку организатора? Старая перестанет работать — откройте панель на других устройствах уже по новой.'))return;
+  b.disabled=true;api({action:'lb_rekey',id:ID,key:KEYV}).then(r=>{if(!r.ok)throw 0;KEYV=r.key;store.set('lb-key:'+ID,KEYV);store.set('lb-role:'+ID,JSON.stringify({k:KEYV.slice(-6),role:'owner',scope:null}));
+    if(/[kj]=/.test(location.hash))history.replaceState(null,'',location.pathname+location.search+'#k='+KEYV);renderAdmin();setSave('Новая ссылка организатора готова — скопируйте её.')})
+    .catch(()=>{b.disabled=false;setSave('Не получилось сменить ссылку — проверьте интернет.',true)})});
 $('aTabs').onclick=e=>{const b=e.target.closest('[data-a]');if(b){aTab=b.dataset.a;renderAdmin()}};
 const P=$('aPane');
 P.addEventListener('input',e=>{if(e.target.id!=='rFind')return;const v=e.target.value.trim().toLowerCase();P.querySelectorAll('tr[data-q]').forEach(tr=>tr.hidden=!!v&&!tr.dataset.q.includes(v))});
@@ -1115,7 +1127,7 @@ async function openFind(q){
 async function openProfile(name){
   $('loading').hidden=true;$('profile').hidden=false;$('pName').textContent=name;document.title=name+' — все старты · Полигон';
   const list=await loadOthers(),st=otherStarts({name},list);
-  $('pBody').innerHTML=st.length?st.map(x=>`<div class="start"><h3><a href="/lb/?id=${encodeURIComponent(x.id)}#a=${encodeURIComponent(x.b.id)}">${esc(x.name)}</a></h3><div class="note">${esc([dateRu(x.date),x.city,x.div,x.team?'в команде «'+x.team+'»':'',[x.b.club,x.b.city].filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</div>
+  $('pBody').innerHTML=st.length?st.map(x=>`<div class="start"><h3><a href="/lb/?${encodeURIComponent(x.id)}#a=${encodeURIComponent(x.b.id)}">${esc(x.name)}</a></h3><div class="note">${esc([dateRu(x.date),x.city,x.div,x.team?'в команде «'+x.team+'»':'',[x.b.club,x.b.city].filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</div>
     <div><span class="place">${x.place?x.place+' место':'—'}</span> <span class="note">${x.place?'из '+x.n:'итогов пока нет'}</span></div>
     ${x.evs.length?`<table><thead><tr><th>Комплекс</th><th>Результат</th><th>Место</th></tr></thead><tbody>${x.evs.map(e=>`<tr><td>${esc(e.name)}</td><td>${esc(e.res||'—')}</td><td>${e.p||'—'}</td></tr>`).join('')}</tbody></table>`:''}</div>`).join('')+'<p class="note">Ищем по имени и фамилии среди турниров, которые вели в лидерборде Полигона — у тёзок проверьте клуб.</p>'
     :'<p class="empty">Стартов с таким именем в лидербордах Полигона не нашли.</p>'}
@@ -1137,7 +1149,7 @@ function openAth(id){
   $('athX').insertAdjacentHTML('beforeend','<div class="other" id="athOther"><h4>Другие турниры на Полигоне</h4><p class="note">Ищем…</p></div>');
   $('athDlg').dataset.id=id;if(!$('athDlg').open)$('athDlg').showModal();
   loadOthers().then(list=>{if($('athDlg').dataset.id!==id||!$('athOther'))return;const st=otherStarts(a,list);
-    $('athOther').innerHTML='<h4>Другие турниры на Полигоне</h4><p><a href="/lb/?p='+encodeURIComponent(a.name)+'">Все старты участника →</a></p>'+(st.length?`<ul>${st.map(x=>`<li><a href="/lb/?id=${encodeURIComponent(x.id)}#a=${encodeURIComponent(x.b.id)}">${esc(x.name)}</a><span class="note">${esc([dateRu(x.date),x.city].filter(Boolean).join(' · '))}</span><div>${esc(x.div)}: <b>${x.place?x.place+' место из '+x.n:'участвует, итогов пока нет'}</b>${x.b.club&&x.b.club!==a.club?' <span class="note">('+esc(x.b.club)+')</span>':''}</div></li>`).join('')}</ul><p class="note">Ищем по имени и фамилии среди турниров, которые вели в лидерборде Полигона — у тёзок проверьте клуб.</p>`:'<p class="note">В других турнирах с лидербордом Полигона этот участник пока не найден.</p>')});
+    $('athOther').innerHTML='<h4>Другие турниры на Полигоне</h4><p><a href="/lb/?p='+encodeURIComponent(a.name)+'">Все старты участника →</a></p>'+(st.length?`<ul>${st.map(x=>`<li><a href="/lb/?${encodeURIComponent(x.id)}#a=${encodeURIComponent(x.b.id)}">${esc(x.name)}</a><span class="note">${esc([dateRu(x.date),x.city].filter(Boolean).join(' · '))}</span><div>${esc(x.div)}: <b>${x.place?x.place+' место из '+x.n:'участвует, итогов пока нет'}</b>${x.b.club&&x.b.club!==a.club?' <span class="note">('+esc(x.b.club)+')</span>':''}</div></li>`).join('')}</ul><p class="note">Ищем по имени и фамилии среди турниров, которые вели в лидерборде Полигона — у тёзок проверьте клуб.</p>`:'<p class="note">В других турнирах с лидербордом Полигона этот участник пока не найден.</p>')});
 }
 /* ---------- участник в других турнирах Полигона: те же имя и фамилия (порядок слов и отчество не важны) ---------- */
 const nkey=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9]+/g,' ').trim().split(' ').filter(Boolean).slice(0,2).sort().join(' ');
@@ -1498,7 +1510,7 @@ function openStart(){
       if(!r.ok){if(r.error==='captcha'){cap.token='';if(cap.id!=null&&window.smartCaptcha)window.smartCaptcha.reset(cap.id);throw new Error('Проверка «Я не робот» не прошла — отметьте ещё раз.')}
         throw new Error(r.error==='busy'?'Сервис сейчас занят, попробуйте через минуту.':'Не получилось создать лидерборд.')}
       store.set('lb-key:'+r.id,r.key);store.set('lb-new:'+r.id,'1');
-      location.href='/lb/?id='+r.id+'#k='+r.key;
+      location.href='/lb/?'+r.id+'#k='+r.key;
     }catch(x){err.textContent=x.message||'Нет связи. Попробуйте ещё раз.';go.disabled=false;go.textContent='Создать лидерборд'}
   };
 }

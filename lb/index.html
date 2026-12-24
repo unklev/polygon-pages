@@ -206,7 +206,8 @@ dialog.desc .tx.regf{white-space:normal}.regf .row{margin:0 0 10px}.regf label.f
 #print .qrp{page-break-inside:avoid;text-align:center;margin:0 0 40px}#print .qrp h2{font:700 26px Arial;margin:0 0 10px}#print .qrp p{font:14px Arial;margin:8px 0;word-break:break-all}
 .heat.now{border:3px solid var(--red)}.heat.nextup{border:2px dashed var(--ink)}.heat .tag{display:inline-block;font:700 12px var(--display);letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;margin-left:8px;vertical-align:middle;background:var(--red);color:#fff}.heat.nextup .tag{background:var(--ink)}
 .livebox{border:2px solid var(--red);background:#fff;padding:12px;margin:0 0 14px;display:grid;gap:8px}.livebox .row{gap:8px;margin:0}
-#tvHeats{display:none}body.tv.slide #tvHeats{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:8px}body.tv.slide #tw,body.tv.slide #heatsView{display:none!important}
+#tvHeats{display:none}body.tv.split.sh .hero .wrap{max-width:none}body.tv.split.sh main.wrap{max-width:none;padding-right:calc(36vw + 36px)}body.tv.split.sh #tvHeats{display:flex;flex-direction:column;gap:16px;position:fixed;right:20px;width:36vw;top:var(--tvtop,130px);bottom:12px;overflow:hidden;margin:0}body.tv.split #tvHeats .heat{padding:10px 16px}body.tv.split #tvHeats .heat h3{font-size:22px;margin-bottom:4px}body.tv.split #tvHeats .heat td{font-size:20px;padding:4px 6px}body.tv.split #tvHeats .heat td.ln{font-size:24px;width:44px}body.tv.split #tvHeats .heat td small{font-size:15px}body.tv.split #tvHeats .lbl{font-size:18px;margin-bottom:4px}
+body.tv.slide #tvHeats{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:8px}body.tv.slide #tw,body.tv.slide #heatsView{display:none!important}
 #tvHeats .heat{padding:16px 20px}#tvHeats .heat h3{font-size:30px}#tvHeats .heat td{font-size:24px;padding:8px 6px}#tvHeats .heat td.ln{font-size:30px;width:56px}#tvHeats .heat td small{display:inline;margin-left:12px;font-size:18px}#tvHeats .lbl{font:700 22px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--red);margin-bottom:6px}#tvHeats .heat.nextup+.lbl,#tvHeats .nx .lbl{color:var(--ink)}
 #print{display:none}
 @media print{body>*:not(#print){display:none!important}#print .jsheet{page-break-after:always}#print{display:block}#print h2{font:700 18px Arial;margin:18px 0 6px;text-transform:none}#print table{border-collapse:collapse;width:100%;font:11px Arial}#print td,#print th{border:1px solid #999;padding:3px 5px;text-align:left}}
@@ -298,6 +299,7 @@ table.ed{border-collapse:collapse;width:100%}
     <button class="btn owner" id="undo" type="button">Отменить</button>
     <button class="btn" id="copyPub" type="button">Скопировать ссылку для зрителей</button>
     <button class="btn owner" id="tvBtn" type="button">Экран для зала</button>
+    <button class="btn owner" id="tvBtn2" type="button" title="Слева таблица, справа — забег на площадке и следующий">Экран: таблица + забеги</button>
     <button class="btn owner" id="csvBtn" type="button">Протокол в Excel</button>
     <button class="btn owner" id="xlOut" type="button" title="Если пропадёт интернет: скачайте таблицу, вносите результаты в Excel, потом загрузите её обратно">Таблица для ввода без интернета</button>
     <button class="btn owner" id="xlIn" type="button">Загрузить результаты из Excel</button><input type="file" id="xlFile" accept=".xlsx,.csv" hidden>
@@ -1419,6 +1421,7 @@ $('printBtn').onclick=()=>{
   $('print').innerHTML=`<h1 style="font:700 22px Arial">${esc(S.t.name)}</h1><p style="font:13px Arial">${esc([dateRu(S.t.date),S.t.city].filter(Boolean).join(' · '))} · Протокол на ${esc(new Date().toLocaleString('ru-RU'))}</p>`+protocol().map(p=>`<h2>${esc(p.d.name)}</h2><table><thead><tr><th>Место</th><th>№</th><th>Участник</th><th>Клуб, город</th><th>Итого</th>${p.evs.map(e=>`<th>${esc(e.ev.name)}</th>`).join('')}</tr></thead><tbody>${p.rows.map(x=>`<tr><td>${x.r.place}</td><td>${esc(x.r.a.bib||'')}</td><td>${esc(x.r.a.name)}${x.r.a.members?'<br><small>'+esc(x.r.a.members)+'</small>':''}</td><td>${esc([x.r.a.club,x.r.a.city].filter(Boolean).join(', '))}</td><td>${num(x.r.total)}</td>${x.cells.map(c=>`<td>${esc(c.res)}${c.pl?' ('+c.pl+(c.pts?', '+c.pts:'')+')':''}</td>`).join('')}</tr>`).join('')}</tbody></table>`).join('');
   window.print()};
 $('tvBtn').onclick=()=>window.open(pubUrl()+'&tv=1','_blank');
+$('tvBtn2').onclick=()=>window.open(pubUrl()+'&tv=1&tvh=1','_blank');
 
 /* ---------- экран для зала: категории по кругу, таблица прокручивается сама ---------- */
 // Экран для зала: таблица листается страницами (сколько строк помещается на экран), с мягкой сменой;
@@ -1428,6 +1431,7 @@ let tvTimer=0,tvMove=0,tvPage=0,tvPages=[],tvPause=false;
 const TVS=Math.max(4,Math.min(60,+params.get('tvs')||10))*1000;
 function tvLayout(){
   if(!document.body.classList.contains('tv'))return;
+  if(document.body.classList.contains('split')){const sh=tvSlideHtml();document.body.classList.toggle('sh',!!sh);if(sh)$('tvHeats').innerHTML=sh;const tc=$('tvCat');if(tc)document.body.style.setProperty('--tvtop',Math.round(tc.getBoundingClientRect().top+scrollY)+'px')}
   if(document.body.classList.contains('slide')){$('tvCat').textContent='Забеги';const h=tvSlideHtml();if(h)$('tvHeats').innerHTML=h;return}
   const tb=document.querySelector('#tbl tbody');if(!tb)return;
   const rows=[...tb.rows];rows.forEach(r=>r.style.display='');
@@ -1446,7 +1450,7 @@ function tvStep(dir){
   const t=$('tw');t.classList.add('fade');
   setTimeout(()=>{
     if(document.body.classList.contains('slide')){document.body.classList.remove('slide');if((dir||1)>0){tvPage=tvPages.length}else{tvPage=tvPages.length-1;tvLayout();t.classList.remove('fade');return}}
-    else if((dir||1)>0&&tvPage+1>=tvPages.length&&tvSlideHtml()){$('tvHeats').innerHTML=tvSlideHtml();document.body.classList.add('slide');tvPage++;t.classList.remove('fade');$('tvCat').textContent='Забеги';return}
+    else if((dir||1)>0&&tvPage+1>=tvPages.length&&!document.body.classList.contains('split')&&tvSlideHtml()){$('tvHeats').innerHTML=tvSlideHtml();document.body.classList.add('slide');tvPage++;t.classList.remove('fade');$('tvCat').textContent='Забеги';return}
     else tvPage+=dir||1;
     if(tvPage>=tvPages.length||tvPage<0){const i=order.findIndex(d=>d.id===div),n=order.length;
       div=order[((i<0?0:i)+(tvPage<0?-1:1)+n)%n].id;renderBoard();tvPage=tvPage<0?tvPages.length-1:0}
@@ -1455,14 +1459,15 @@ function tvStep(dir){
 function tvSlideHtml(){const c=curHeat();if(!c||(!c.now&&!c.next))return '';return (c.now?heatBig(c.now,'Сейчас на площадке','cur'):'')+(c.next?heatBig(c.next,'Готовятся','nx'):'')}
 function startTV(){
   if(tvTimer)return;
-  document.body.classList.add('tv');tvPage=0;renderBoard();
+  document.body.classList.add('tv');if(params.get('tvh')==='1')document.body.classList.add('split');tvPage=0;renderBoard();
   tvTimer=setInterval(()=>{if(!tvPause)tvStep(1)},TVS);
 }
 addEventListener('keydown',e=>{if(!tvTimer)return;
-  if(e.key==='ArrowRight'){tvStep(1)}else if(e.key==='ArrowLeft'){tvStep(-1)}else if(e.key===' '){tvPause=!tvPause;e.preventDefault()}});
+  if(e.key==='ArrowRight'){tvStep(1)}else if(e.key==='ArrowLeft'){tvStep(-1)}else if(e.key===' '){tvPause=!tvPause;e.preventDefault()}
+  else if(e.code==='KeyH'){document.body.classList.toggle('split');document.body.classList.remove('slide','sh');tvPage=0;renderBoard();tvLayout()}});
 addEventListener('resize',()=>{if(tvTimer)tvLayout()});
 function stopTV(){
-  clearInterval(tvTimer);tvTimer=0;document.body.classList.remove('tv','mv','slide');
+  clearInterval(tvTimer);tvTimer=0;document.body.classList.remove('tv','mv','slide','split','sh');
   if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});
   if(params.get('tv')==='1'){params.delete('tv');history.replaceState(null,'',location.pathname+'?'+params.toString())}
   scrollTo(0,0);renderBoard();

@@ -86,6 +86,7 @@ label.f.s{flex:0 1 160px}
 .radio label:has(input:checked){border-color:var(--ink)}
 .olink{display:block;word-break:break-all;font-size:15px;background:#f4f4f4;padding:8px 10px;margin:6px 0 10px}
 .hxd{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:14px}.hxd label{display:flex;gap:6px;align-items:center;cursor:pointer}.hxd input{width:20px;height:20px}
+.paynote{display:block;margin-top:8px;padding:10px 12px;background:#f6f6f6;border-left:3px solid var(--red)}
 .regf .agree{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;color:var(--muted)}.regf .agree input{flex:0 0 20px;width:20px;height:20px;margin:1px 0 0}
 .tgbox .owners{margin:8px 0 10px;padding:0;list-style:none}.tgbox .owners li{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--rule)}.tgbox .owners li span{flex:1}
 .paybox{margin:6px 0 14px}.paybox .btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}.paybox .note{margin-top:10px}
@@ -904,7 +905,8 @@ function renderAdmin(){
     <div class="fin"><b>Запись участников</b><label class="chk"><input type="checkbox" id="regOn"${rg.on?' checked':''}> Принимать заявки через лидерборд — кнопка «Регистрация» на странице турнира на сайте будет вести на запись</label>
       <div class="row"><label class="f s">Запись до (включительно)<input id="regUntil" type="date" value="${esc(rg.until||'')}"></label><label class="f">Текст для участников<input id="regNoteIn" maxlength="500" value="${esc(rg.note||'')}" placeholder="Что взять с собой, как добраться"></label></div>
       <div class="row"><label class="f s">Стартовый взнос<input id="regFee" maxlength="60" value="${esc(rg.fee||'')}" placeholder="2000 ₽"></label><label class="f">Ссылка на оплату<input id="regPay" type="url" maxlength="500" value="${esc(rg.pay||'')}" placeholder="https://… — из ЮKassa, Т-Банка, Продамуса или QR СБП"></label></div>
-      <span class="note">Заявки приходят во вкладку «Заявки», вы принимаете их в список участников. Если указать ссылку на оплату, после отправки заявки участник увидит кнопку «Оплатить взнос» — деньги приходят сразу вам. Оплату сверяйте в своём кабинете и отмечайте во вкладке «Заявки».</span></div>
+      <span class="note">Заявки приходят во вкладку «Заявки», вы принимаете их в список участников. Если указать ссылку на оплату, после отправки заявки участник увидит кнопку «Оплатить взнос» — деньги приходят сразу вам. Оплату сверяйте в своём кабинете и отмечайте во вкладке «Заявки».</span>
+      <span class="note paynote"><b>Где взять ссылку на оплату:</b> создайте платёжную ссылку в своём сервисе приёма платежей — ЮKassa, Т-Касса (Т-Банк), Робокасса, Продамус, CloudPayments — или ссылку на QR-код СБП в приложении вашего банка для бизнеса. <b>Принимать взносы нужно со статусом самозанятого, ИП или ООО</b>: только так платёжные сервисы подключают приём денег, а участник получает чек. Переводы на личную карту без статуса банк может заблокировать.</span></div>
     <div class="row"><label class="f">Название<input id="tn" value="${esc(S.t.name)}"></label><label class="f s">Дата<input id="td" type="date" value="${esc(S.t.date)}"></label><label class="f">Город<input id="tc" value="${esc(S.t.city)}"></label></div>
     <p class="note" style="margin:8px 0">Логотип или афиша турнира — показывается рядом с названием</p>
     <div class="row" style="align-items:center">${S.t.logo?`<img src="${esc(S.t.logo)}" alt="" style="width:88px;height:88px;object-fit:cover;border:1px solid var(--rule)">`:''}

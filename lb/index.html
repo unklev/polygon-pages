@@ -80,7 +80,9 @@ label.f.s{flex:0 1 160px}
 .radio{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .radio label{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--rule);padding:12px;flex:1 1 260px;cursor:pointer;background:#fff}
 .radio input{margin-top:4px}.radio b{display:block}
-.chk{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:14px}.chk label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.hxd{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:14px}.hxd label{display:flex;gap:6px;align-items:center;cursor:pointer}.hxd input{width:20px;height:20px}
+.paybox{margin:6px 0 14px}.paybox .btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}.paybox .note{margin-top:10px}
+tr.paid td{background:#f1f8f2}
 .err{color:var(--red);font-size:14px;min-height:21px;margin:8px 0 0}
 .keybox{border:2px solid var(--red);background:var(--pale);padding:16px;margin:0 0 16px;display:grid;gap:10px}
 .keybox code{font-size:14px;overflow-wrap:anywhere;background:#fff;padding:8px;border:1px solid var(--rule)}
@@ -107,7 +109,7 @@ label.f.s{flex:0 1 160px}
       <div class="row"><label class="f s">Дата<input id="nDate" type="date"></label><label class="f">Город<input id="nCity" maxlength="80"></label></div>
       <p class="note" style="margin:4px 0 8px">Формат турнира</p>
       <div class="radio" id="nFmt"><label><input type="radio" name="nfmt" value="cf" checked><span><b>Турнир по комплексам</b><span class="note">Кроссфит, функциональное многоборье: несколько комплексов, места или очки в каждом и общий зачёт.</span></span></label><label><input type="radio" name="nfmt" value="hx"><span><b>Фитнес-гонка HYROX</b><span class="note">Всё готово сразу: 8 × (1 км бега + станция), 16 отрезков, итог по времени, штраф, возрастные группы и старт волнами.</span></span></label></div>
-      <div id="nHx" hidden><p class="note" style="margin:4px 0 8px">Категории (можно поменять позже)</p><div class="chk" id="nHxDivs"></div></div>
+      <div id="nHx" hidden><p class="note" style="margin:4px 0 8px">Категории (можно поменять позже)</p><div class="hxd" id="nHxDivs"></div></div>
       <div id="nCf"><p class="note" style="margin:4px 0 8px">Как считать общий зачёт (можно поменять позже)</p>
       <div class="radio" id="nScheme"></div></div>
       <div class="row"><label class="f">Ваше имя и телефон или Telegram — чтобы мы могли помочь, если что-то пойдёт не так<input id="nContact" required maxlength="200" placeholder="Иван, @ivan или +7 900 000-00-00"></label></div>
@@ -180,7 +182,7 @@ dialog.desc th{font:500 14px var(--display);letter-spacing:.06em;text-transform:
 .other{margin-top:16px;border-top:1px solid var(--rule);padding-top:10px}.other h4{font:700 15px var(--display);text-transform:uppercase;letter-spacing:.04em;margin:0 0 6px}.other ul{list-style:none;padding:0;margin:0}.other li{padding:6px 0;border-bottom:1px solid var(--rule)}.other li .note{margin-left:8px}
 .evd{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin:0 0 8px}.evd .chk{margin:0;font-size:14px}
 #regGo{margin-top:14px;background:#fff}
-.regf .row{margin:0 0 10px}.regf label.f{flex:1 1 100%}.regf .hp{position:absolute;left:-9999px}
+dialog.desc .tx.regf{white-space:normal}.regf .row{margin:0 0 10px}.regf label.f{flex:1 1 100%}.regf .hp{position:absolute;left:-9999px}
 .fin{border:2px solid var(--ink);padding:14px;margin:16px 0;display:grid;gap:10px;background:#fff}
 .hl td{vertical-align:top}.hl small{color:var(--muted)}
 #profile .find,.findbox .find{display:flex;gap:8px;margin:0 0 18px;flex-wrap:wrap}#profile .find{margin-top:20px}.find input{flex:1 1 240px;font:inherit;font-size:17px;padding:10px 12px;border:1px solid var(--ink);min-width:0}
@@ -298,6 +300,7 @@ table.ed{border-collapse:collapse;width:100%}
 <div id="print"></div>
 <dialog class="desc" id="regDlg"><h3>Запись на турнир</h3><form class="tx regf" id="regForm">
   <p class="note" id="regNote"></p>
+  <p class="note" id="regFeeNote" hidden></p>
   <div class="row"><label class="f">Фамилия и имя (или название команды)<input id="rName" required maxlength="80" autocomplete="name"></label></div>
   <div class="row"><label class="f">Категория<select id="rDiv" required></select></label></div>
   <div class="row"><label class="f">Клуб<input id="rClub" maxlength="80"></label></div>
@@ -306,6 +309,7 @@ table.ed{border-collapse:collapse;width:100%}
   <div class="row"><label class="f">Телефон или Telegram — увидит только организатор<input id="rContact" required maxlength="200"></label></div>
   <input class="hp" id="rHp" tabindex="-1" autocomplete="off" aria-hidden="true">
   <p class="note" id="regMsg" role="status"></p>
+  <div class="paybox" id="regPayBox" hidden><a class="btn red" id="regPayA" href="#" target="_blank" rel="noopener noreferrer">Оплатить взнос</a><p class="note">Откроется страница оплаты организатора турнира. В комментарии к платежу укажите: <b id="regPayWho"></b>. Организатор отметит оплату, когда увидит платёж.</p></div>
   <div class="ft"><button class="btn red" type="submit" id="regSend">Отправить заявку</button><button class="btn" type="button" id="regClose">Закрыть</button></div>
 </form></dialog>
 <div id="profile" hidden>
@@ -830,7 +834,7 @@ function renderAdmin(){
   if(aTab==='regs'){
     if(REGS==null)loadRegs();
     h=`<p class="note">${regOpen()?'Запись открыта: на странице турнира есть кнопка «Записаться на турнир». QR-код на запись — в «QR-коды для печати».':'Запись сейчас закрыта — включите её во вкладке «Турнир».'} Принятая заявка попадает в список участников; контакт видите только вы.</p>
-    ${REGS==null?'<p class="note">Загружаем…</p>':REGS.length?`<table class="ed stack"><thead><tr><th>Когда</th><th>Участник</th><th>Категория</th><th>Контакт</th><th></th></tr></thead><tbody>${REGS.map(x=>`<tr><td class="note">${esc(new Date(x.ts).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</td><td><b>${esc(x.name)}</b><div class="note">${esc([x.club,x.city].filter(Boolean).join(' · '))}${x.members?'<br>Состав: '+esc(x.members):''}</div></td><td class="cell"><select data-rdiv="${esc(x.id)}" aria-label="Категория">${opt(S.divs,x.div)}</select></td><td>${esc(x.contact)}</td><td style="white-space:nowrap"><button class="btn red" type="button" data-rok="${esc(x.id)}">Принять</button> <button class="btn" type="button" data-rdel="${esc(x.id)}">Отклонить</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">Новых заявок нет.</p>'}`;
+    ${REGS==null?'<p class="note">Загружаем…</p>':REGS.length?`${PAYON()?`<p class="note">Оплачено: <b>${REGS.filter(x=>x.paid).length} из ${REGS.length}</b>${S.t.reg&&S.t.reg.fee?' · взнос '+esc(S.t.reg.fee):''}. Увидели платёж в кабинете платёжного сервиса — нажмите кнопку в колонке «Взнос».</p>`:''}<table class="ed stack"><thead><tr><th>Когда</th><th>Участник</th><th>Категория</th><th>Контакт</th>${PAYON()?'<th>Взнос</th>':''}<th></th></tr></thead><tbody>${REGS.map(x=>`<tr${x.paid?' class="paid"':''}><td class="note">${esc(new Date(x.ts).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</td><td><b>${esc(x.name)}</b><div class="note">${esc([x.club,x.city].filter(Boolean).join(' · '))}${x.members?'<br>Состав: '+esc(x.members):''}</div></td><td class="cell"><select data-rdiv="${esc(x.id)}" aria-label="Категория">${opt(S.divs,x.div)}</select></td><td>${esc(x.contact)}</td>${PAYON()?`<td style="white-space:nowrap"><button class="btn${x.paid?' dark':''}" type="button" data-rpaid="${esc(x.id)}" aria-pressed="${x.paid?'true':'false'}" title="${x.paid?'Отмечено '+esc(new Date(x.paid).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+' — нажмите, чтобы снять':'Нажмите, когда увидите платёж'}">${x.paid?'✓ Оплачено':'Не оплачено'}</button></td>`:''}<td style="white-space:nowrap"><button class="btn red" type="button" data-rok="${esc(x.id)}">Принять</button> <button class="btn" type="button" data-rdel="${esc(x.id)}">Отклонить</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">Новых заявок нет.</p>'}`;
   }
   if(aTab==='hist'){
     if(LOG==null)loadLog();
@@ -860,8 +864,9 @@ function renderAdmin(){
     const rg=S.t.reg||{};
     h=`<div class="fin">${S.t.frozen?`<b>Итоги турнира подведены — ввод результатов закрыт.</b><div><button class="btn" type="button" id="unfinBtn">Открыть ввод снова</button></div>`:`<b>Итоги турнира</b><span class="note">Когда все результаты внесены: ввод для всех закроется, на странице появится «Итоги окончательные», ссылка на результаты сама впишется в календарь Полигона, а бот пришлёт черновик поста с призёрами. Открыть ввод можно в любой момент.</span><div><button class="btn red" type="button" id="finBtn">Подвести итоги и закрыть ввод</button></div>`}</div>
     <div class="fin"><b>Запись участников</b><label class="chk"><input type="checkbox" id="regOn"${rg.on?' checked':''}> Принимать заявки на странице турнира (кнопка «Записаться на турнир»)</label>
-      <div class="row"><label class="f s">Запись до (включительно)<input id="regUntil" type="date" value="${esc(rg.until||'')}"></label><label class="f">Текст для участников<input id="regNoteIn" maxlength="500" value="${esc(rg.note||'')}" placeholder="Взнос, как оплатить, что взять с собой"></label></div>
-      <span class="note">Заявки приходят во вкладку «Заявки», вы принимаете их в список участников.</span></div>
+      <div class="row"><label class="f s">Запись до (включительно)<input id="regUntil" type="date" value="${esc(rg.until||'')}"></label><label class="f">Текст для участников<input id="regNoteIn" maxlength="500" value="${esc(rg.note||'')}" placeholder="Что взять с собой, как добраться"></label></div>
+      <div class="row"><label class="f s">Стартовый взнос<input id="regFee" maxlength="60" value="${esc(rg.fee||'')}" placeholder="2000 ₽"></label><label class="f">Ссылка на оплату<input id="regPay" type="url" maxlength="500" value="${esc(rg.pay||'')}" placeholder="https://… — из ЮKassa, Т-Банка, Продамуса или QR СБП"></label></div>
+      <span class="note">Заявки приходят во вкладку «Заявки», вы принимаете их в список участников. Если указать ссылку на оплату, после отправки заявки участник увидит кнопку «Оплатить взнос» — деньги приходят сразу вам. Оплату сверяйте в своём кабинете и отмечайте во вкладке «Заявки».</span></div>
     <div class="row"><label class="f">Название<input id="tn" value="${esc(S.t.name)}"></label><label class="f s">Дата<input id="td" type="date" value="${esc(S.t.date)}"></label><label class="f">Город<input id="tc" value="${esc(S.t.city)}"></label></div>
     <p class="note" style="margin:8px 0">Логотип или афиша турнира — показывается рядом с названием</p>
     <div class="row" style="align-items:center">${S.t.logo?`<img src="${esc(S.t.logo)}" alt="" style="width:88px;height:88px;object-fit:cover;border:1px solid var(--rule)">`:''}
@@ -921,7 +926,8 @@ P.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
   if(t.id==='aEv'){aEv=t.value;return renderAdmin()}
   if(t.id==='hEv'){hEv=t.value;return renderAdmin()}
-  if(t.id==='regOn'||t.id==='regUntil'||t.id==='regNoteIn')return change(()=>{S.t.reg={on:$('regOn').checked,until:$('regUntil').value,note:$('regNoteIn').value.trim()}},t.id==='regNoteIn');
+  if(t.id==='regPay'){const v=t.value.trim();if(v&&!/^https:\/\/[^\s"'<>]{4,490}$/.test(v)){t.classList.add('bad');setSave('Ссылка на оплату должна начинаться с https://',true);return}t.classList.remove('bad')}
+  if(t.id==='regOn'||t.id==='regUntil'||t.id==='regNoteIn'||t.id==='regFee'||t.id==='regPay')return change(()=>{S.t.reg={on:$('regOn').checked,until:$('regUntil').value,note:$('regNoteIn').value.trim(),fee:$('regFee').value.trim(),pay:$('regPay').value.trim()}},t.id==='regNoteIn'||t.id==='regFee'||t.id==='regPay');
   if(t.dataset.rdiv)return;
   if(['hSt','hDur','hGap'].includes(t.id)){const ev=S.evs.find(e=>e.id===hEv);if(!ev)return;const v=t.value.trim();
     if(t.id==='hSt'){if(v&&tStart(v)==null){t.classList.add('bad');return}return change(()=>{ev.hst=v?hhmm(tStart(v)):''})}
@@ -1000,6 +1006,8 @@ P.addEventListener('click',e=>{
   if(b.id==='unfinBtn'){b.disabled=true;return api({action:'lb_freeze',id:ID,key:KEYV,on:false}).then(r=>{if(!r.ok)throw 0;take(r.data);render(true);setSave('Ввод результатов снова открыт.')}).catch(()=>{b.disabled=false;setSave('Не получилось — попробуйте ещё раз.',true)})}
   if(d.rok){b.disabled=true;const dv=P.querySelector(`[data-rdiv="${CSS.escape(d.rok)}"]`)?.value;
     return api({action:'lb_reg_ok',id:ID,key:KEYV,rid:d.rok,div:dv}).then(r=>{if(!r.ok)throw 0;REGS=REGS.filter(x=>x.id!==d.rok);take(r.data);render(true);setSave('Участник добавлен.')}).catch(()=>{b.disabled=false;setSave('Не получилось принять заявку — обновите страницу.',true)})}
+  if(d.rpaid){const x=REGS&&REGS.find(r=>r.id===d.rpaid);if(!x)return;const was=x.paid;x.paid=was?0:Date.now();renderAdmin();
+    return api({action:'lb_reg_paid',id:ID,key:KEYV,rid:d.rpaid,paid:!was}).then(r=>{if(!r.ok)throw 0;REGS=r.regs;if(aTab==='regs')renderAdmin()}).catch(()=>{x.paid=was;renderAdmin();setSave('Не получилось сохранить отметку об оплате — проверьте интернет.',true)})}
   if(d.rdel){if(!confirm('Отклонить заявку?'))return;b.disabled=true;
     return api({action:'lb_reg_del',id:ID,key:KEYV,rid:d.rdel}).then(r=>{if(!r.ok)throw 0;REGS=r.regs;renderAdmin()}).catch(()=>{b.disabled=false})}
   if(d.lgi){const x=LOG&&LOG.log[+d.lgi];if(!x)return;const ev=S.evs.find(e=>e.id===x.ev);if(!ev||!S.ath.some(a=>a.id===x.ath))return;
@@ -1062,6 +1070,8 @@ function importRows(text){
 async function loadLog(){try{const r=await api({action:'lb_log',id:ID,key:KEYV});LOG=r.ok?{log:r.log||[],snaps:r.snaps||[]}:{log:[],snaps:[]}}catch(e){LOG={log:[],snaps:[]}}if(aTab==='hist')renderAdmin()}
 async function loadRegs(){try{const r=await api({action:'lb_regs',id:ID,key:KEYV});REGS=r.ok?r.regs:[]}catch(e){REGS=[]}if(admin)renderAdmin()}
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+// оплата взноса: ссылка организатора; отметку «оплачено» ставит он сам
+const PAYON=()=>!!(S&&S.t.reg&&(S.t.reg.pay||S.t.reg.fee))||!!(REGS&&REGS.some(x=>x.paid));
 const regOpen=()=>!!(S&&S.t.reg&&S.t.reg.on&&!S.t.frozen&&S.divs.length&&(!S.t.reg.until||today()<=S.t.reg.until));
 // Черновик поста с призёрами по категориям.
 function summaryText(){const t=S.t,M=['🥇','🥈','🥉'],out=['🏆 '+t.name+' — итоги',[dateRu(t.date),t.city].filter(Boolean).join(', ')].filter(Boolean);
@@ -1071,13 +1081,17 @@ function summaryText(){const t=S.t,M=['🥇','🥈','🥉'],out=['🏆 '+t.name+
 $('qrBtn').onclick=()=>{const u=pubUrl(),blk=(h,link,txt)=>`<div class="qrp"><h2>${esc(h)}</h2>${qrSvg(link,340)}<p>${esc(txt)}</p><p>${esc(link)}</p></div>`;
   $('print').innerHTML=`<h1 style="font:700 28px Arial;text-align:center">${esc(S.t.name)}</h1>`+blk('Результаты онлайн',u,'Наведите камеру телефона — таблица обновляется сама')+(regOpen()?blk('Запись на турнир',u+'#reg','Заявку подтвердит организатор'):'')+blk('Экран для зала',u+'&tv=1','Откройте на компьютере у проектора или телевизора');window.print()};
 function openReg(){if(!regOpen())return;$('rDiv').innerHTML='<option value="">— выберите —</option>'+opt(S.divs,'');$('regNote').textContent=(S.t.reg.note||'')+(S.t.reg.until?(S.t.reg.note?' ':'')+'Запись до '+dateRu(S.t.reg.until)+'.':'');
+  const rg=S.t.reg;$('regFeeNote').hidden=!(rg.fee||rg.pay);$('regFeeNote').textContent=(rg.fee?'Стартовый взнос: '+rg.fee+'. ':'')+(rg.pay?'Оплатить можно сразу после отправки заявки — по ссылке организатора.':'Как оплатить — сообщит организатор.');
+  $('regPayBox').hidden=true;$('regForm').querySelectorAll('.row').forEach(x=>x.hidden=false);$('regSend').hidden=false;
   $('regMsg').textContent='';$('regSend').disabled=false;$('regDlg').showModal()}
 $('regGo').onclick=openReg;$('regClose').onclick=()=>$('regDlg').close();
 $('regForm').onsubmit=async e=>{e.preventDefault();const m=$('regMsg'),name=$('rName').value.trim(),dv=$('rDiv').value,contact=$('rContact').value.trim();
   if(name.length<3){m.textContent='Напишите фамилию и имя.';return $('rName').focus()}if(!dv){m.textContent='Выберите категорию.';return $('rDiv').focus()}if(contact.length<3){m.textContent='Оставьте телефон или Telegram.';return $('rContact').focus()}
   $('regSend').disabled=true;m.textContent='Отправляем…';
   try{const r=await api({action:'lb_reg',id:ID,name,div:dv,club:$('rClub').value,city:$('rCity').value,members:$('rMembers').value,contact,hp:$('rHp').value});
-    if(r.ok){m.textContent=r.dup?'Такая заявка уже есть — организатор её увидит.':'Заявка отправлена! Организатор подтвердит её, и вы появитесь в списке участников.';$('regForm').querySelectorAll('input').forEach(x=>{if(x.id!=='rHp')x.value=''})}
+    if(r.ok){const pay=S.t.reg.pay||r.pay||'';m.textContent=r.dup?'Такая заявка уже есть — организатор её увидит.':'Заявка отправлена! Организатор подтвердит её, и вы появитесь в списке участников.';
+      if(pay){$('regPayA').href=pay;$('regPayA').textContent='Оплатить взнос'+(S.t.reg.fee?' — '+S.t.reg.fee:'');$('regPayWho').textContent=name;$('regPayBox').hidden=false;$('regForm').querySelectorAll('.row').forEach(x=>x.hidden=true);$('regFeeNote').hidden=true;$('regSend').hidden=true}
+      $('regForm').querySelectorAll('input').forEach(x=>{if(x.id!=='rHp')x.value=''})}
     else{m.textContent=r.error==='reg_closed'?'Запись уже закрыта.':r.error==='busy'?'Слишком много заявок сразу — попробуйте через несколько минут.':'Не получилось отправить заявку.';$('regSend').disabled=false}}
   catch(x){m.textContent='Нет связи. Попробуйте ещё раз.';$('regSend').disabled=false}};
 /* ---------- страница участника: все старты в лидербордах Полигона ---------- */

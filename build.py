@@ -606,6 +606,8 @@ def tilda_pages():
         for a, b in NO_MAIL:
             h = h.replace(a, b)
         h = tilda_lb_button(h)
+        if name == 'index.html' and LBMAP:  # лидерборды и запись через них — для кнопок во всплывающей карточке турнира
+            h = h.replace('</head>', '<script>window.PG_LB=%s;</script></head>' % json.dumps(LBMAP, ensure_ascii=False).replace('</', '<\\/'), 1)
         # ссылки на каталог и страницы турниров — на этот же домен
         # (одним проходом: SITE тестовой копии сам содержит turniry.thepolygon.ru)
         h = re.sub(r'https?://(turniry\.)?thepolygon\.ru(/(?=["\'#?]))?',
@@ -1164,6 +1166,7 @@ _STORIES = set()
 ORG_PAGES = {}  # ключ организатора → {'slug', 'name', 'events', 'home', 'logo'}
 LOGOS = {}      # ключ организатора → ссылка на логотип (лист «Организаторы» в таблице)
 LBS = {}        # (название, дата) → id лидерборда на thepolygon.ru/lb/
+LBMAP = {}      # id турнира → {'lb': id лидерборда, 'reg': ссылка на запись} — для всплывающей карточки на главной
 LBREG = {}      # id лидерборда → 'open' или дата «запись до», если в лидерборде открыта запись
 
 
@@ -1689,7 +1692,10 @@ def build(events):
     load_lbs()
     _STORIES.clear()
     collect_orgs(events)
+    LBMAP.clear()
     for e in events:
+        if lb_for(e) and not e['past']:
+            LBMAP[e['id']] = {'lb': lb_for(e), 'reg': lb_reg(e)}
         event_page(e, city_pages, events)
         urls.append((ev_url(e), 'weekly' if not e['past'] else 'yearly', '0.8' if not e['past'] else '0.4'))
 

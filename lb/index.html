@@ -1498,7 +1498,7 @@ function openStart(){
   $('loading').hidden=true;$('start').hidden=false;
   $('nScheme').innerHTML=schemeRadios('nsch','places');
   $('nHxDivs').innerHTML=HX_DIVS.map((d,i)=>`<label><input type="checkbox" value="${i}"${d.on?' checked':''}>${esc(d.name)}</label>`).join('');
-  const fmtSync=()=>{const hx=document.querySelector('[name=nfmt]:checked')?.value==='hx';$('nHx').hidden=!hx;
+  const fmtSync=()=>{const hx=document.querySelector('[name=nfmt]:checked')?.value==='hx';
     if(hx&&!$('nName').value.trim())$('nName').placeholder='HYROX Екатеринбург 2027';else if(!hx)$('nName').placeholder='Кубок Урала 2027'};
   $('nFmt').onchange=fmtSync;if(params.get('new')==='hyrox'){document.querySelector('[name=nfmt][value=hx]').checked=true}fmtSync();
   if(params.has('new'))setTimeout(()=>{$('newForm').scrollIntoView({block:'start'});$('nName').focus({preventScroll:true})},50);

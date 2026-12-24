@@ -494,6 +494,7 @@ alt='Полигон - календарь мероприятий по кросс�
   function logo(e) { return e.img ? '<img class="pg-logo" src="' + esc(thumb(e.img)) + '" data-full="' + esc(e.img) + '" alt="" width="40" height="40" loading="lazy" decoding="async" onerror="if(this.dataset.full&&this.src!==this.dataset.full){this.src=this.dataset.full}else{this.remove()}">' : ''; }
   function row(e) {
     var st = statusOf(e), open = !!state.open[e.id];
+    var LB = (e.pid && window.PG_LB && window.PG_LB[e.pid]) || {};
     var fmtTxt = [e.solo && 'личный зачёт', e.team && 'команды'].filter(Boolean).join(' и ');
     var dek = [e.levels.length ? e.levels.join(', ') : 'Все уровни', fmtTxt].filter(Boolean).join(' · ');
     var h = '<article class="pg-row' + (e.end < TODAY ? ' is-past' : '') + '" id="event-' + esc(e.id) + '">' + dayBlock(e) +
@@ -515,7 +516,8 @@ alt='Полигон - календарь мероприятий по кросс�
         '</div><aside>' +
         (e.img ? '<img class="pg-img" src="' + esc(e.img) + '" alt="Афиша: ' + esc(e.title) + '" loading="lazy" onerror="this.remove()">' : '') +
         '<dl class="pg-facts">' + facts + '</dl><div class="pg-actions">' +
-        (e.end >= TODAY && (e.reg || e.link) ? '<a class="pg-btn" href="' + esc(e.reg || e.link) + '" target="_blank" rel="noopener nofollow">Регистрация</a>' : '') +
+        (LB.lb ? '<a class="pg-btn" href="https://thepolygon.ru/lb/?' + esc(LB.lb) + '">Лидерборд онлайн</a>' : '') +
+        (e.end >= TODAY && LB.reg ? '<a class="pg-btn" href="' + esc(LB.reg) + '">Регистрация</a>' : e.end >= TODAY && (e.reg || e.link) ? '<a class="pg-btn" href="' + esc(e.reg || e.link) + '" target="_blank" rel="noopener nofollow">Регистрация</a>' : '') +
         (e.res ? '<a class="pg-btn" href="' + esc(e.res) + '" target="_blank" rel="noopener nofollow">Результаты</a>' : '') +
         (e.link && (e.end < TODAY || (e.reg && e.reg !== e.link)) ? '<a class="pg-btn pg-btn--ghost" href="' + esc(e.link) + '" target="_blank" rel="noopener nofollow">' + (e.end < TODAY ? 'Страница организатора' : 'Анонс организатора') + '</a>' : '') +
         (e.app && MOBILE ? '<a class="pg-btn pg-btn--ghost" href="' + esc(e.app) + '" rel="noopener nofollow">Открыть в приложении circle21</a>' : '') +

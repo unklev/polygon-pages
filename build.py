@@ -825,7 +825,7 @@ def promo_card(e):
     if e['fee']:
         facts.append('Взнос: ' + e['fee'])
     pic = ('<img src="%s" alt="Афиша: %s" loading="lazy">' % (E(e['img']), E(e['title']))) if e['img'] else '<span class="ph">%s</span>' % E(e['title'][:40])
-    btns = (('<a class="btn" data-goal="promo_reg" href="%s" target="_blank" rel="nofollow noopener">Регистрация</a>' % E(reg)) if reg else '') + \
+    btns = reg_btn(e, reg, 'promo_reg') + \
         '<a class="btn ghost" data-goal="promo_open" href="%s">Подробнее</a>' % ev_url(e)
     return ('<article class="pcard"><a class="pimg" href="%s" tabindex="-1" aria-hidden="true">%s</a><div class="pbody"><span class="pbadge">★ Рекомендуем</span>'
             '<a class="t" href="%s">%s</a><div class="meta">%s</div><div class="pacts">%s</div></div></article>') % (
@@ -889,8 +889,8 @@ def event_page(e, city_pages, all_ev):
         acts.append('<a class="btn" data-goal="lb_click" href="https://thepolygon.ru/lb/?id=%s">Лидерборд онлайн</a>' % E(lb))
     if e['res']:
         acts.append('<a class="btn" data-goal="results_click" href="%s" target="_blank" rel="nofollow noopener">Результаты</a>' % E(e['res']))
-    if not e['past'] and reg:
-        acts.append('<a class="btn" data-goal="reg_click" href="%s" target="_blank" rel="nofollow noopener">Регистрация</a>' % E(reg))
+    if not e['past'] and (reg or lb_reg(e)):
+        acts.append(reg_btn(e, reg, 'reg_click'))
     if e['link'] and (e['past'] or e['link'] != reg):
         acts.append('<a class="btn ghost" data-goal="org_click" href="%s" target="_blank" rel="nofollow noopener">%s</a>' % (E(e['link']), 'Страница организатора' if e['past'] else 'Анонс организатора'))
     rk = remind_kind(e)
@@ -1164,6 +1164,7 @@ _STORIES = set()
 ORG_PAGES = {}  # ключ организатора → {'slug', 'name', 'events', 'home', 'logo'}
 LOGOS = {}      # ключ организатора → ссылка на логотип (лист «Организаторы» в таблице)
 LBS = {}        # (название, дата) → id лидерборда на thepolygon.ru/lb/
+LBREG = {}      # id лидерборда → 'open' или дата «запись до», если в лидерборде открыта запись
 
 
 def load_logos():
@@ -1193,6 +1194,7 @@ def _lbnorm(s):
 def load_lbs():
     """Список лидербордов (скрипт таблицы, ?lbs=1). Турнир связывается с лидербордом по названию и дате."""
     LBS.clear()
+    LBREG.clear()
     try:
         req = urllib.request.Request(EXEC_URL + '?lbs=1', headers={'User-Agent': 'Mozilla/5.0 polygon-pages'})
         with urllib.request.urlopen(req, timeout=60) as r:
@@ -1200,6 +1202,8 @@ def load_lbs():
         for x in data if isinstance(data, list) else []:
             if re.fullmatch(r'[a-z0-9-]{1,60}', str(x.get('id', ''))) and x.get('name'):
                 LBS[(_lbnorm(x['name']), str(x.get('date') or ''))] = x['id']
+                if x.get('reg'):
+                    LBREG[x['id']] = str(x['reg'])
     except Exception as ex:
         print('Лидерборды не загрузились:', ex)
 
@@ -1207,6 +1211,23 @@ def load_lbs():
 def lb_for(e):
     n = _lbnorm(e['title'])
     return LBS.get((n, e['start'].isoformat())) or LBS.get((n, ''))
+
+
+def lb_reg(e):
+    """Ссылка на запись в лидерборде Полигона, если организатор открыл там запись (и срок не прошёл)."""
+    lb = lb_for(e)
+    r = LBREG.get(lb or '')
+    if not r or (r != 'open' and r < TODAY.isoformat()):
+        return ''
+    return 'https://thepolygon.ru/lb/?%s#reg' % lb
+
+
+def reg_btn(e, reg, goal, cls='btn'):
+    """Кнопка «Регистрация»: при открытой записи в лидерборде — туда, иначе на ссылку организатора."""
+    lr = lb_reg(e)
+    if lr:
+        return '<a class="%s" data-goal="%s" href="%s">Регистрация</a>' % (cls, goal, E(lr))
+    return ('<a class="%s" data-goal="%s" href="%s" target="_blank" rel="nofollow noopener">Регистрация</a>' % (cls, goal, E(reg))) if reg else ''
 
 
 def _orgnorm(s):

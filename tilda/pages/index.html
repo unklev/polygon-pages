@@ -528,7 +528,8 @@ alt='Полигон - календарь мероприятий по кросс�
     var d = function (x) { return x.getFullYear() + ('0' + (x.getMonth() + 1)).slice(-2) + ('0' + x.getDate()).slice(-2); };
     var end = new Date(e.end.getFullYear(), e.end.getMonth(), e.end.getDate() + 1), det = [];
     if (e.deadline && e.deadline >= TODAY) det.push('Регистрация до ' + fmt(e.deadline, true) + '.');
-    if (e.reg || e.link) det.push('Регистрация: ' + (e.reg || e.link));
+    var LR = (e.pid && window.PG_LB && window.PG_LB[e.pid] || {}).reg;
+    if (LR || e.reg || e.link) det.push('Регистрация: ' + (LR || e.reg || e.link));
     det.push(e.pid ? 'Страница турнира: ' + PAGES + '/t/' + encodeURIComponent(e.pid) + '/' : 'Календарь: https://thepolygon.ru/#event-' + e.id);
     return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(e.title) + '&dates=' + d(e.start) + '/' + d(end) +
       '&details=' + encodeURIComponent(det.join('\n')) + '&location=' + encodeURIComponent(e.city === 'Онлайн' ? 'Онлайн' : (e.place || e.city));

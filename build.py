@@ -429,6 +429,11 @@ dd{margin:2px 0 0;overflow-wrap:anywhere}
 .chips button{font-family:var(--display);font-size:14px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--ink);padding:6px 12px;background:var(--paper);color:var(--ink);cursor:pointer}
 .chips button span{color:var(--red);margin-left:6px}.chips button[aria-pressed=true]{background:var(--ink);color:#fff}.chips button[aria-pressed=true] span{color:#fff}
 a.st.res{text-decoration:none;white-space:nowrap}a.st.res:hover{background:var(--red)}
+.cityorgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:12px}
+.cityorgs a{display:grid;grid-template-columns:40px 1fr;column-gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--rule);text-decoration:none;color:var(--ink)}
+.cityorgs a:hover{border-color:var(--ink)}.cityorgs img,.cityorgs .ol0{grid-row:span 2;width:40px;height:40px;border-radius:50%;object-fit:cover;background:#fff;border:1px solid var(--rule)}
+.cityorgs .ol0{display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:20px;background:var(--ink);color:#fff}
+.cityorgs b{font-weight:600;font-size:15px;line-height:1.25}.cityorgs small{color:var(--muted);font-size:13px}
 .row[hidden],.list[hidden],.month[hidden]{display:none}
 .share{margin-top:18px;padding-top:14px;border-top:1px solid var(--rule)}.share h3{margin:0 0 8px;font-family:var(--display);font-weight:500;font-size:16px;letter-spacing:.06em;text-transform:uppercase}.share-row{display:flex;flex-wrap:wrap;gap:6px}
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--ink);border-left:1px solid var(--ink);margin:24px 0 8px}.kpis div{border-right:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:14px 16px}.kpis b{display:block;font-family:var(--display);font-size:44px;line-height:1;color:var(--red);font-weight:500}.kpis span{font-size:14px;color:var(--muted)}.bars{margin:12px 0}.bar{display:grid;grid-template-columns:150px minmax(0,1fr) 44px;gap:12px;align-items:center;padding:5px 0;border-bottom:1px solid var(--rule)}.bar .bl{font-size:15px}.bar .bt{height:14px;background:var(--rule,#eee)}.bar .bt i{display:block;height:100%;background:var(--red)}.bar b{font-family:var(--display);font-size:18px;font-weight:500;text-align:right}.facts-list{padding-left:20px}.facts-list li{margin:6px 0}@media (max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis b{font-size:34px}.bar{grid-template-columns:110px minmax(0,1fr) 36px}}
@@ -900,17 +905,26 @@ def fee_offer(fee, country):
 
 
 # ---------------- страницы ----------------
+def res_link(e):
+    """Ссылка на результаты прошедшего турнира: протокол из таблицы или лидерборд Полигона."""
+    if e.get('res'):
+        return e['res']
+    lb = lb_for(e) if e.get('past') else ''
+    return ('https://thepolygon.ru/lb/?%s' % lb) if lb else ''
+
+
 def row_html(e):
     c, t = status(e)
-    if e['past'] and e.get('res'):
-        t = 'есть результаты'
+    rl = res_link(e) if e['past'] else ''
     d = e['start']
     day = ('%d–%d' % (d.day, e['end'].day)) if e['end'] != d and e['end'].month == d.month else str(d.day)
     meta = ' · '.join(x for x in [e['city'], e['sport'], ', '.join(e['levels']), ', '.join(e['format'])] if x)
     return ('<li class="row%s"><div class="day">%s<small>%s</small></div><div>%s<a class="t" href="%s">%s</a>'
-            '<div class="meta">%s</div></div><span class="st %s">%s</span></li>') % (
+            '<div class="meta">%s</div></div>%s</li>') % (
         ' promo' if e.get('promo') else '', E(day), E(MONTHS[d.month - 1][:3] + ' ' + str(d.year)),
-        '<span class="pbadge">★ Рекомендуем</span><br>' if e.get('promo') else '', ev_url(e), E(e['title']), E(meta), c, E(t))
+        '<span class="pbadge">★ Рекомендуем</span><br>' if e.get('promo') else '', ev_url(e), E(e['title']), E(meta),
+        ('<a class="st ok res" data-goal="results_click" href="%s"%s>Результаты</a>' % (E(rl), '' if rl.startswith('https://thepolygon.ru/') else ' target="_blank" rel="nofollow noopener"'))
+        if rl else '<span class="st %s">%s</span>' % (c, E(t)))
 
 
 def row_img(e):
@@ -1592,16 +1606,16 @@ def itogi_page(events, year):
     return len(yr)
 
 
-def listing(path, h1, lead, evs, title, desc, extra=''):
+def listing(path, h1, lead, evs, title, desc, extra='', after=''):
     up = [e for e in evs if not e['past']]
     past = sorted([e for e in evs if e['past']], key=lambda e: e['start'], reverse=True)
     body = '<div class="crumbs"><a href="/">Все турниры</a></div><h1>%s</h1><p class="lead">%s</p>%s' % (E(h1), E(lead), extra)
     body += '<section><h2>Предстоящие · %d</h2>%s</section>' % (len(up), list_html(up))
     if past:
         body += '<section><h2>Прошедшие · %d</h2>%s</section>' % (len(past), list_html(past[:60], False))
-    body += cta()
+    body += after + cta()
     items = {'@context': 'https://schema.org', '@type': 'ItemList', 'itemListElement': [
-        {'@type': 'ListItem', 'position': i + 1, 'url': SITE + ev_url(e), 'name': e['title']} for i, e in enumerate(up[:50])]}
+        {'@type': 'ListItem', 'position': i + 1, 'url': SITE + ev_url(e), 'name': e['title']} for i, e in enumerate((up + past)[:50])]}
     og = og_card('/og/%s.png' % (path.strip('/').replace('/', '-') or 'index'), 'Календарь «Полигона»', h1,
                  '%d %s впереди' % (len(up), plural(len(up), 'турнир', 'турнира', 'турниров')) if up else 'Архив турниров') if evs else ''
     write(path, page(path, title, desc, body, og, [items], noindex=not evs))
@@ -1715,6 +1729,67 @@ def join_ru(xs):
     return xs[0] if len(xs) == 1 else ', '.join(xs[:-1]) + ' и ' + xs[-1]
 
 
+CITY_PREP = {
+    'Москва': 'Москве', 'Нижний Новгород': 'Нижнем Новгороде', 'Ростов-на-Дону': 'Ростове-на-Дону', 'Великий Новгород': 'Великом Новгороде',
+    'Набережные Челны': 'Набережных Челнах', 'Чебоксары': 'Чебоксарах', 'Ярославль': 'Ярославле', 'Ставрополь': 'Ставрополе',
+    'Севастополь': 'Севастополе', 'Симферополь': 'Симферополе', 'Тольятти': 'Тольятти', 'Сочи': 'Сочи', 'Иваново': 'Иванове',
+    'Кемерово': 'Кемерове', 'Пушкино': 'Пушкино', 'Одинцово': 'Одинцове', 'Старый Оскол': 'Старом Осколе', 'Нижний Тагил': 'Нижнем Тагиле',
+    'Каменск-Уральский': 'Каменске-Уральском', 'Комсомольск-на-Амуре': 'Комсомольске-на-Амуре', 'Южно-Сахалинск': 'Южно-Сахалинске',
+    'Петропавловск-Камчатский': 'Петропавловске-Камчатском', 'Усть-Мая': 'Усть-Мае', 'Алматы': 'Алматы', 'Ереван': 'Ереване',
+    'Санкт-Петербург': 'Санкт-Петербурге', 'Тверь': 'Твери', 'Абу-Даби': 'Абу-Даби', 'Душанбе': 'Душанбе', 'Великий Устюг': 'Великом Устюге',
+    'Шахты': 'Шахтах', 'Сельцо': 'Сельце', 'Евпатория': 'Евпатории', 'Удомля': 'Удомле', 'Самусь': 'Самуси', 'Оленевка': 'Оленевке',
+    'Малоярославец': 'Малоярославце', 'Пионерский': 'Пионерском', 'Волжский': 'Волжском', 'Арамиль': 'Арамили',
+}
+CITY_PREP_FEM = ('Пермь', 'Казань', 'Тюмень', 'Рязань', 'Астрахань', 'Сызрань', 'Кострома', 'Обь', 'Керчь')
+
+
+def city_prep(c):
+    """«в Екатеринбурге»: предложный падеж для заголовка. Не уверены — None (тогда «— Город»)."""
+    if c in CITY_PREP:
+        return CITY_PREP[c]
+    if ' ' in c or '-' in c or not re.match(r'^[А-ЯЁ][а-яё]+$', c):
+        return None
+    if c in CITY_PREP_FEM and c.endswith('ь'):
+        return c[:-1] + 'и'
+    if re.search(r'[бвгджзклмнпрстфхцчшщ]$', c):
+        return c + 'е'
+    if c.endswith('ий'):
+        return c[:-2] + 'ом'
+    if c.endswith('й'):
+        return c[:-1] + 'е'
+    if re.search(r'[^кгхжчшщц]а$', c):
+        return c[:-1] + 'е'
+    if re.search(r'[кгх]а$', c):
+        return c[:-1] + 'е'
+    if c.endswith('я'):
+        return c[:-1] + 'и' if c.endswith('ия') else c[:-1] + 'е'
+    return None
+
+
+def city_h1(c):
+    p = city_prep(c)
+    return ('Соревнования по кроссфиту в %s' % p) if p else ('Соревнования по кроссфиту — %s' % c)
+
+
+def city_orgs(c, l):
+    """Блок «Кто проводит турниры в городе»: организаторы со страницами на Полигоне."""
+    seen = {}
+    for e in l:
+        k = org_id(e)
+        if k in ORG_PAGES and e['city_short'] == c:
+            seen.setdefault(k, 0)
+            seen[k] += 1
+    if not seen:
+        return ''
+    p = city_prep(c)
+    items = []
+    for k, n in sorted(seen.items(), key=lambda x: (-x[1], ORG_PAGES[x[0]]['name']))[:12]:
+        o = ORG_PAGES[k]
+        logo = ('<img src="%s" alt="" width="40" height="40" loading="lazy">' % E(gimg(o['logo'], 80, 80))) if o.get('logo') else '<span class="ol0">%s</span>' % E(o['name'][:1].upper())
+        items.append('<a href="/org/%s/">%s<b>%s</b><small>%d %s здесь</small></a>' % (o['slug'], logo, E(o['name']), n, plural(n, 'турнир', 'турнира', 'турниров')))
+    return '<section><h2>Кто проводит турниры %s</h2><div class="cityorgs">%s</div></section>' % (E('в ' + p) if p else '— ' + E(c), ''.join(items))
+
+
 def city_lead(c, l):
     """Абзац для страницы города — считается из таблицы при каждой сборке."""
     up = sorted([e for e in l if not e['past']], key=lambda e: e['start'])
@@ -1823,12 +1898,14 @@ def build(events):
     for s, c in city_pages.items():
         l = by_city[c]
         n = sum(1 for e in l if not e['past'])
-        listing('/goroda/%s/' % s, 'Соревнования: %s' % c,
+        cp = city_prep(c)
+        listing('/goroda/%s/' % s, city_h1(c),
                 city_lead(c, l), l,
+                ('Соревнования по кроссфиту и функциональному многоборью в %s — %s | %s' % (cp, season(), BRAND)) if cp else
                 'Соревнования по кроссфиту и функциональному многоборью — %s, %s | %s' % (c, season(), BRAND),
                 'Календарь турниров по кроссфиту, функциональному многоборью и ГТО: %s. Даты, уровни, взносы, ссылки на регистрацию.' % c,
                 '<p><a class="btn ghost" data-goal="city_sub" href="https://t.me/%s?start=c_%s" target="_blank" rel="noopener">'
-                '🔔 Новые турниры в городе %s — в Telegram</a></p>' % (BOT, s[:60], E(c)) + city_near(c, l, ru))
+                '🔔 Новые турниры в городе %s — в Telegram</a></p>' % (BOT, s[:60], E(c)) + city_near(c, l, ru), after=city_orgs(c, l))
         urls.append(('/goroda/%s/' % s, 'daily', '0.7'))
 
     for lv, (s, h1, lead) in LEVELS.items():

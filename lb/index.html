@@ -212,6 +212,19 @@ dialog.desc .tx.regf{white-space:normal}.regf .row{margin:0 0 10px}.regf label.f
 body.tv.slide #tvHeats{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:8px}body.tv.slide #tw,body.tv.slide #heatsView{display:none!important}
 #tvHeats .heat{padding:16px 20px}#tvHeats .heat h3{font-size:30px}#tvHeats .heat td{font-size:24px;padding:8px 6px}#tvHeats .heat td.ln{font-size:30px;width:56px}#tvHeats .heat td small{display:inline;margin-left:12px;font-size:18px}#tvHeats .lbl{font:700 22px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--red);margin-bottom:6px}#tvHeats .heat.nextup+.lbl,#tvHeats .nx .lbl{color:var(--ink)}
 #print{display:none}
+#myOn{background:var(--gray);border-bottom:3px solid var(--ink);padding:18px 0}#myOn h2{font-size:28px;margin:0 0 4px}
+.onev{border-top:1px solid var(--rule);padding:14px 0 6px}.onev:first-of-type{border-top:0}.onev h3{font:700 22px var(--display);text-transform:uppercase;letter-spacing:.03em;margin:0 0 4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.onst{font:600 12px/1 var(--display);letter-spacing:.08em;padding:5px 8px;border:1px solid var(--rule);color:var(--muted)}.onst.open{background:var(--red);border-color:var(--red);color:#fff}.onst.off{background:var(--gray)}
+.onreq{background:var(--pale);padding:8px 10px;margin:8px 0;font-size:14px}.onme{border-left:4px solid var(--rule);padding:8px 10px;margin:8px 0;background:#fff;font-size:15px}.onme.wait{border-color:#e3a008}.onme.ok{border-color:#1f9d55}.onme.pen{border-color:#e3a008}.onme.rej{border-color:var(--red)}
+.onform{margin-top:8px}.onapp textarea,.onq textarea{width:100%;min-height:70px;margin:6px 0}
+.onq{display:grid;gap:10px;margin-top:10px}.onqi{border:1px solid var(--rule);background:#fff;padding:10px 12px;display:grid;gap:6px}.onqi.app{border-color:var(--red)}.onqi .top{display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;justify-content:space-between}
+.onqi .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}.onqi .acts input{min-height:40px}.onqi .acts .f{margin:0}.onqi .st{font:600 12px var(--display);letter-spacing:.06em;text-transform:uppercase}
+.onstat{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin:4px 0 8px}.onstat b{font:700 20px var(--display)}
+.ckrow td{vertical-align:middle}.ck{width:30px;height:30px}.ckbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 0}.ckn{font:700 22px var(--display)}tr.ckin{background:#eef8f1}
+@media print{.cards{display:block}.scard{box-sizing:border-box;height:13.4cm;border:1.5px solid #000;padding:10px 12px;margin:0 0 .4cm;font:12px Arial;page-break-inside:avoid;overflow:hidden}.cards .scard:nth-child(2n){page-break-after:always}
+.scard .sch{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:4px;margin-bottom:6px;font-size:13px}.scard table{width:100%;border-collapse:collapse;margin:4px 0}.scard td{border:1px solid #000;padding:3px 6px;vertical-align:top}
+.scard .sci td b{display:block;font-size:16px}.scard .scn{font:700 20px Arial;margin:6px 0 2px}.scard .scn small{display:block;font:12px Arial;color:#333}.scard .scd{white-space:pre-line;font-size:11px;max-height:3.2cm;overflow:hidden;border:1px dashed #999;padding:4px 6px;margin:4px 0}
+.scard .scl{font-size:11px;margin-top:4px}.scard .scg td{height:1cm}.scard .scr td{height:2.2cm;font-size:11px}.scard .scs td{height:1.1cm;font-size:11px;width:50%}}
 @media print{body>*:not(#print){display:none!important}#print .jsheet{page-break-after:always}#print{display:block}#print h2{font:700 18px Arial;margin:18px 0 6px;text-transform:none}#print table{border-collapse:collapse;width:100%;font:11px Arial}#print td,#print th{border:1px solid #999;padding:3px 5px;text-align:left}}
 body.tv .top,body.tv .bar,body.tv #rules,body.tv main>.note,body.tv #swipe,body.tv #admin{display:none!important}
 body.tv{font-size:20px}body.tv .hero .wrap{padding-top:10px;padding-bottom:10px;gap:4px}body.tv .hero h1{font-size:38px}body.tv .hero .logoimg{width:56px;height:56px}body.tv #tvCat{font-size:30px;margin:4px 0 6px}body.tv .lb td{padding:6px 12px}body.tv .lb .who b{display:inline}body.tv .lb .who span{margin-left:12px;font-size:16px}body.tv .lb .ev b{display:inline}body.tv .lb .ev span{display:inline;margin:0 0 0 10px}body.tv .lb{font-size:20px}body.tv .lb .pl{font-size:34px;width:80px}body.tv .lb td.sk2,body.tv .lb th.sk2{left:80px}body.tv .lb .ev b{font-size:24px}body.tv .lb .tot{font-size:30px}
@@ -244,6 +257,7 @@ body.tv #tw{transition:opacity .35s ease}body.tv #tw.fade{opacity:0}
     <button class="btn" id="regGo" type="button" hidden>Записаться на турнир</button>
     </div></div>
   </div></section>
+  <section id="myOn" hidden><div class="wrap"><div class="pane" id="myOnX"></div></div></section>
   <nav class="bar"><div class="wrap">
     <div class="tabs" id="divTabs" role="group" aria-label="Категории"></div>
     <div class="sexes" id="sexTabs" role="group" aria-label="Пол" hidden></div>
@@ -594,7 +608,7 @@ const TV=params.get('tv')==='1';
 let div=null,q='',sortBy='',swiped=false,aTab='res',aEv=null,aDiv=null,view='table',hEv=null,hCfg={n:6,src:'total',o:'up',fill:'even'};
 const blank=()=>({t:{name:'',date:'',city:'',scheme:'places'},divs:[],evs:[],ath:[],sc:{},done:{}});
 const norm=s=>{s=Object.assign(blank(),s||{});s.sc=s.sc||{};s.done=s.done||{};s.heats=s.heats&&typeof s.heats==='object'?s.heats:{};return s};
-function take(data){S=norm(data.state);REV=data.rev;UPD=data.upd||Date.now();lastOk=Date.now();keepLocal()}
+function take(data){S=norm(data.state);REV=data.rev;UPD=data.upd||Date.now();CHK=data.chk||{};lastOk=Date.now();keepLocal()}
 // Без интернета: у организатора и судьи последняя версия турнира и неотправленные изменения лежат на этом устройстве.
 // Страницу можно закрыть и открыть снова — изменения уйдут, когда появится связь.
 let keepT=0;
@@ -735,6 +749,129 @@ function printHeats(ev){
     const T=heatTimes(ev);return heatOf(ev.id,d.id).h.map((lanes,i)=>{const tt=T&&T.map[d.id+':'+i];return `<h2>${esc(d.name)} · ${HW(ev)} ${i+1}${tt?' · '+hhmm(tt.from)+'–'+hhmm(tt.to):''}</h2><table><thead><tr><th>Дорожка</th><th>№</th><th>Участник</th><th>Клуб, город</th>${(JUDGES||[]).length?'<th>Судья</th>':''}<th>Результат</th></tr></thead><tbody>${lanes.map((id,l)=>{const a=by[id],H=heatOf(ev.id,d.id);return `<tr><td>${l+1}</td><td>${a?esc(a.bib||''):''}</td><td>${a?esc(a.name):'—'}</td><td>${a?esc([a.club,a.city].filter(Boolean).join(', ')):''}</td>${(JUDGES||[]).length?'<td>'+esc(jName(((H.j||[])[i]||[])[l]))+'</td>':''}<td style="width:120px"></td></tr>`}).join('')}</tbody></table>`}).join('')}).join('');
   window.print()}
 
+/* ---------- онлайн-отбор ----------
+ * Комплекс с ev.on {from,to,req}: атлет по личной ссылке #s=<id>.<ключ> присылает результат и видео.
+ * Судья или организатор проверяет: принять / со штрафом / отклонить. В таблицу — только проверенное. */
+let SKEY=null,MY=null,SUBS=null,SUBSL=0,AKEYS=null,ASELF=[],CHK={},onF='wait',onE='',ckOpen=false;
+const onEvs=()=>S.evs.filter(e=>e.on&&e.type!=='race');
+const mskMs=s=>{const m=String(s||'').match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)$/);return m?Date.UTC(+m[1],m[2]-1,+m[3],m[4]-3,+m[5]):null};
+const dtRu=s=>{const m=String(s||'').match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d:\d\d)$/);return m?+m[3]+' '+months[+m[2]-1]+' '+m[4]:''};
+const onText=ev=>(ev.on.from?'с '+dtRu(ev.on.from)+' ':'')+'до '+dtRu(ev.on.to)+' (МСК)';
+const onOpenNow=(ev,now)=>{const a=mskMs(ev.on.from),b=mskMs(ev.on.to);return (a==null||now>=a)&&b!=null&&now<=b};
+const SUBST={wait:'На проверке',ok:'Принят',pen:'Принят со штрафом',rej:'Не принят'};
+const subList=()=>{const out=[],by=Object.fromEntries(S.ath.map(a=>[a.id,a]));for(const ev of onEvs())for(const [aid,s] of Object.entries((SUBS||{})[ev.id]||{})){const a=by[aid];if(a)out.push({ev,a,s,app:!!(s.app&&!s.app.done)})}return out};
+const onCount=()=>{const n=subList().filter(x=>x.s.st==='wait'||x.app).length;return n?' ('+n+')':''};
+function loadSubs(force){if(!KEYV||(!force&&Date.now()-SUBSL<20000))return;SUBSL=Date.now();
+  api({action:'lb_subs',id:ID,key:KEYV}).then(r=>{if(!r.ok)return;const was=JSON.stringify(SUBS);SUBS=r.subs;
+    if(was!==JSON.stringify(SUBS)&&admin&&(aTab==='onl'||aTab==='jv')&&!document.activeElement?.matches('input,select,textarea'))renderAdmin()}).catch(()=>{})}
+function onPane(owner){
+  const E=onEvs();if(!E.length)return '<p class="note">Онлайн-комплексов нет. Включите «Онлайн-отбор» у комплекса во вкладке «Комплексы».</p>';
+  if(!SUBS){loadSubs(true);return '<p class="note">Загружаем отправки…</p>'}
+  loadSubs();const now=Date.now(),L=subList();
+  let h=E.map(ev=>{const m=L.filter(x=>x.ev.id===ev.id),c=k=>m.filter(x=>x.s.st===k).length,need=S.ath.filter(a=>evIn(ev,a.div)).length;
+    return `<div class="onev"><h3>${esc(ev.name)} <span class="onst${onOpenNow(ev,now)?' open':mskMs(ev.on.to)<now?' off':''}">${onOpenNow(ev,now)?'Сдача открыта':mskMs(ev.on.to)<now?'Сдача закрыта':'Ещё не началась'}</span></h3><p class="note">${esc(onText(ev))}</p>
+    <div class="onstat"><span>Прислали <b>${m.length}</b> из ${need}</span><span>На проверке <b>${c('wait')}</b></span><span>Приняты <b>${c('ok')+c('pen')}</b></span><span>Отклонены <b>${c('rej')}</b></span>${m.some(x=>x.app)?`<span style="color:var(--red)">Апелляции <b>${m.filter(x=>x.app).length}</b></span>`:''}</div></div>`}).join('');
+  const F={wait:'На проверке',app:'Апелляции',done:'Проверенные',all:'Все'},sel=L.filter(x=>(!onE||x.ev.id===onE)&&(onF==='all'||(onF==='wait'?x.s.st==='wait':onF==='app'?x.app:x.s.st!=='wait'))).sort((x,y)=>(y.app-x.app)||(x.s.ts-y.s.ts));
+  h+=`<div class="row" style="margin-top:10px"><label class="f s">Показать<select id="onF">${Object.entries(F).map(([k,n])=>`<option value="${k}"${k===onF?' selected':''}>${n}</option>`).join('')}</select></label>${E.length>1?`<label class="f s">Комплекс<select id="onE"><option value="">все</option>${E.map(e=>`<option value="${e.id}"${e.id===onE?' selected':''}>${esc(e.name)}</option>`).join('')}</select></label>`:''}<button class="btn" type="button" id="onReload" style="align-self:flex-end">Обновить</button></div>
+  <div class="onq">${sel.map(x=>{const {ev,a,s}=x,dn=S.divs.find(d=>d.id===a.div)?.name||'',lock=x.app&&!owner;
+    return `<div class="onqi${x.app?' app':''}"><div class="top"><div><b>${a.bib?'№'+esc(a.bib)+' ':''}${esc(a.name)}</b> <span class="note">${esc(dn)} · ${esc(ev.name)}</span></div><span class="st">${SUBST[s.st]}${s.by&&s.st!=='wait'?' · '+esc(s.by):''}</span></div>
+    <div>Результат атлета: <b>${esc(s.r||raw(ev,s.v))}</b>${s.fv&&s.st==='pen'?' → засчитано <b>'+esc(raw(ev,s.fv))+'</b>':''} · <a class="btn" href="${esc(s.video)}" target="_blank" rel="noopener noreferrer">▶ Открыть видео</a> <span class="note">отправлено ${new Date(s.ts).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}${s.n>1?' · отправка №'+s.n:''}</span></div>
+    ${s.note?`<div class="note">Комментарий атлета: ${esc(s.note)}</div>`:''}${s.why?`<div class="note">Причина: ${esc(s.why)}</div>`:''}${s.app?`<div style="color:var(--red)">Апелляция: «${esc(s.app.text)}»${s.app.done?' — рассмотрена':''}</div>`:''}
+    ${lock?'<p class="note">Решение по апелляции принимает организатор.</p>':`<div class="acts"><label class="f s">Засчитать<input data-onfv="${ev.id}:${a.id}" value="${esc(raw(ev,s.st==='pen'&&s.fv?s.fv:s.v))}" style="width:130px"></label><label class="f" style="flex:1 1 220px">Причина (для штрафа и отказа)<input data-onwhy="${ev.id}:${a.id}" value="${esc(s.why||'')}" placeholder="например: не видно веса снаряда"></label>
+      <button class="btn red" type="button" data-onrv="ok" data-k="${ev.id}:${a.id}">Принять</button><button class="btn" type="button" data-onrv="pen" data-k="${ev.id}:${a.id}">Со штрафом</button><button class="btn" type="button" data-onrv="rej" data-k="${ev.id}:${a.id}">Отклонить</button></div>`}</div>`}).join('')||'<p class="note">'+(onF==='wait'?'Новых отправок на проверке нет.':'Здесь пусто.')+'</p>'}</div><div class="msg" id="onMsg"></div>`;
+  if(owner){const done=new Set(L.map(x=>x.ev.id+':'+x.a.id)),miss=S.ath.filter(a=>E.some(ev=>evIn(ev,a.div)&&!done.has(ev.id+':'+a.id)));
+    h+=`<h3 style="margin-top:22px">Личные ссылки атлетов</h3><p class="note">По личной ссылке атлет видит комплексы, сроки и требования, отправляет результат и видео, получает решение. Атлеты, принятые через заявку с подключённым Telegram, получают ссылку от бота сами${ASELF.length?' (сейчас таких '+ASELF.length+')':''}. Остальным отправьте ссылку сами — каждому свою.</p>
+    ${AKEYS?`<div class="row"><button class="btn" type="button" id="akCopy">Скопировать все ссылки</button><button class="btn" type="button" id="akXl">Скачать Excel</button></div><table class="ed"><tbody>${S.ath.filter(a=>E.some(ev=>evIn(ev,a.div))).map(a=>`<tr><td>${a.bib?'№'+esc(a.bib)+' ':''}${esc(a.name)}<div class="note">${esc(S.divs.find(d=>d.id===a.div)?.name||'')}${ASELF.includes(a.id)?' · ✓ Telegram':''}</div></td><td style="width:140px"><button class="btn" type="button" data-akc="${a.id}">Копировать</button></td></tr>`).join('')}</tbody></table>`:'<button class="btn" type="button" id="akLoad">Показать ссылки атлетов</button>'}
+    ${miss.length?`<p class="note" style="margin-top:12px">Ещё не прислали (${miss.length}): ${esc(miss.slice(0,60).map(a=>short(a.name)).join(', '))}${miss.length>60?'…':''}</p>`:''}`}
+  return h}
+function onJudgeBlock(){const mine=onEvs().filter(ev=>!SCOPE?.ev||SCOPE.ev===ev.id);if(!mine.length)return '';
+  return `<div class="pane" style="margin-bottom:14px"><h3 style="margin-top:0">Онлайн-отбор: проверка видео</h3>${onPane(false)}</div>`}
+const akUrl=aid=>location.origin+'/lb/?'+ID+'#s='+aid+'.'+AKEYS[aid];
+function loadAKeys(){return api({action:'lb_akeys',id:ID,key:KEYV}).then(r=>{if(!r.ok)throw 0;AKEYS=r.keys;ASELF=r.self||[];renderAdmin()}).catch(()=>setSave('Не получилось загрузить ссылки — проверьте интернет.',true))}
+function onReview(btn){const [ev,ath]=btn.dataset.k.split(':'),st=btn.dataset.onrv,E=S.evs.find(e=>e.id===ev),m=$('onMsg');
+  const fvI=document.querySelector(`[data-onfv="${btn.dataset.k}"]`),why=(document.querySelector(`[data-onwhy="${btn.dataset.k}"]`)?.value||'').trim();
+  let v=null;if(st==='pen'){const p=parse(E,fvI.value);if(!p.ok||!p.v||p.v.s){m.textContent=p.err||'Впишите засчитанный результат со штрафом.';fvI.focus();return}v=p.v}
+  if(st!=='ok'&&why.length<3){m.textContent='Напишите причину — атлет её увидит.';document.querySelector(`[data-onwhy="${btn.dataset.k}"]`)?.focus();return}
+  btn.disabled=true;m.textContent='Сохраняем…';
+  api({action:'lb_sub_review',id:ID,key:KEYV,ev,ath,st,v,why}).then(r=>{if(!r.ok)throw r;SUBS=r.subs;const sv=r.data.state.sc[ev]||{},sc=(S.sc[ev]??={});if(sv[ath])sc[ath]=sv[ath];else delete sc[ath];REV=Math.max(REV,r.data.rev||0);
+    setSave(st==='ok'?'Результат принят.':st==='pen'?'Принят со штрафом.':'Отклонено.');renderBoard();renderAdmin()})
+  .catch(x=>{btn.disabled=false;m.textContent={appeal_owner:'По апелляции решает организатор.',frozen:'Итоги турнира уже окончательные.',no_why:'Напишите причину.',bad_value:'Результат не распознан.',forbidden:'Это не ваш комплекс или категория.'}[x&&x.error]||'Не получилось — проверьте интернет.'})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-onrv],#onReload,#akLoad,#akCopy,#akXl,[data-akc]');if(!b||!$('admin').contains(b))return;
+  if(b.dataset.onrv)return onReview(b);
+  if(b.id==='onReload'){SUBSL=0;loadSubs(true);return}
+  if(b.id==='akLoad'){b.disabled=true;return loadAKeys()}
+  const E=onEvs(),L=S.ath.filter(a=>E.some(ev=>evIn(ev,a.div)));
+  if(b.dataset.akc){const a=S.ath.find(x=>x.id===b.dataset.akc);return copy(a.name+' — '+akUrl(a.id),b)}
+  if(b.id==='akCopy')return copy(L.map(a=>a.name+' — '+akUrl(a.id)).join('\n'),b);
+  if(b.id==='akXl'){const rows=[[{v:'№',s:2},{v:'Участник',s:2},{v:'Категория',s:2},{v:'Личная ссылка',s:2}],...L.map(a=>[a.bib||'',a.name,S.divs.find(d=>d.id===a.div)?.name||'',akUrl(a.id)])];
+    const blob=xlsxBlob([{name:'Онлайн-отбор',rows,widths:[8,32,24,70]}]),x=document.createElement('a');x.href=URL.createObjectURL(blob);x.download='Ссылки атлетов '+(S.t.name||ID).replace(/[\\/:*?"<>|]/g,'')+'.xlsx';document.body.appendChild(x);x.click();setTimeout(()=>{URL.revokeObjectURL(x.href);x.remove()},1500)}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='onF'){onF=t.value;renderAdmin()}else if(t.id==='onE'){onE=t.value;renderAdmin()}});
+// личная страница атлета
+async function openMy(s){SKEY=s;store.set('lb-skey:'+ID,s);$('myOn').hidden=false;$('myOnX').innerHTML='<p class="note">Загружаем вашу страницу онлайн-отбора…</p>';
+  try{const r=await api({action:'lb_my',id:ID,s});if(!r.ok)throw r;MY=r;renderMy()}
+  catch(e){if(e&&e.error==='bad_key'){try{localStorage.removeItem('lb-skey:'+ID)}catch(x){}}$('myOnX').innerHTML='<p class="note">'+(e&&e.error==='bad_key'?'Личная ссылка не действует — возможно, вас перенесли в другую категорию или удалили из турнира. Попросите у организатора новую.':'Не получилось загрузить страницу — проверьте интернет и обновите её.')+'</p>'}}
+function renderMy(){const r=MY,a=r.ath;
+  let h=`<h2>Онлайн-отбор — ${esc(a.name)}</h2><p class="note">${esc(r.divName)}${a.bib?' · №'+esc(a.bib):''} · «${esc(r.t.name)}». Это ваша личная страница: не пересылайте ссылку — по ней сдают результат от вашего имени.</p>`;
+  if(!r.tg)h+=`<p><a class="btn" href="${esc(tgStart('ls_'+SKEY.split('.')[1]+'_'+ID))}" target="_blank" rel="noopener">🔔 Уведомления в Telegram</a> <span class="note">напомню о сроках и сообщу решение судьи</span></p>`;
+  if(!r.evs.length)h+='<p class="note">В вашей категории онлайн-комплексов нет.</p>';
+  h+=r.evs.map(ev=>{const s=r.my[ev.id],st=s?s.st:'',canApp=s&&(st==='rej'||st==='pen')&&!s.app&&s.rts&&r.now-s.rts<864e5,from=mskMs(ev.on.from);
+    const win=ev.open?'<span class="onst open">Сдача открыта</span>':from&&r.now<from?'<span class="onst">Ещё не началась</span>':'<span class="onst off">Сдача закрыта</span>';
+    return `<div class="onev"><h3>${esc(ev.name)} ${win}</h3><p class="note">${esc(onText(ev))}${ev.type==='time'&&ev.cap?' · тайм-кап '+clock(ev.cap):''}${ev.type==='max'&&ev.unit?' · '+esc(ev.unit):''}</p>
+    ${ev.desc?`<details><summary>Комплекс</summary><div class="tx" style="white-space:pre-line">${esc(ev.desc)}</div></details>`:''}
+    ${ev.on.req?`<p class="onreq"><b>Требования к видео:</b> ${esc(ev.on.req)}</p>`:''}
+    ${s?`<div class="onme ${st}"><b>${SUBST[st]}</b>: ${esc(s.r||raw(ev,s.v))}${st==='pen'&&s.fv?' → засчитано '+esc(raw(ev,s.fv)):''} · <a href="${esc(s.video)}" target="_blank" rel="noopener noreferrer">видео</a> · отправлено ${new Date(s.ts).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}${s.n>1?' (отправка №'+s.n+')':''}${s.why?'<br>Причина: '+esc(s.why):''}${s.app?'<br>Апелляция: «'+esc(s.app.text)+'» — '+(s.app.done?'рассмотрена':'ждёт решения организатора'):''}</div>`:''}
+    ${canApp?`<details class="onapp"><summary class="btn">Обжаловать решение</summary><textarea data-apptx="${ev.id}" maxlength="500" placeholder="Почему вы не согласны с решением"></textarea><button class="btn dark" type="button" data-app="${ev.id}">Отправить апелляцию</button> <span class="note">Решение примет организатор.</span></details>`:''}
+    ${ev.open&&!r.t.frozen?`<div class="onform"><div class="row"><label class="f s">Результат<input data-onr="${ev.id}" value="${esc(s?s.r:'')}" placeholder="${ev.type==='time'?'9:45 или CAP+15':'число'}${ev.tb?' / тай-брейк':''}" autocomplete="off"></label><label class="f">Ссылка на видео<input data-onv="${ev.id}" value="${esc(s?s.video:'')}" placeholder="YouTube, VK Видео, Rutube, Яндекс Диск — доступ по ссылке" inputmode="url"></label></div><label class="f">Комментарий судье (необязательно)<input data-onn="${ev.id}" value="${esc(s?s.note||'':'')}" maxlength="300"></label><button class="btn red" type="button" data-onsend="${ev.id}">${s?'Отправить заново':'Отправить на проверку'}</button> <span class="note" data-onmsg="${ev.id}">${s?'Засчитывается последняя отправка: после новой отправки судья проверит её заново.':'В таблице результат появится после проверки судьёй.'}</span></div>`:''}</div>`}).join('');
+  $('myOnX').innerHTML=h}
+$('myOnX').addEventListener('click',async e=>{const b=e.target.closest('[data-onsend],[data-app]');if(!b)return;
+  if(b.dataset.onsend){const id=b.dataset.onsend,ev=MY.evs.find(x=>x.id===id),m=$('myOnX').querySelector(`[data-onmsg="${id}"]`),q=k=>$('myOnX').querySelector(`[data-on${k}="${id}"]`).value.trim();
+    const rv=q('r'),vid=q('v'),note=q('n'),p=parse(ev,rv);
+    if(!rv||!p.ok||!p.v||p.v.s){m.textContent=rv?p.err||'Результат не распознан.':'Впишите результат.';return}
+    if(!/^https:\/\/\S{6,}$/.test(vid)){m.textContent='Вставьте ссылку на видео — она начинается с https://';return}
+    b.disabled=true;m.textContent='Отправляем…';
+    try{const r=await api({action:'lb_sub',id:ID,s:SKEY,ev:id,r:rv,v:p.v,video:vid,note});if(!r.ok)throw r;MY=r;renderMy();const x=$('myOnX').querySelector(`[data-onmsg="${id}"]`);if(x)x.textContent='Отправлено! Судья проверит видео — решение появится здесь'+(MY.tg?' и придёт в Telegram':'')+'.'}
+    catch(x){b.disabled=false;m.textContent={closed:'Окно сдачи закрыто.',bad_value:'Результат не распознан.',bad_video:'Ссылка на видео должна начинаться с https://',frozen:'Итоги турнира уже окончательные.',bad_key:'Ссылка не действует — спросите организатора.'}[x&&x.error]||'Нет связи — попробуйте ещё раз.'}}
+  if(b.dataset.app){const id=b.dataset.app,tx=$('myOnX').querySelector(`[data-apptx="${id}"]`).value.trim();if(tx.length<3)return;b.disabled=true;
+    try{const r=await api({action:'lb_sub_app',id:ID,s:SKEY,ev:id,text:tx});if(!r.ok)throw r;MY=r;renderMy()}catch(x){b.disabled=false;alert(x&&x.error==='no_appeal'?'Обжаловать можно в течение суток после решения и только один раз.':'Не получилось отправить — проверьте интернет.')}}});
+
+/* ---------- явка ---------- */
+// отметки ставят и судьи: перед показом и перед DNS берём свежие с сервера
+let CHKL=0;
+function ckFresh(force){if(!force&&Date.now()-CHKL<15000)return Promise.resolve();CHKL=Date.now();
+  return fetch(API+'?lb='+encodeURIComponent(ID)+'&_='+Date.now()).then(r=>r.json()).then(d=>{if(!d||!d.state)return;const was=JSON.stringify(CHK);CHK=d.chk||{};
+    if(was!==JSON.stringify(CHK)&&admin&&(aTab==='chk'||aTab==='jv')&&!document.activeElement?.matches('input[type=search],textarea'))renderAdmin()}).catch(()=>{})}
+function ckCount(){const n=document.getElementById('ckN');if(!n)return;const L=S.ath.filter(a=>a.div===aDiv);n.textContent=L.filter(a=>CHK[a.id]).length+' из '+L.length;
+  const all=document.getElementById('ckAll');if(all)all.textContent=Object.keys(CHK).filter(id=>S.ath.some(a=>a.id===id)).length+' из '+S.ath.length}
+function ckHtml(owner){if(!S.divs.length)return '';const L=S.ath.filter(a=>a.div===aDiv).sort((x,y)=>(+x.bib||1e9)-(+y.bib||1e9)||x.name.localeCompare(y.name,'ru'));
+  return `<p class="note">Отмечайте, кто пришёл на старт — по фамилии или стартовому номеру. Отметки видят организатор и все судьи.${owner?' Неявившимся можно разом поставить DNS: они получат «не вышел на старт» во всех ещё не сыгранных комплексах и освободят дорожки в забегах.':''}</p>
+  <div class="row"><label class="f">Категория<select id="aDiv">${opt(S.divs,aDiv)}</select></label></div>
+  <div class="ckbar"><span>Отметились: <span class="ckn" id="ckN">${L.filter(a=>CHK[a.id]).length} из ${L.length}</span></span><span class="note">всего по турниру: <span id="ckAll">${S.ath.filter(a=>CHK[a.id]).length} из ${S.ath.length}</span></span>${owner?'<button class="btn" type="button" id="ckDns">Неявившимся в категории — DNS</button>':''}</div>
+  <input class="rfind" id="rFind" type="search" placeholder="Фамилия или номер" aria-label="Найти участника" autocomplete="off" inputmode="search">
+  <table class="ed"><tbody>${L.map(a=>`<tr class="ckrow${CHK[a.id]?' ckin':''}" data-q="${esc((a.name+' '+(a.bib||'')+' '+a.club).toLowerCase())}"><td style="width:46px"><input class="ck" type="checkbox" data-ci="${esc(a.id)}"${CHK[a.id]?' checked':''} aria-label="Пришёл: ${esc(a.name)}"></td><td>${a.bib?`<b>№${esc(a.bib)}</b> `:''}${esc(a.name)}<div class="note">${esc([a.club,a.city].filter(Boolean).join(' · '))}</div></td><td class="note" style="width:70px">${CHK[a.id]?hm(CHK[a.id]):''}</td></tr>`).join('')||'<tr><td class="note">В категории нет участников.</td></tr>'}</tbody></table>`}
+document.addEventListener('click',async e=>{const s=e.target.closest('details.ckj>summary');if(s){ckFresh();setTimeout(()=>{ckOpen=s.parentElement.open;ckCount()},0)}
+  const b=e.target.closest('#ckDns');if(!b)return;
+  b.disabled=true;await ckFresh(true);b.disabled=false;
+  const L=S.ath.filter(a=>a.div===aDiv&&!CHK[a.id]);if(!L.length){alert('В этой категории отметились все.');return}
+  const E=S.evs.filter(ev=>evIn(ev,aDiv)&&!ev.on),todo=[];L.forEach(a=>E.forEach(ev=>{if(!(S.sc[ev.id]||{})[a.id])todo.push([ev.id,a.id])}));
+  if(!confirm('Не отметились '+L.length+': '+L.slice(0,8).map(a=>short(a.name)).join(', ')+(L.length>8?'…':'')+'.\n\nПоставить им DNS ('+todo.length+' результатов) и убрать их из забегов?'))return;
+  todo.forEach(([ev,ath])=>{(S.sc[ev]??={})[ath]={s:'dns'};push({kind:'score',ev,ath,v:{s:'dns'}})});
+  const ids=new Set(L.map(a=>a.id));change(()=>{for(const evH of Object.values(S.heats||{})){const H=evH[aDiv];if(H)H.h=H.h.map(l=>l.map(id=>ids.has(id)?'':id))}});
+  setSave('DNS поставлен: '+L.length+' уч. Свободные дорожки можно заполнить кнопкой «Сформировать заново» во вкладке «Забеги».')});
+
+/* ---------- карточки судей ---------- */
+function printCards(evs,f){const by=Object.fromEntries(S.ath.map(a=>[a.id,a])),cards=[];
+  evs.forEach(ev=>{const T=heatTimes(ev);S.divs.forEach(d=>{const H=heatOf(ev.id,d.id);if(!H)return;H.h.forEach((lanes,i)=>lanes.forEach((id,l)=>{const a=by[id];if(!a||(f&&!f(H,i,l)))return;cards.push({ev,a,d,i,l,tt:T&&T.map[d.id+':'+i],j:jName(((H.j||[])[i]||[])[l])})}))})});
+  if(!cards.length){alert(f?'Вас пока не поставили на дорожки.':'Сначала сформируйте забеги.');return}
+  const box=n=>'<td></td>'.repeat(n);
+  $('print').innerHTML='<div class="cards">'+cards.map(c=>{const ev=c.ev;return `<div class="scard"><div class="sch"><b>${esc(S.t.name)}</b><span>${esc(ev.name)}</span></div>
+  <table class="sci"><tr><td>Категория<b>${esc(c.d.name)}</b></td><td>${HW(ev)}<b>${c.i+1}</b></td><td>Дорожка<b>${c.l+1}</b></td><td>Старт<b>${c.tt?hhmm(c.tt.from):'—'}</b></td></tr></table>
+  <div class="scn">${c.a.bib?'№'+esc(c.a.bib)+' · ':''}${esc(c.a.name)}<small>${esc([c.a.club,c.a.city].filter(Boolean).join(' · '))}</small></div>
+  ${ev.desc?`<div class="scd">${esc(ev.desc.slice(0,700))}</div>`:''}
+  <div class="scl">Раунды / повторения</div><table class="scg"><tr>${box(10)}</tr><tr>${box(10)}</tr><tr>${box(10)}</tr><tr>${box(10)}</tr></table>
+  <table class="scr"><tr><td>Результат${ev.type==='time'?' — время или CAP+сколько не успел'+(ev.cap?' (кап '+clock(ev.cap)+')':''):ev.unit?' ('+esc(ev.unit)+')':''}</td>${ev.tb?'<td style="width:35%">Тай-брейк</td>':''}</tr></table>
+  <table class="scs"><tr><td>Подпись атлета</td><td>Судья${c.j?': '+esc(c.j):''} / подпись</td></tr></table></div>`}).join('')+'</div>';
+  window.print()}
+
 function change(fn,soft){
   const {sc,...rest}=S;hist.push({k:'s',st:JSON.stringify(rest)});if(hist.length>40)hist.shift();
   fn();UPD=Date.now();keepLocal();if(soft){renderBoard();$('undo').disabled=false}else render(true);
@@ -802,7 +939,7 @@ function renderBoard(){
 }
 
 /* ---------- панель организатора ---------- */
-const ATABS=[['res','Результаты'],['ath','Участники'],['evs','Комплексы'],['divs','Категории'],['heats','Забеги'],['jud','Судьи'],['regs','Заявки'],['hist','История'],['t','Турнир']];
+const ATABS=[['res','Результаты'],['ath','Участники'],['evs','Комплексы'],['divs','Категории'],['heats','Забеги'],['onl','Онлайн-отбор'],['chk','Явка'],['jud','Судьи'],['regs','Заявки'],['hist','История'],['t','Турнир']];
 const isOwner=()=>ROLE==='owner';
 // что можно судье: свой комплекс и своя категория (пусто — все)
 const myEvs=()=>S.evs.filter(e=>isOwner()||!SCOPE?.ev||e.id===SCOPE.ev);
@@ -821,7 +958,8 @@ function renderAdmin(){
   if(!isOwner())aTab='jv';else if(aTab==='jv')aTab='res';
   else if(!aTab||(aTab==='res'&&!S.evs.length))aTab=S.divs.length?(S.evs.length?(S.ath.length?'res':'ath'):'evs'):'divs';
   $('aTabs').hidden=!isOwner();$('aIntro').hidden=!isOwner();
-  $('aTabs').innerHTML=ATABS.map(([k,n])=>`<button class="btn${k===aTab?' dark':''}" type="button" data-a="${k}">${n}${k==='regs'&&REGS&&REGS.length?' ('+REGS.length+')':''}</button>`).join('');
+  if(aTab==='onl'&&!onEvs().length)aTab='evs';
+  $('aTabs').innerHTML=ATABS.filter(([k])=>k!=='onl'||onEvs().length).map(([k,n])=>`<button class="btn${k===aTab?' dark':''}" type="button" data-a="${k}">${n}${k==='regs'&&REGS&&REGS.length?' ('+REGS.length+')':''}${k==='onl'&&SUBS?onCount():''}</button>`).join('');
   const ME=myEvs(),MD=myDivs();
   if(!ME.some(e=>e.id===aEv))aEv=ME[0]?.id;if(!MD.some(d=>d.id===aDiv))aDiv=(MD.some(d=>d.id===div)?div:MD[0]?.id);
   let h='';
@@ -829,8 +967,10 @@ function renderAdmin(){
   if(aTab==='jv'){
     if(isStJ(SCOPE||{})){h=stationView(SCOPE).replace('</p>',' <a class="btn" href="'+esc(tgJ('#j='+KEYV))+'" target="_blank" rel="noopener">🔔 Напоминания в Telegram</a></p>'+liveBox());$('aPane').innerHTML=h;return}
     const me=SCOPE?.id,rows=laneRows((H,i,l,id)=>!!id&&((H.j||[])[i]||[])[l]===me).filter(r=>r.a);
-    h=`${liveBox()}<p class="note">Здесь ваши дорожки во всех забегах. Результаты вносит организатор.${rows.length?' <button class="btn" type="button" id="jvPrint">Распечатать мой лист</button>':''} <a class="btn" href="${esc(tgJ('#j='+KEYV))}" target="_blank" rel="noopener">🔔 Напоминания в Telegram</a></p>${rows.length?`<div class="jcards">${rows.map(r=>`<div class="jcard"><div class="jln">Дорожка<b>${r.l+1}</b></div><div><div class="jat">${r.a?esc(short(r.a.name))+(r.a.bib?' <span class="note">№'+esc(r.a.bib)+'</span>':''):'<span class="note">дорожка свободна</span>'}</div><div class="note">${esc(r.ev.name)} · ${esc(r.d.name)} · <b>Забег ${r.i+1}</b>${r.tt?' · '+hhmm(r.tt.from):''}</div></div></div>`).join('')}</div>`:'<p class="note">Вас пока не поставили ни в один забег. Когда организатор сформирует забеги, они появятся здесь.</p>'}`;
+    h=`${onJudgeBlock()}${liveBox()}<p class="note">Здесь ваши дорожки во всех забегах. Результаты вносит организатор.${rows.length?' <button class="btn" type="button" id="jvPrint">Распечатать мой лист</button> <button class="btn" type="button" id="jvCards">Карточки моих дорожек</button>':''} <a class="btn" href="${esc(tgJ('#j='+KEYV))}" target="_blank" rel="noopener">🔔 Напоминания в Telegram</a></p>${rows.length?`<div class="jcards">${rows.map(r=>`<div class="jcard"><div class="jln">Дорожка<b>${r.l+1}</b></div><div><div class="jat">${r.a?esc(short(r.a.name))+(r.a.bib?' <span class="note">№'+esc(r.a.bib)+'</span>':''):'<span class="note">дорожка свободна</span>'}</div><div class="note">${esc(r.ev.name)} · ${esc(r.d.name)} · <b>Забег ${r.i+1}</b>${r.tt?' · '+hhmm(r.tt.from):''}</div></div></div>`).join('')}</div>`:'<p class="note">Вас пока не поставили ни в один забег. Когда организатор сформирует забеги, они появятся здесь.</p>'}<details class="ckj"${aDiv&&ckOpen?' open':''}><summary class="btn">Отметить явку участников</summary>${ckHtml(false)}</details>`;
   }
+  if(aTab==='onl')h=onPane(true);
+  if(aTab==='chk'){h=S.divs.length?ckHtml(true):needDiv;ckFresh()}
   if(aTab==='res'){
     const MEd=ME.filter(e=>evIn(e,aDiv));if(!MEd.some(e=>e.id===aEv))aEv=MEd[0]?.id;
     const ev=MEd.find(e=>e.id===aEv);
@@ -856,7 +996,7 @@ function renderAdmin(){
     const UN=S.evs.some(e=>e.type==='max');
     h=`${S.evs.length?`<table class="ed stack"><thead><tr><th>Комплекс</th><th>Как считается</th><th>Тайм-кап</th>${UN?'<th>Единица</th>':''}<th title="Снимите галочку, чтобы комплекс не шёл в общий зачёт (например, разминочный или отдельная номинация)">В зачёт</th><th></th></tr></thead><tbody>${S.evs.map((e,i)=>`<tr class="evm"><td class="cell"><input data-ef="name" data-id="${e.id}" value="${esc(e.name)}" aria-label="Название"></td><td class="cell"><select data-ef="type" data-id="${e.id}" aria-label="Как считается">${Object.entries(TYPES).map(([k,n])=>`<option value="${k}"${k===e.type?' selected':''}>${n}</option>`).join('')}</select></td><td class="cell">${e.type==='race'?`<span class="note">${segsOf(e).length} отрезков</span>`:e.type==='time'?`<input data-ef="cap" data-id="${e.id}" value="${e.cap?clock(e.cap):''}" placeholder="12:00" aria-label="Тайм-кап">`:''}</td>${UN?`<td class="cell">${e.type==='max'?`<input data-ef="unit" data-id="${e.id}" value="${esc(e.unit)}" placeholder="кг, повт." aria-label="Единица">`:''}</td>`:''}<td><input type="checkbox" data-ex="${e.id}"${e.ex?'':' checked'} aria-label="В общий зачёт" title="Снимите галочку, чтобы комплекс не шёл в общий зачёт" style="width:22px;height:22px"></td><td style="white-space:nowrap"><button class="x" type="button" data-up="${i}" aria-label="Выше"${i?'':' disabled'}>↑</button> <button class="x" type="button" data-copy-e="${e.id}" aria-label="Копия комплекса" title="Сделать копию — например, для другой категории">⧉</button> <button class="x" type="button" data-del-e="${e.id}" aria-label="Удалить">✕</button></td></tr>
       ${e.type==='race'?`<tr><td colspan="${UN?6:5}" class="cell"><label class="f">Отрезки гонки — по одному в строке, по порядку (бег и станции). Отрезки, начинающиеся со слова «Бег», считаются бегом, остальные — станциями.<textarea data-segs="${e.id}" style="min-height:150px">${esc(segsOf(e).join('\n'))}</textarea></label><div class="row" style="margin:6px 0 0"><button class="btn" type="button" data-segp="${e.id}" data-p="hyrox">Как в HYROX (8 × бег + станция)</button><span class="note" style="align-self:center">Итог — финишное время; если внесены все отрезки, а итога нет, он считается суммой. Штраф прибавляется к итогу. Старт волнами — во вкладке «Забеги».</span></div></td></tr>`:''}
-      <tr><td colspan="${UN?6:5}" class="cell" style="padding-bottom:16px"><div class="row" style="margin:0 0 8px"><label class="f s">Тай-брейк<select data-ef="tb" data-id="${e.id}"><option value="">нет</option><option value="time"${e.tb==='time'?' selected':''}>время (меньше — лучше)</option><option value="max"${e.tb==='max'?' selected':''}>число (больше — лучше)</option></select></label><span class="note" style="flex:1 1 200px;align-self:center">При равном результате выше тот, у кого лучше тай-брейк. Вводится через косую черту: «145 / 4:30».</span></div><div class="row" style="margin:0 0 8px"><label class="f s">Отсев: проходят<input data-ef="cut" data-id="${e.id}" inputmode="numeric" value="${e.cut||''}" placeholder="все" aria-label="Сколько лучших проходят в этот комплекс"></label><span class="note" style="flex:1 1 200px;align-self:center">Сколько лучших по общему зачёту выходят в этот комплекс в каждой категории — например, 5 в финал. В таблице появится красная черта отсева, забеги соберутся только из прошедших.</span></div>${S.divs.length>1?`<div class="evd"><span class="note">В каких категориях:</span>${S.divs.map(d=>`<label class="chk"><input type="checkbox" data-evdiv="${e.id}" value="${esc(d.id)}"${evIn(e,d.id)?' checked':''}> ${esc(d.name)}</label>`).join('')}</div>`:''}<textarea data-ef="desc" data-id="${e.id}" maxlength="3000" placeholder="Описание для зрителей: задание, веса, отдых — показывается по значку i в таблице" aria-label="Описание: ${esc(e.name)}">${esc(e.desc||'')}</textarea>
+      <tr><td colspan="${UN?6:5}" class="cell" style="padding-bottom:16px"><div class="row" style="margin:0 0 8px"><label class="f s">Тай-брейк<select data-ef="tb" data-id="${e.id}"><option value="">нет</option><option value="time"${e.tb==='time'?' selected':''}>время (меньше — лучше)</option><option value="max"${e.tb==='max'?' selected':''}>число (больше — лучше)</option></select></label><span class="note" style="flex:1 1 200px;align-self:center">При равном результате выше тот, у кого лучше тай-брейк. Вводится через косую черту: «145 / 4:30».</span></div>${e.type!=='race'?`<div class="onset"><label class="chk" style="margin-top:0"><input type="checkbox" data-onon="${e.id}"${e.on?' checked':''}> Онлайн-отбор: атлеты сами присылают результат и видео</label>${e.on?`<div class="row" style="margin:4px 0 8px"><label class="f s">Сдача с (МСК)<input type="datetime-local" data-onfrom="${e.id}" value="${esc(e.on.from||'')}"></label><label class="f s">до (МСК)<input type="datetime-local" data-onto="${e.id}" value="${esc(e.on.to||'')}"></label></div><label class="f">Требования к видео<textarea data-onreq="${e.id}" style="min-height:70px">${esc(e.on.req||'')}</textarea></label><p class="note">Результат попадёт в таблицу только после проверки судьёй. Проверка и личные ссылки атлетов — во вкладке «Онлайн-отбор».</p>`:''}</div>`:''}<div class="row" style="margin:0 0 8px"><label class="f s">Отсев: проходят<input data-ef="cut" data-id="${e.id}" inputmode="numeric" value="${e.cut||''}" placeholder="все" aria-label="Сколько лучших проходят в этот комплекс"></label><span class="note" style="flex:1 1 200px;align-self:center">Сколько лучших по общему зачёту выходят в этот комплекс в каждой категории — например, 5 в финал. В таблице появится красная черта отсева, забеги соберутся только из прошедших.</span></div>${S.divs.length>1?`<div class="evd"><span class="note">В каких категориях:</span>${S.divs.map(d=>`<label class="chk"><input type="checkbox" data-evdiv="${e.id}" value="${esc(d.id)}"${evIn(e,d.id)?' checked':''}> ${esc(d.name)}</label>`).join('')}</div>`:''}<textarea data-ef="desc" data-id="${e.id}" maxlength="3000" placeholder="Описание для зрителей: задание, веса, отдых — показывается по значку i в таблице" aria-label="Описание: ${esc(e.name)}">${esc(e.desc||'')}</textarea>
       ${S.t.scheme==='points'?(()=>{const m=evMode(e),inp=(f,lab,ph,v)=>`<label class="f s">${lab}<input data-ef="${f}" data-id="${e.id}" inputmode="decimal" value="${v}" placeholder="${ph}"></label>`;
         return `<div class="row" style="margin:8px 0 0"><label class="f s" style="flex:0 1 300px">Очки в этом комплексе<select data-ef="pm" data-id="${e.id}">${Object.entries(PM).map(([k,n])=>`<option value="${k}"${k===m?' selected':''}>${n}</option>`).join('')}</select></label>${m==='scale'||m==='games'?inp('pmax','За 1 место',m==='games'?'100':'',e.pmax||''):''}${m==='own'?inp('pmax','За 1 место','100',e.pmax||100)+inp('pstep','Минус за каждое место','5',num(e.pstep||5)):''}<span class="note" style="flex:1 1 200px;align-self:center">${!m?'Как выбрано во вкладке «Турнир».':m==='off'?'Результаты и места видны, но очков комплекс не даёт.':m==='count'?'1 место — столько очков, сколько участников в категории, каждое следующее на 1 меньше, последнее — 1.':esc('1 место — '+num(ptsFor(1,e))+', 2 — '+num(ptsFor(2,e))+', 3 — '+num(ptsFor(3,e))+', 10 — '+num(ptsFor(10,e))+' очков')}</span></div>`})():''}</td></tr>`).join('')}</tbody></table>`:'<p class="note">Комплексов пока нет.</p>'}
     <div class="msg" id="msg"></div><button class="btn red" type="button" id="addE">Добавить комплекс</button>
@@ -882,7 +1022,7 @@ function renderAdmin(){
       <label class="f s" style="flex:0 1 230px">Сильнейшие<select id="hO"><option value="up"${c.o!=='down'?' selected':''}>в последнем забеге</option><option value="down"${c.o==='down'?' selected':''}>в первом забеге</option></select></label>
       <label class="f s" style="flex:0 1 260px">Если не делится поровну<select id="hFill"><option value="even"${c.fill!=='full'?' selected':''}>выровнять забеги</option><option value="full"${c.fill==='full'?' selected':''}>полные, остаток отдельно</option></select></label></div>
       <p class="note">${N?`${N} уч. → ${z.length} ${z.length===1?'забег':z.length<5?'забега':'забегов'} (${(c.o==='down'?z:z.slice().reverse()).join(', ')} по порядку). Дорожки: лучший на ${lo[0]}-й, дальше ${lo.slice(1,5).join(', ')}${lo.length>5?'…':'.'}`:'В категории нет участников.'} При смене настроек забеги расставляются заново. Новые результаты забеги сами не меняют — чтобы учесть их, нажмите «Сформировать заново».</p>
-      <div class="row" style="gap:8px"><button class="btn red" type="button" id="hMake"${N?'':' disabled'}>${cur?'Сформировать заново':'Сформировать забеги'}</button><button class="btn" type="button" id="hMakeAll">Для всех категорий</button>${cur&&ev.type!=='race'?'<button class="btn" type="button" id="hJ" title="Во всех категориях этого комплекса">Расставить судей по порядку</button><button class="btn" type="button" id="hDel">Удалить забеги</button>':''}${S.divs.some(d=>heatOf(ev.id,d.id))?'<button class="btn" type="button" id="hPrint">Печать стартовых листов</button>':''}</div>
+      <div class="row" style="gap:8px"><button class="btn red" type="button" id="hMake"${N?'':' disabled'}>${cur?'Сформировать заново':'Сформировать забеги'}</button><button class="btn" type="button" id="hMakeAll">Для всех категорий</button>${cur&&ev.type!=='race'?'<button class="btn" type="button" id="hJ" title="Во всех категориях этого комплекса">Расставить судей по порядку</button><button class="btn" type="button" id="hDel">Удалить забеги</button>':''}${S.divs.some(d=>heatOf(ev.id,d.id))?'<button class="btn" type="button" id="hPrint">Печать стартовых листов</button><button class="btn" type="button" id="hCards" title="Карточка на каждого участника: забег, дорожка, комплекс, поля для раундов и результата, подписи. По две на лист A4">Карточки судей</button>':''}</div>
       ${cur?`<p class="note" style="margin-top:14px">Поменять вручную: выберите участника на дорожке — если он уже стоит в другом месте, они поменяются местами. Судьи встают на дорожки сами по порядку списка «Судьи» (1-й — на 1-ю дорожку…), у любой дорожки судью можно сменить. Судей видите только вы и сами судьи; зрители видят забеги без судей.</p>${heatsHtml(ev,aDiv,true)}`:'<p class="note" style="margin-top:14px">Для этого комплекса и категории забегов ещё нет.</p>'}`}
   }
   if(aTab==='regs'){
@@ -1052,6 +1192,15 @@ P.addEventListener('change',e=>{
     if(!L.length){t.classList.add('bad');$('msg').textContent='Нужен хотя бы один отрезок';return}t.classList.remove('bad');
     if(L.length!==segsOf(ev).length&&Object.values(S.sc[ev.id]||{}).some(v=>v&&v.sp)&&!confirm('Число отрезков меняется — внесённые отрезки участников сдвинутся. Продолжить?'))return renderAdmin();
     return change(()=>{ev.segs=L;const n=L.length;for(const v of Object.values(S.sc[ev.id]||{}))if(v&&v.sp){v.sp=v.sp.slice(0,n);while(v.sp.length<n)v.sp.push(null)}})}
+  if(d.onon||d.onfrom||d.onto||d.onreq){const ev=S.evs.find(x=>x.id===(d.onon||d.onfrom||d.onto||d.onreq));if(!ev)return;
+    if(d.onon)return change(()=>{if(t.checked){const td=S.t.date?new Date(S.t.date+'T12:00:00Z'):new Date(Date.now()+8*864e5),to=new Date(td.getTime()-864e5).toISOString().slice(0,10);
+      ev.on={from:'',to:to+'T23:59',req:'Одним дублем, без монтажа и склеек. В кадре — таймер или часы, вес снарядов и вся амплитуда движений. Перед началом назовите имя и покажите веса.'}}else delete ev.on});
+    const k=d.onfrom?'from':d.onto?'to':'req',v=t.value;
+    if(k==='to'&&!/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(v)){t.classList.add('bad');setSave('Укажите, до какого времени принимаются видео.',true);return}
+    if(k==='from'&&v&&ev.on.to&&v>=ev.on.to){t.classList.add('bad');setSave('Начало сдачи должно быть раньше конца.',true);return}
+    t.classList.remove('bad');return change(()=>{ev.on={...ev.on,[k]:k==='req'?v.trim():v}},k==='req')}
+  if(d.ci){const id=d.ci,on=t.checked,was=CHK[id];if(on)CHK[id]=Date.now();else delete CHK[id];t.closest('tr')?.classList.toggle('ckin',on);ckCount();
+    return api({action:'lb_checkin',id:ID,key:KEYV,ath:id,on}).then(r=>{if(!r.ok)throw 0;CHK=r.data.chk||{};ckCount()}).catch(()=>{if(was)CHK[id]=was;else delete CHK[id];t.checked=!!was;t.closest('tr')?.classList.toggle('ckin',!!was);ckCount();setSave('Не получилось отметить — проверьте интернет.',true)})}
   if(d.ef){const ev=S.evs.find(x=>x.id===d.id);if(!ev)return;
     if(d.ef==='cap'){const c=t.value.trim()?sec(t.value):0;if(c==null){t.classList.add('bad');$('msg').textContent='Кап пишите как 12:00';return}
       t.classList.remove('bad');return change(()=>{ev.cap=c},true)}
@@ -1106,6 +1255,7 @@ P.addEventListener('click',e=>{
     return change(()=>{S.heats[hEv]=S.heats[hEv]||{};for(const d of ds){const h=makeHeats(d.id,hCfg);S.heats[hEv][d.id]={...hCfg,h,j:autoJ(h)}}})}
   if(b.id==='hDel'){if(!confirm('Удалить забеги этой категории?'))return;return change(()=>{if(S.heats[hEv])delete S.heats[hEv][aDiv]})}
   if(b.id==='hPrint'){const ev=S.evs.find(e=>e.id===hEv);if(ev)printHeats(ev);return}
+  if(b.id==='hCards'){const ev=S.evs.find(e=>e.id===hEv);if(ev)printCards([ev]);return}
   if(d.dup)return change(()=>{const i=+d.dup;[S.divs[i-1],S.divs[i]]=[S.divs[i],S.divs[i-1]]});
   if(d.up)return change(()=>{const i=+d.up;[S.evs[i-1],S.evs[i]]=[S.evs[i],S.evs[i-1]]});
   if(d.copyE)return change(()=>{const i=S.evs.findIndex(x=>x.id===d.copyE);if(i<0)return;const id=uid(),c=JSON.parse(JSON.stringify(S.evs[i]));c.id=id;c.name=c.name+' (копия)';S.evs.splice(i+1,0,c);aEv=id});
@@ -1132,6 +1282,7 @@ P.addEventListener('click',e=>{
   if(b.id==='tgHeats'){if(!confirm('Разослать в Telegram время и дорожки всем, кто подписан на атлетов, и судьям с подключённым ботом?'))return;b.disabled=true;b.textContent='Отправляем…';
     api({action:'lb_notify_heats',id:ID,key:KEYV}).then(r=>{if(!r.ok)throw 0;setSave(r.sent?'Отправлено: атлетов — '+r.ath+', судей — '+r.judges+' (сообщений: '+r.sent+')':'Пока некому отправлять: никто не подписан на атлетов, и судьи не подключили бота.')}).catch(()=>setSave('Не получилось разослать.',true)).finally(()=>{b.disabled=false;b.textContent='Разослать забеги в Telegram'});return}
   if(b.id==='jSheets')return printJudgeSheets(JUDGES||[]);
+  if(b.id==='jvCards')return printCards(S.evs,(H,i,l)=>((H.j||[])[i]||[])[l]===SCOPE?.id);
   if(b.id==='jvPrint')return printJudgeSheets([{id:SCOPE?.id,name:SCOPE?.name||'судья',ev:SCOPE?.ev||'',div:SCOPE?.div||'',st:SCOPE?.st??''}]);
   if(b.dataset.spt){const id=b.dataset.spt;if(spOpen.has(id))spOpen.delete(id);else spOpen.add(id);return renderAdmin()}
   if(b.dataset.segp){const ev=S.evs.find(x=>x.id===b.dataset.segp);if(ev)return change(()=>{ev.segs=RACE_HYROX.slice()})}
@@ -1524,6 +1675,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('
 /* ---------- запуск ---------- */
 async function poll(){
   if(document.hidden||busy||queue.length)return;
+  if(KEYV&&admin&&(aTab==='onl'||aTab==='jv')&&onEvs().length)loadSubs();
   try{const r=await load();if(r&&r.state){if(offline){offline=false;setSave('Связь восстановлена')}if(r.rev!==REV){take(r);render()}else{lastOk=Date.now();renderBoard()}}}catch(e){renderBoard()}
 }
 async function loadFast(){try{const r=await fetch('/lb-data/'+ID+'.json?_='+Date.now(),{cache:'no-store'});if(r.ok){const d=await r.json();if(d&&d.state)return d}}catch(e){}return null}
@@ -1552,6 +1704,9 @@ async function openBoard(){
   render(true);
   if(TV)startTV();
   const am=location.hash.match(/a=([A-Za-z0-9_-]{1,20})/);if(am)openAth(am[1]);
+  // личная страница атлета (онлайн-отбор): #s=<id>.<ключ>; ключ запоминаем на этом устройстве
+  if(!TV){const sm=location.hash.match(/s=([A-Za-z0-9_-]{1,20}\.[a-f0-9]{12})/),sk=sm?sm[1]:store.get('lb-skey:'+ID);if(sm)history.replaceState(null,'',location.pathname+location.search);if(sk&&S.evs.some(e=>e.on))openMy(sk)}
+  if(KEYV&&onEvs().length)loadSubs(true);
   if(location.hash==='#reg')openReg();
   if(KEYV&&isOwner()){loadRegs();loadJudges()}
   if(fast)load().then(d=>{if(d&&d.state&&d.rev>REV&&!queue.length&&!busy){take(d);render()}}).catch(()=>{});

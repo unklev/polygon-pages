@@ -207,7 +207,7 @@ dialog.desc .tx.regf{white-space:normal}.regf .row{margin:0 0 10px}.regf label.f
 #print .qrp{page-break-inside:avoid;text-align:center;margin:0 0 40px}#print .qrp h2{font:700 26px Arial;margin:0 0 10px}#print .qrp p{font:14px Arial;margin:8px 0;word-break:break-all}
 .heat.now{border:3px solid var(--red)}.heat.nextup{border:2px dashed var(--ink)}.heat .tag{display:inline-block;font:700 12px var(--display);letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;margin-left:8px;vertical-align:middle;background:var(--red);color:#fff}.heat.nextup .tag{background:var(--ink)}
 .livebox{border:2px solid var(--red);background:#fff;padding:12px;margin:0 0 14px;display:grid;gap:8px}.livebox .row{gap:8px;margin:0}
-#askFab{position:fixed;left:16px;bottom:16px;z-index:30;min-height:44px;padding:0 16px;border:2px solid var(--ink);background:#fff;font-family:var(--display);font-size:15px;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 4px 14px rgba(0,0,0,.15);cursor:pointer}#askFab:hover{background:var(--ink);color:#fff}body.tv #askFab{display:none}#askDlg .qlinks{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}#askDlg .qlinks a{font-size:14px;border:1px solid var(--rule);padding:6px 10px;text-decoration:none;color:var(--ink)}#askDlg textarea{width:100%;min-height:120px}.tgbadge{font-size:12px;color:#1b8a3a;margin-left:6px;white-space:nowrap}.tgh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:1px solid var(--rule);background:var(--pale);padding:12px;margin:0 0 14px}.tgh .note{flex:1 1 320px;margin:0}
+#askDlg,#protoDlg{width:min(640px,calc(100vw - 32px));padding:24px 28px;box-sizing:border-box;overflow-x:hidden}#askDlg *,#protoDlg *{box-sizing:border-box;max-width:100%}#askDlg label.f{display:block;margin:0 0 10px}#askDlg textarea,#askDlg input{display:block;width:100%;margin-top:4px}#askDlg .ft{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}#protoDlg .ft{display:flex!important;flex-direction:column;align-items:stretch;gap:8px;margin:6px 0 0!important;padding:0!important;border:0!important}#askDlg h3,#protoDlg h3{padding:0!important}#askDlg .qlinks{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}#askDlg .qlinks a{font-size:14px;border:1px solid var(--rule);padding:6px 10px;text-decoration:none;color:var(--ink)}#askDlg textarea{width:100%;min-height:120px}.tgbadge{font-size:12px;color:#1b8a3a;margin-left:6px;white-space:nowrap}.tgh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:1px solid var(--rule);background:var(--pale);padding:12px;margin:0 0 14px}.tgh .note{flex:1 1 320px;margin:0}
 #tvHeats{display:none}body.tv.split.sh .hero .wrap{max-width:none;padding-right:calc(36vw + 44px)}body.tv.split.sh #tvHeats{z-index:15}body.tv.split.sh main.wrap{max-width:none;padding-right:calc(36vw + 36px)}body.tv.split.sh #tvHeats{display:flex;flex-direction:column;gap:16px;position:fixed;right:20px;width:36vw;top:var(--tvtop,130px);bottom:12px;overflow:hidden;margin:0}body.tv.split #tvHeats .heat{padding:10px 16px}body.tv.split #tvHeats .heat h3{font-size:22px;margin-bottom:4px}body.tv.split #tvHeats .heat td{font-size:20px;padding:4px 6px}body.tv.split #tvHeats .heat td.ln{font-size:24px;width:44px}body.tv.split #tvHeats .heat td small{font-size:15px}body.tv.split #tvHeats .lbl{font-size:18px;margin-bottom:4px}body.tv.split.sh #tvHeats{background:#15171c;color:#fff;padding:18px 18px 14px;top:0;bottom:0;right:0;width:calc(36vw + 20px);border-left:6px solid var(--red)}body.tv.split.sh #tvHeats .heat{background:#1f2229;border:1px solid #343842;color:#fff}body.tv.split.sh #tvHeats .cur .heat{background:#262a33;border:2px solid var(--red);box-shadow:0 0 0 1px var(--red)}body.tv.split #tvHeats .heat h3{color:#fff}body.tv.split #tvHeats .heat td{border-color:#343842!important;color:#fff}body.tv.split #tvHeats .heat td.ln{color:#9aa0ab}body.tv.split #tvHeats .heat td small{color:#9aa0ab}body.tv.split #tvHeats .cur .lbl{color:#ff5a5f}body.tv.split #tvHeats .nx .lbl{color:#c9ced8}body.tv.split #tvHeats .nx{opacity:.92}body.tv.split.sh #tvHeats .phd{font:700 26px var(--display);letter-spacing:.06em;text-transform:uppercase;color:#fff;margin:0 0 2px}body.tv.split.sh main.wrap{padding-right:calc(36vw + 44px)}
 body.tv.slide #tvHeats{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:8px}body.tv.slide #tw,body.tv.slide #heatsView{display:none!important}
 #tvHeats .heat{padding:16px 20px}#tvHeats .heat h3{font-size:30px}#tvHeats .heat td{font-size:24px;padding:8px 6px}#tvHeats .heat td.ln{font-size:30px;width:56px}#tvHeats .heat td small{display:inline;margin-left:12px;font-size:18px}#tvHeats .lbl{font:700 22px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--red);margin-bottom:6px}#tvHeats .heat.nextup+.lbl,#tvHeats .nx .lbl{color:var(--ink)}
@@ -300,13 +300,13 @@ table.ed{border-collapse:collapse;width:100%}
   <div class="tools">
     <button class="btn owner" id="undo" type="button">Отменить</button>
     <button class="btn" id="copyPub" type="button">Скопировать ссылку для зрителей</button>
-    <button class="btn owner" id="tvBtn" type="button">Экран для зала</button>
-    <button class="btn owner" id="tvBtn2" type="button" title="Слева таблица, справа — забег на площадке и следующий">Экран: таблица + забеги</button>
-    <button class="btn owner" id="csvBtn" type="button">Протокол в Excel</button>
+    <button class="btn owner" id="tvBtn2" type="button" title="Таблица на весь экран; когда идут забеги, справа — кто на площадке и кто готовится">Экран для зала</button>
+    <button class="btn owner" id="protoBtn" type="button">Протокол</button><button id="csvBtn" type="button" hidden></button>
     <button class="btn owner" id="xlOut" type="button" title="Если пропадёт интернет: скачайте таблицу, вносите результаты в Excel, потом загрузите её обратно">Таблица для ввода без интернета</button>
     <button class="btn owner" id="xlIn" type="button">Загрузить результаты из Excel</button><input type="file" id="xlFile" accept=".xlsx,.csv" hidden>
-    <button class="btn owner" id="printBtn" type="button">Печать протокола</button>
+    <button id="printBtn" type="button" hidden></button>
     <button class="btn owner" id="qrBtn" type="button">QR-коды для печати</button>
+    <button class="btn owner" id="askFab" type="button">? Вопрос по лидерборду</button>
     <span id="saveState" role="status"></span>
   </div>
 </div></section>
@@ -329,7 +329,11 @@ table.ed{border-collapse:collapse;width:100%}
   <div class="paybox" id="regTgBox" hidden><a class="btn" id="regTgA" href="#" target="_blank" rel="noopener">🔔 Узнать в Telegram о приёме заявки и времени забега</a><p class="note">Бот напишет, когда организатор примет заявку, пришлёт время и дорожку, а в день турнира — «готовьтесь» перед вашим забегом.</p></div>
   <div class="ft"><button class="btn red" type="submit" id="regSend">Отправить заявку</button><button class="btn" type="button" id="regClose">Закрыть</button></div>
 </form></dialog>
-<button id="askFab" type="button" hidden>? Вопрос по лидерборду</button>
+<dialog id="protoDlg" class="desc" aria-label="Протокол"><form method="dialog">
+  <h3 style="margin:0 0 6px">Протокол</h3>
+  <p class="note" style="margin:0 0 14px">Итоговая таблица со всеми категориями, местами и результатами.</p>
+  <div class="ft" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn red" type="button" id="protoPrint">Распечатать или сохранить PDF</button><button class="btn dark" type="button" id="protoCsv">Скачать для Excel</button><button class="btn" type="button" id="protoClose">Закрыть</button></div>
+</form></dialog>
 <dialog id="askDlg" class="desc" aria-label="Вопрос по лидерборду"><form method="dialog" id="askForm">
   <h3 style="margin:0 0 8px">Вопрос по лидерборду</h3>
   <p class="note" style="margin:0 0 8px">Возможно, ответ уже есть в инструкции:</p>
@@ -807,7 +811,6 @@ const scopeText=j=>[j.ev?'комплекс «'+(S.evs.find(e=>e.id===j.ev)?.name
 const opt=(list,sel)=>list.map(x=>`<option value="${esc(x.id)}"${x.id===sel?' selected':''}>${esc(x.name)}</option>`).join('');
 const schemeRadios=(name,cur)=>Object.entries(SCHEMES).map(([k,s])=>`<label><input type="radio" name="${name}" value="${k}"${cur===k?' checked':''}><span><b>${s.name}</b><span class="note">${s.hint}</span></span></label>`).join('');
 function renderAdmin(){
-  $('askFab').hidden=!(ID&&KEYV&&isOwner());
   // судья видит только свои забеги: таблицы лидерборда и кнопок у него нет
   const JV=!!KEYV&&!isOwner()&&!TV;document.body.classList.toggle('jonly',JV);if(JV)admin=true;
   $('mode').hidden=!KEYV||TV||JV;$('mode').textContent=admin?'Закрыть панель':isOwner()?'Панель организатора':'Мои забеги';
@@ -1447,7 +1450,6 @@ document.addEventListener('change',async e=>{if(e.target.id!=='chipFile')return;
 $('printBtn').onclick=()=>{
   $('print').innerHTML=`<h1 style="font:700 22px Arial">${esc(S.t.name)}</h1><p style="font:13px Arial">${esc([dateRu(S.t.date),S.t.city].filter(Boolean).join(' · '))} · Протокол на ${esc(new Date().toLocaleString('ru-RU'))}</p>`+protocol().map(p=>`<h2>${esc(p.d.name)}</h2><table><thead><tr><th>Место</th><th>№</th><th>Участник</th><th>Клуб, город</th><th>Итого</th>${p.evs.map(e=>`<th>${esc(e.ev.name)}</th>`).join('')}</tr></thead><tbody>${p.rows.map(x=>`<tr><td>${x.r.place}</td><td>${esc(x.r.a.bib||'')}</td><td>${esc(x.r.a.name)}${x.r.a.members?'<br><small>'+esc(x.r.a.members)+'</small>':''}</td><td>${esc([x.r.a.club,x.r.a.city].filter(Boolean).join(', '))}</td><td>${num(x.r.total)}</td>${x.cells.map(c=>`<td>${esc(c.res)}${c.pl?' ('+c.pl+(c.pts?', '+c.pts:'')+')':''}</td>`).join('')}</tr>`).join('')}</tbody></table>`).join('');
   window.print()};
-$('tvBtn').onclick=()=>window.open(pubUrl()+'&tv=1','_blank');
 $('tvBtn2').onclick=()=>window.open(pubUrl()+'&tv=1&tvh=1','_blank');
 
 /* ---------- экран для зала: категории по кругу, таблица прокручивается сама ---------- */
@@ -1486,7 +1488,7 @@ function tvStep(dir){
 function tvSlideHtml(){const c=curHeat();if(!c||(!c.now&&!c.next))return '';return (c.now?heatBig(c.now,'Сейчас на площадке','cur'):'')+(c.next?heatBig(c.next,'Готовятся','nx'):'')}
 function startTV(){
   if(tvTimer)return;
-  document.body.classList.add('tv');if(params.get('tvh')==='1')document.body.classList.add('split');tvPage=0;renderBoard();
+  document.body.classList.add('tv');if(params.get('tvh')!=='0')document.body.classList.add('split');tvPage=0;renderBoard();
   tvTimer=setInterval(()=>{if(!tvPause)tvStep(1)},TVS);
 }
 addEventListener('keydown',e=>{if(!tvTimer)return;
@@ -1524,18 +1526,23 @@ async function poll(){
   if(document.hidden||busy||queue.length)return;
   try{const r=await load();if(r&&r.state){if(offline){offline=false;setSave('Связь восстановлена')}if(r.rev!==REV){take(r);render()}else{lastOk=Date.now();renderBoard()}}}catch(e){renderBoard()}
 }
+async function loadFast(){try{const r=await fetch('/lb-data/'+ID+'.json?_='+Date.now(),{cache:'no-store'});if(r.ok){const d=await r.json();if(d&&d.state)return d}}catch(e){}return null}
 async function openBoard(){
   $('loading').hidden=false;
   let r;
   const LD=TV?null:localData(),LQ=TV?[]:localQueue();
-  try{r=await load()}catch(e){if(LD&&LD.state){r=LD;offline=true}else{$('loading').innerHTML='<p class="empty">Не получилось загрузить лидерборд. Проверьте интернет и обновите страницу.</p>';return}}
+  // ключ проверяем параллельно с загрузкой; данные сначала берём из быстрой копии в облаке, свежие из скрипта — следом
+  const m0=TV?null:location.hash.match(/[kj]=([a-z0-9]{10,})/i),k0=m0?m0[1]:(TV?null:(store.get('lb-key:'+ID)||store.get('lb-jkey:'+ID)));
+  const chk=k0?api({action:'lb_check',id:ID,key:k0}).catch(e=>({__err:e})):null;
+  const fast=await loadFast();
+  try{r=fast||await load()}catch(e){if(LD&&LD.state){r=LD;offline=true}else{$('loading').innerHTML='<p class="empty">Не получилось загрузить лидерборд. Проверьте интернет и обновите страницу.</p>';return}}
   if(!r||r.error){$('loading').innerHTML='<p class="empty">Такого лидерборда нет. <a href="/lb/">Создать новый</a></p>';return}
   take(r);$('loading').hidden=true;$('board').hidden=false;
   // ключ организатора и ключ судьи хранятся раздельно: открыв ссылку судьи, организатор не теряет свою
   const m=TV?null:location.hash.match(/[kj]=([a-z0-9]{10,})/i),savedK=TV?null:store.get('lb-key:'+ID),savedJ=TV?null:store.get('lb-jkey:'+ID),saved=savedK||savedJ;
   const k=m?m[1]:saved;
   if(m)history.replaceState(null,'',location.pathname+location.search);
-  if(k){try{const c=await api({action:'lb_check',id:ID,key:k});if(c.ok){KEYV=k;ROLE=c.role||'owner';SCOPE=c.scope||null;store.set((isOwner()?'lb-key:':'lb-jkey:')+ID,k);store.set('lb-role:'+ID,JSON.stringify({k:k.slice(-6),role:ROLE,scope:SCOPE}));admin=!!m||(isOwner()&&!S.divs.length)}else if(saved&&!m)try{localStorage.removeItem((savedK?'lb-key:':'lb-jkey:')+ID)}catch(e){}}
+  if(k){try{const c=k===k0&&chk?await chk:await api({action:'lb_check',id:ID,key:k});if(c&&c.__err)throw c.__err;if(c.ok){KEYV=k;ROLE=c.role||'owner';SCOPE=c.scope||null;store.set((isOwner()?'lb-key:':'lb-jkey:')+ID,k);store.set('lb-role:'+ID,JSON.stringify({k:k.slice(-6),role:ROLE,scope:SCOPE}));admin=!!m||(isOwner()&&!S.divs.length)}else if(saved&&!m)try{localStorage.removeItem((savedK?'lb-key:':'lb-jkey:')+ID)}catch(e){}}
     catch(e){/* нет связи: пускаем по ключу, который уже проверяли на этом устройстве */let R=null;try{R=JSON.parse(store.get('lb-role:'+ID)||'null')}catch(x){}
       if(R&&R.k===k.slice(-6)){KEYV=k;ROLE=R.role||'owner';SCOPE=R.scope||null;offline=true}}}
   // неотправленные изменения с прошлого раза: возвращаем их и отправляем
@@ -1547,10 +1554,15 @@ async function openBoard(){
   const am=location.hash.match(/a=([A-Za-z0-9_-]{1,20})/);if(am)openAth(am[1]);
   if(location.hash==='#reg')openReg();
   if(KEYV&&isOwner()){loadRegs();loadJudges()}
+  if(fast)load().then(d=>{if(d&&d.state&&d.rev>REV&&!queue.length&&!busy){take(d);render()}}).catch(()=>{});
   setInterval(poll,POLL);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 }
 $('askFab').onclick=()=>{if(TGO==null&&!offline)try{loadTg()}catch(e){}$('askMsg').textContent='';$('askSend').disabled=false;$('askContactL').hidden=!!(TGO&&TGO.length);$('askDlg').showModal();setTimeout(()=>$('askText').focus(),50)};
 $('askClose').onclick=()=>$('askDlg').close();
+$('protoBtn').onclick=()=>$('protoDlg').showModal();
+$('protoClose').onclick=()=>$('protoDlg').close();
+$('protoPrint').onclick=()=>{$('protoDlg').close();$('printBtn').click()};
+$('protoCsv').onclick=()=>{$('protoDlg').close();$('csvBtn').click()};
 $('askDlg').addEventListener('click',e=>{if(e.target===$('askDlg'))$('askDlg').close()});
 $('askSend').onclick=async()=>{const m=$('askMsg'),t=$('askText').value.trim(),c=$('askContact').value.trim(),tg=!!(TGO&&TGO.length);
   if(t.length<3){m.textContent='Напишите вопрос.';return $('askText').focus()}

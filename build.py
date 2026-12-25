@@ -23,6 +23,7 @@ import math
 import os
 import re
 import shutil
+import urllib.parse
 import sys
 import urllib.request
 from collections import defaultdict
@@ -920,14 +921,14 @@ def event_page(e, city_pages, all_ev):
             '<div class="kicker">%s · %s</div><h1>%s</h1>'
             '<div class="dateline"><span>%s, %s</span><span class="st %s">%s</span></div>'
             '<div class="grid"><div class="text">%s</div><aside>%s<dl class="facts">%s</dl><div class="actions">%s'
-            '<p class="note">Условия могут меняться — уточняйте у организатора.</p></div>%s</aside></div>'
+            '<p class="note">Условия могут меняться — уточняйте у организатора.</p>%s</div>%s</aside></div>'
             '<section><h2>%s</h2>%s</section>%s') % (
         city_link, E(e['title']), E(e['sport']), E(where), E(e['title']),
         E(frange(e['start'], e['end'])), E(where), c, E(st),
         linkify(e['descr']) if e['descr'] else '<p class="note">Подробное описание — на странице организатора.</p>',
         ('<img class="poster" src="%s" alt="Афиша: %s" loading="lazy">' % (E(e['img']), E(e['title']))) if e['img'] else
         (('<img class="poster gen" src="%s" alt="%s" loading="lazy" width="1200" height="630">' % (E(og_url), E(e['title']))) if og_url else ''),
-        dl, ''.join(acts), cal_html(e) + share_html(e) + res_form(e) + fix_form(e), 'Похожие турниры' if more else '', list_html(more, False, row_img) if more else '', cta())
+        dl, ''.join(acts), ('' if (lb or e['past']) else '<p class="note lbmk">Вы организатор? <a href="%s" data-goal="lb_make">Создайте онлайн-лидерборд</a> — название, дата и категории уже заполнены. Результаты, забеги, запись и экран для зала — бесплатно.</p>' % E(lb_make_url(e))), cal_html(e) + share_html(e) + res_form(e) + fix_form(e), 'Похожие турниры' if more else '', list_html(more, False, row_img) if more else '', cta())
     ld = {'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': e['title'], 'sport': e['sport'],
           'startDate': e['start'].isoformat(), 'endDate': e['end'].isoformat(), 'url': SITE + ev_url(e),
           'eventStatus': 'https://schema.org/EventScheduled',
@@ -1223,6 +1224,26 @@ def lb_reg(e):
     if not r or (r != 'open' and r < TODAY.isoformat()):
         return ''
     return 'https://thepolygon.ru/lb/?%s#reg' % lb
+
+
+def lb_make_url(e):
+    """Ссылка «создать лидерборд» с данными из карточки: название, дата, город и категории (уровни × формат)."""
+    q = {'new': 'hyrox' if e['sport'] == 'Фитнес-гонка' else 't', 'n': e['title'], 'd': e['start'].isoformat()}
+    if not e['online']:
+        q['c'] = e['city_short']
+    if e['sport'] != 'Фитнес-гонка':
+        fm = ' '.join(e['format']).lower()
+        kinds = []
+        if 'личн' in fm or not fm:
+            kinds += ['Мужчины', 'Женщины']
+        if 'пар' in fm or 'двой' in fm:
+            kinds.append('Пары')
+        if 'команд' in fm:
+            kinds.append('Команды')
+        divs = [(lv + ' · ' + k) if lv else k for lv in (e['levels'] or ['']) for k in kinds][:16]
+        if divs:
+            q['dv'] = '|'.join(divs)
+    return 'https://thepolygon.ru/lb/?' + urllib.parse.urlencode(q, quote_via=urllib.parse.quote)
 
 
 def reg_btn(e, reg, goal, cls='btn'):

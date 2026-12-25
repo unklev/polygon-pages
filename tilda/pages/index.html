@@ -490,7 +490,9 @@ alt='Полигон - календарь мероприятий по кросс�
     var wd = multi ? WD[e.start.getDay()] + '–' + WD[e.end.getDay()] : WD[e.start.getDay()];
     return '<div aria-hidden="true"><div class="pg-day' + cls + '">' + d + '</div><div class="pg-wd">' + wd + '</div></div>';
   }
-  function thumb(u) { var m = String(u).match(/^https?:\/\/static\.tildacdn\.com\/(tild[^\/]+)\/([^\/?#]+)$/i); return m ? 'https://thb.tildacdn.com/' + m[1] + '/-/resize/96x/' + m[2] : u; }
+  function thumb(u) { var m = String(u).match(/^https?:\/\/static\.tildacdn\.com\/(tild[^\/]+)\/([^\/?#]+)$/i); return m ? 'https://thb.tildacdn.com/' + m[1] + '/-/resize/96x/' + m[2] : gsize(u, '=w96-h96-c-rw'); }
+  /* афиши с Google Диска: Google сам отдаёт уменьшенную копию в WebP (3–5 КБ вместо 400 КБ) */
+  function gsize(u, s) { return /^https:\/\/lh3\.googleusercontent\.com\/d\/[\w-]+$/.test(String(u)) ? u + s : u; }
   function logo(e) { return e.img ? '<img class="pg-logo" src="' + esc(thumb(e.img)) + '" data-full="' + esc(e.img) + '" alt="" width="40" height="40" loading="lazy" decoding="async" onerror="if(this.dataset.full&&this.src!==this.dataset.full){this.src=this.dataset.full}else{this.remove()}">' : ''; }
   function row(e) {
     var st = statusOf(e), open = !!state.open[e.id];
@@ -514,7 +516,7 @@ alt='Полигон - календарь мероприятий по кросс�
       h += '<div class="pg-article"><div>' +
         (e.descr ? '<div class="pg-article__text">' + linkify(e.descr) + '</div>' : '<p class="pg-note">Подробное описание — на странице организатора.</p>') +
         '</div><aside>' +
-        (e.img ? '<img class="pg-img" src="' + esc(e.img) + '" alt="Афиша: ' + esc(e.title) + '" loading="lazy" onerror="this.remove()">' : '') +
+        (e.img ? '<img class="pg-img" src="' + esc(gsize(e.img, '=w800-rw')) + '" data-full="' + esc(e.img) + '" alt="Афиша: ' + esc(e.title) + '" loading="lazy" onerror="if(this.dataset.full&&this.src!==this.dataset.full){this.src=this.dataset.full}else{this.remove()}">' : '') +
         '<dl class="pg-facts">' + facts + '</dl><div class="pg-actions">' +
         (e.end >= TODAY && LB.reg ? '<a class="pg-btn" href="' + esc(LB.reg) + '">Регистрация</a>' : e.end >= TODAY && (e.reg || e.link) ? '<a class="pg-btn" href="' + esc(e.reg || e.link) + '" target="_blank" rel="noopener nofollow">Регистрация</a>' : '') +
         (e.pid ? '<a class="pg-btn' + (e.end >= TODAY && (LB.reg || e.reg || e.link) ? ' pg-btn--ghost' : '') + '" href="' + PAGES + '/t/' + encodeURIComponent(e.pid) + '/">Подробнее о турнире</a>' : '') +
@@ -751,6 +753,8 @@ alt='Полигон - календарь мероприятий по кросс�
   var CK = 'pg_csv_v1', cached = null, started = false;
   try { cached = localStorage.getItem(CK); } catch (e) {}
   if (cached && cached.slice(0, 300).indexOf('Название') >= 0) { try { start(cached); started = true; } catch (e) { started = false; } }
+  /* первый заход: предстоящие турниры уже вписаны в страницу при сборке сайта */
+  else if (window.PG_CSV && window.PG_CSV.slice(0, 300).indexOf('Название') >= 0) { try { start(window.PG_CSV); started = true; cached = window.PG_CSV; } catch (e) { started = false; } }
   getCsv(CSV_URL)
     .catch(function () { if (!FALLBACK_URL) throw new Error('no fallback'); return getCsv(FALLBACK_URL); })
     .then(function (t) {

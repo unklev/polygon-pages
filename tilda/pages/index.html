@@ -516,16 +516,8 @@ alt='Полигон - календарь мероприятий по кросс�
         '</div><aside>' +
         (e.img ? '<img class="pg-img" src="' + esc(e.img) + '" alt="Афиша: ' + esc(e.title) + '" loading="lazy" onerror="this.remove()">' : '') +
         '<dl class="pg-facts">' + facts + '</dl><div class="pg-actions">' +
-        (LB.lb ? '<a class="pg-btn" href="https://thepolygon.ru/lb/?' + esc(LB.lb) + '">Лидерборд онлайн</a>' : '') +
         (e.end >= TODAY && LB.reg ? '<a class="pg-btn" href="' + esc(LB.reg) + '">Регистрация</a>' : e.end >= TODAY && (e.reg || e.link) ? '<a class="pg-btn" href="' + esc(e.reg || e.link) + '" target="_blank" rel="noopener nofollow">Регистрация</a>' : '') +
-        (e.res ? '<a class="pg-btn" href="' + esc(e.res) + '" target="_blank" rel="noopener nofollow">Результаты</a>' : '') +
-        (e.link && (e.end < TODAY || (e.reg && e.reg !== e.link)) ? '<a class="pg-btn pg-btn--ghost" href="' + esc(e.link) + '" target="_blank" rel="noopener nofollow">' + (e.end < TODAY ? 'Страница организатора' : 'Анонс организатора') + '</a>' : '') +
-        (e.app && MOBILE ? '<a class="pg-btn pg-btn--ghost" href="' + esc(e.app) + '" rel="noopener nofollow">Открыть в приложении circle21</a>' : '') +
-        (e.pid && e.end >= TODAY && /^[A-Za-z0-9_-]{1,60}$/.test(e.pid) && ((e.deadline && e.deadline >= TODAY) || e.start > TODAY) ? '<a class="pg-btn pg-btn--ghost" data-remind href="https://t.me/polygoncalendarbot?start=r' + encodeURIComponent(e.pid) + '" target="_blank" rel="noopener">' + (e.deadline && e.deadline >= TODAY ? 'Напомнить о дедлайне в Telegram' : 'Напомнить о старте в Telegram') + '</a>' : '') +
-        (e.end >= TODAY ? '<a class="pg-btn pg-btn--ghost" data-gcal href="' + esc(gcalUrl(e)) + '" target="_blank" rel="noopener nofollow">В Google Календарь</a>' : '') +
-        (e.end >= TODAY ? '<button type="button" class="pg-btn pg-btn--ghost" data-ics="' + esc(e.id) + '">В Apple или Яндекс Календарь</button>' : '') +
-        (e.pid ? '<a class="pg-btn pg-btn--ghost" href="' + PAGES + '/t/' + encodeURIComponent(e.pid) + '/" target="_blank" rel="noopener">Страница турнира на «Полигоне»</a>' : '') +
-        '<button type="button" class="pg-btn pg-btn--ghost" data-share="' + esc(e.id) + '">Скопировать ссылку</button>' +
+        (e.pid ? '<a class="pg-btn' + (e.end >= TODAY && (LB.reg || e.reg || e.link) ? ' pg-btn--ghost' : '') + '" href="' + PAGES + '/t/' + encodeURIComponent(e.pid) + '/">Подробнее о турнире</a>' : '') +
         '<p class="pg-note">Условия могут меняться — уточняйте у организатора.</p></div></aside></div>';
     }
     return h + '</article>';

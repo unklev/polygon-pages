@@ -117,6 +117,7 @@ tr.paid td{background:#f1f8f2}
       <div class="row"><label class="f s">Дата<input id="nDate" type="date"></label><label class="f">Город<input id="nCity" maxlength="80"></label></div>
       <p class="note" style="margin:4px 0 8px">Формат турнира</p>
       <div class="radio" id="nFmt"><label><input type="radio" name="nfmt" value="cf" checked><span><b>Турнир по комплексам</b><span class="note">Кроссфит, функциональное многоборье: несколько комплексов, места или очки в каждом и общий зачёт.</span></span></label><label><input type="radio" name="nfmt" value="hx"><span><b>Фитнес-гонка HYROX</b><span class="note">Всё готово сразу: 8 × (1 км бега + станция), 16 отрезков, итог по времени, штраф, возрастные группы и старт волнами.</span></span></label></div>
+      <p class="note" id="nPdv" hidden></p>
       <div id="nHx" hidden><p class="note" style="margin:4px 0 8px">Категории (можно поменять позже)</p><div class="hxd" id="nHxDivs"></div></div>
       <div id="nCf" hidden><div class="radio" id="nScheme"></div></div>
       <div class="row"><label class="f">Ваше имя и телефон или Telegram — чтобы мы могли помочь, если что-то пойдёт не так<input id="nContact" required maxlength="200" placeholder="Иван, @ivan или +7 900 000-00-00"></label></div>
@@ -206,6 +207,7 @@ dialog.desc .tx.regf{white-space:normal}.regf .row{margin:0 0 10px}.regf label.f
 #print .qrp{page-break-inside:avoid;text-align:center;margin:0 0 40px}#print .qrp h2{font:700 26px Arial;margin:0 0 10px}#print .qrp p{font:14px Arial;margin:8px 0;word-break:break-all}
 .heat.now{border:3px solid var(--red)}.heat.nextup{border:2px dashed var(--ink)}.heat .tag{display:inline-block;font:700 12px var(--display);letter-spacing:.06em;text-transform:uppercase;padding:2px 6px;margin-left:8px;vertical-align:middle;background:var(--red);color:#fff}.heat.nextup .tag{background:var(--ink)}
 .livebox{border:2px solid var(--red);background:#fff;padding:12px;margin:0 0 14px;display:grid;gap:8px}.livebox .row{gap:8px;margin:0}
+#askFab{position:fixed;left:16px;bottom:16px;z-index:30;min-height:44px;padding:0 16px;border:2px solid var(--ink);background:#fff;font-family:var(--display);font-size:15px;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 4px 14px rgba(0,0,0,.15);cursor:pointer}#askFab:hover{background:var(--ink);color:#fff}body.tv #askFab{display:none}#askDlg .qlinks{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}#askDlg .qlinks a{font-size:14px;border:1px solid var(--rule);padding:6px 10px;text-decoration:none;color:var(--ink)}#askDlg textarea{width:100%;min-height:120px}.tgbadge{font-size:12px;color:#1b8a3a;margin-left:6px;white-space:nowrap}.tgh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:1px solid var(--rule);background:var(--pale);padding:12px;margin:0 0 14px}.tgh .note{flex:1 1 320px;margin:0}
 #tvHeats{display:none}body.tv.split.sh .hero .wrap{max-width:none;padding-right:calc(36vw + 44px)}body.tv.split.sh #tvHeats{z-index:15}body.tv.split.sh main.wrap{max-width:none;padding-right:calc(36vw + 36px)}body.tv.split.sh #tvHeats{display:flex;flex-direction:column;gap:16px;position:fixed;right:20px;width:36vw;top:var(--tvtop,130px);bottom:12px;overflow:hidden;margin:0}body.tv.split #tvHeats .heat{padding:10px 16px}body.tv.split #tvHeats .heat h3{font-size:22px;margin-bottom:4px}body.tv.split #tvHeats .heat td{font-size:20px;padding:4px 6px}body.tv.split #tvHeats .heat td.ln{font-size:24px;width:44px}body.tv.split #tvHeats .heat td small{font-size:15px}body.tv.split #tvHeats .lbl{font-size:18px;margin-bottom:4px}body.tv.split.sh #tvHeats{background:#15171c;color:#fff;padding:18px 18px 14px;top:0;bottom:0;right:0;width:calc(36vw + 20px);border-left:6px solid var(--red)}body.tv.split.sh #tvHeats .heat{background:#1f2229;border:1px solid #343842;color:#fff}body.tv.split.sh #tvHeats .cur .heat{background:#262a33;border:2px solid var(--red);box-shadow:0 0 0 1px var(--red)}body.tv.split #tvHeats .heat h3{color:#fff}body.tv.split #tvHeats .heat td{border-color:#343842!important;color:#fff}body.tv.split #tvHeats .heat td.ln{color:#9aa0ab}body.tv.split #tvHeats .heat td small{color:#9aa0ab}body.tv.split #tvHeats .cur .lbl{color:#ff5a5f}body.tv.split #tvHeats .nx .lbl{color:#c9ced8}body.tv.split #tvHeats .nx{opacity:.92}body.tv.split.sh #tvHeats .phd{font:700 26px var(--display);letter-spacing:.06em;text-transform:uppercase;color:#fff;margin:0 0 2px}body.tv.split.sh main.wrap{padding-right:calc(36vw + 44px)}
 body.tv.slide #tvHeats{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:8px}body.tv.slide #tw,body.tv.slide #heatsView{display:none!important}
 #tvHeats .heat{padding:16px 20px}#tvHeats .heat h3{font-size:30px}#tvHeats .heat td{font-size:24px;padding:8px 6px}#tvHeats .heat td.ln{font-size:30px;width:56px}#tvHeats .heat td small{display:inline;margin-left:12px;font-size:18px}#tvHeats .lbl{font:700 22px var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--red);margin-bottom:6px}#tvHeats .heat.nextup+.lbl,#tvHeats .nx .lbl{color:var(--ink)}
@@ -324,7 +326,18 @@ table.ed{border-collapse:collapse;width:100%}
   <input class="hp" id="rHp" tabindex="-1" autocomplete="off" aria-hidden="true">
   <p class="note" id="regMsg" role="status"></p>
   <div class="paybox" id="regPayBox" hidden><a class="btn red" id="regPayA" href="#" target="_blank" rel="noopener noreferrer">Оплатить взнос</a><p class="note">Откроется страница оплаты организатора турнира. В комментарии к платежу укажите: <b id="regPayWho"></b>. Организатор отметит оплату, когда увидит платёж.</p></div>
+  <div class="paybox" id="regTgBox" hidden><a class="btn" id="regTgA" href="#" target="_blank" rel="noopener">🔔 Узнать в Telegram о приёме заявки и времени забега</a><p class="note">Бот напишет, когда организатор примет заявку, пришлёт время и дорожку, а в день турнира — «готовьтесь» перед вашим забегом.</p></div>
   <div class="ft"><button class="btn red" type="submit" id="regSend">Отправить заявку</button><button class="btn" type="button" id="regClose">Закрыть</button></div>
+</form></dialog>
+<button id="askFab" type="button" hidden>? Вопрос по лидерборду</button>
+<dialog id="askDlg" class="desc" aria-label="Вопрос по лидерборду"><form method="dialog" id="askForm">
+  <h3 style="margin:0 0 8px">Вопрос по лидерборду</h3>
+  <p class="note" style="margin:0 0 8px">Возможно, ответ уже есть в инструкции:</p>
+  <div class="qlinks"><a href="/lb/help/#s4" target="_blank" rel="noopener">Как открыть регистрацию</a><a href="/lb/help/#s5" target="_blank" rel="noopener">Как назначить судей</a><a href="/lb/help/#s6" target="_blank" rel="noopener">Забеги и расписание</a><a href="/lb/help/#s8" target="_blank" rel="noopener">Экран для зала</a><a href="/lb/help/#s10" target="_blank" rel="noopener">Частые вопросы</a></div>
+  <label class="f">Ваш вопрос<textarea id="askText" maxlength="1500" placeholder="Опишите, что хотите сделать и что не получается"></textarea></label>
+  <label class="f" id="askContactL" style="margin-top:8px">Как с вами связаться — телефон или Telegram<input id="askContact" maxlength="120" placeholder="@ivan или +7 900 000-00-00"></label>
+  <p class="note" id="askMsg" role="status"></p>
+  <div class="ft"><button class="btn red" type="button" id="askSend">Отправить</button><button class="btn" type="button" id="askClose">Закрыть</button></div>
 </form></dialog>
 <div id="profile" hidden>
   <section class="hero"><div class="wrap"><h1 id="pName"></h1><div class="meta"><span id="pMeta">Все старты в лидербордах Полигона</span></div></div></section>
@@ -691,6 +704,11 @@ function setRace(id,patch){const ev=S.evs.find(x=>x.id===aEv);if(!ev)return;cons
   if(sameV(old,v))return;
   hist.push({k:'r',ev:ev.id,ath:id,old});if(hist.length>40)hist.shift();if(v==null)delete sc[id];else sc[id]=v;
   UPD=Date.now();push({kind:'score',ev:ev.id,ath:id,v});$('undo').disabled=false;renderAdmin();renderBoard()}
+const BOT='polygoncalendarbot',tgStart=c=>'https://t.me/'+BOT+'?start='+c;
+const tgJ=link=>{const k=(String(link).match(/#j=([a-f0-9]{8,16})/)||[])[1];return k?tgStart('lj_'+k+'_'+ID):''};
+let TGS=null,TGSL=0;
+function tgHeatsBox(){if(Date.now()-TGSL>60000){TGSL=Date.now();api({action:'lb_tg_stats',id:ID,key:KEYV}).then(r=>{if(r.ok){const was=JSON.stringify(TGS);TGS=r;if(was!==JSON.stringify(TGS)&&aTab==='heats'&&!document.activeElement?.matches('input,select,textarea'))renderAdmin()}}).catch(()=>{})}
+  return `<div class="tgh"><button class="btn dark" type="button" id="tgHeats">Разослать забеги в Telegram</button><span class="note">Атлетам, за которыми следят в Telegram, — время и дорожка; судьям с подключённым ботом — их дорожки.${TGS?` Сейчас: подписок на атлетов — <b>${TGS.fol}</b>, судей в боте — <b>${TGS.judges}</b>.`:''} В день турнира бот сам пишет «готовьтесь» участникам и судьям следующего забега, когда нажимают «Следующий забег».</span></div>`}
 function liveBox(){const c=curHeat();if(!c)return '';
   return `<div class="livebox"><div><b>На площадке:</b> ${c.now?esc(heatName(c.now)):'забеги ещё не начались'}<br><span class="note">Готовятся: ${c.next?esc(heatName(c.next)):'— это последний забег'}</span></div>
   <div class="row"><button class="btn" type="button" data-live="prev"${c.k<0?' disabled':''}>← Назад</button><button class="btn red" type="button" data-live="next"${c.next?'':' disabled'}>${c.now?'Следующий забег →':'Начать: первый забег →'}</button></div>
@@ -789,6 +807,7 @@ const scopeText=j=>[j.ev?'комплекс «'+(S.evs.find(e=>e.id===j.ev)?.name
 const opt=(list,sel)=>list.map(x=>`<option value="${esc(x.id)}"${x.id===sel?' selected':''}>${esc(x.name)}</option>`).join('');
 const schemeRadios=(name,cur)=>Object.entries(SCHEMES).map(([k,s])=>`<label><input type="radio" name="${name}" value="${k}"${cur===k?' checked':''}><span><b>${s.name}</b><span class="note">${s.hint}</span></span></label>`).join('');
 function renderAdmin(){
+  $('askFab').hidden=!(ID&&KEYV&&isOwner());
   // судья видит только свои забеги: таблицы лидерборда и кнопок у него нет
   const JV=!!KEYV&&!isOwner()&&!TV;document.body.classList.toggle('jonly',JV);if(JV)admin=true;
   $('mode').hidden=!KEYV||TV||JV;$('mode').textContent=admin?'Закрыть панель':isOwner()?'Панель организатора':'Мои забеги';
@@ -805,9 +824,9 @@ function renderAdmin(){
   let h='';
   const needDiv='<p class="note">Сначала добавьте категорию — раздел «Категории».</p>';
   if(aTab==='jv'){
-    if(isStJ(SCOPE||{})){h=stationView(SCOPE).replace('</p>','</p>'+liveBox());$('aPane').innerHTML=h;return}
+    if(isStJ(SCOPE||{})){h=stationView(SCOPE).replace('</p>',' <a class="btn" href="'+esc(tgJ('#j='+KEYV))+'" target="_blank" rel="noopener">🔔 Напоминания в Telegram</a></p>'+liveBox());$('aPane').innerHTML=h;return}
     const me=SCOPE?.id,rows=laneRows((H,i,l,id)=>!!id&&((H.j||[])[i]||[])[l]===me).filter(r=>r.a);
-    h=`${liveBox()}<p class="note">Здесь ваши дорожки во всех забегах. Результаты вносит организатор.${rows.length?' <button class="btn" type="button" id="jvPrint">Распечатать мой лист</button>':''}</p>${rows.length?`<div class="jcards">${rows.map(r=>`<div class="jcard"><div class="jln">Дорожка<b>${r.l+1}</b></div><div><div class="jat">${r.a?esc(short(r.a.name))+(r.a.bib?' <span class="note">№'+esc(r.a.bib)+'</span>':''):'<span class="note">дорожка свободна</span>'}</div><div class="note">${esc(r.ev.name)} · ${esc(r.d.name)} · <b>Забег ${r.i+1}</b>${r.tt?' · '+hhmm(r.tt.from):''}</div></div></div>`).join('')}</div>`:'<p class="note">Вас пока не поставили ни в один забег. Когда организатор сформирует забеги, они появятся здесь.</p>'}`;
+    h=`${liveBox()}<p class="note">Здесь ваши дорожки во всех забегах. Результаты вносит организатор.${rows.length?' <button class="btn" type="button" id="jvPrint">Распечатать мой лист</button>':''} <a class="btn" href="${esc(tgJ('#j='+KEYV))}" target="_blank" rel="noopener">🔔 Напоминания в Telegram</a></p>${rows.length?`<div class="jcards">${rows.map(r=>`<div class="jcard"><div class="jln">Дорожка<b>${r.l+1}</b></div><div><div class="jat">${r.a?esc(short(r.a.name))+(r.a.bib?' <span class="note">№'+esc(r.a.bib)+'</span>':''):'<span class="note">дорожка свободна</span>'}</div><div class="note">${esc(r.ev.name)} · ${esc(r.d.name)} · <b>Забег ${r.i+1}</b>${r.tt?' · '+hhmm(r.tt.from):''}</div></div></div>`).join('')}</div>`:'<p class="note">Вас пока не поставили ни в один забег. Когда организатор сформирует забеги, они появятся здесь.</p>'}`;
   }
   if(aTab==='res'){
     const MEd=ME.filter(e=>evIn(e,aDiv));if(!MEd.some(e=>e.id===aEv))aEv=MEd[0]?.id;
@@ -877,15 +896,17 @@ function renderAdmin(){
     <p class="note" style="margin:20px 0 8px"><b>Версии состава турнира</b> — категории, комплексы, участники, забеги (сохраняются не чаще раза в 10 минут, последние 10). Результаты при возврате не трогаются.</p>
     ${LOG.snaps.length?`<table class="ed stack"><tbody>${LOG.snaps.slice().reverse().map(x=>`<tr><td class="note">${esc(when(x.ts))}</td><td>${x.divs} кат., ${x.evs} компл., ${x.ath} уч.</td><td style="width:200px"><button class="btn" type="button" data-snap="${x.i}">Вернуть этот вариант</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">Сохранённых версий пока нет.</p>'}`;
   }
+  if(aTab==='heats'&&Object.keys(S.heats||{}).length)h=tgHeatsBox()+h;
   if(aTab==='jud'){
     const J=JUDGES;if(J==null)loadJudges();
     const RE=S.evs.filter(e=>e.type==='race'),stSel=j=>`<select data-jst="${esc(j.id)}" aria-label="Станция судьи ${esc(j.name)}"><option value="">— станция —</option>${RE.map(ev=>segsOf(ev).map((n,i)=>isRun(n)?'':`<option value="${esc(ev.id)}:${i}"${j.ev===ev.id&&+j.st===i&&j.st!==''?' selected':''}>${RE.length>1?esc(ev.name)+' · ':''}${i+1}. ${esc(n)}</option>`).join('')).join('')}</select>`;
     h=`${RE.length?`<p class="note"><b>Фитнес-гонка:</b> судьи стоят на станциях, а не на дорожках. Выберите каждому судье станцию — по своей ссылке он увидит её название и все волны: время старта, номера и имена участников. ${ALLRACE()?'':'В остальных комплексах судьи расставляются по дорожкам, как описано ниже.'}</p>`:''}${ALLRACE()?'':`<p class="note">Список судей по порядку: при формировании забегов 1-й судья встаёт на 1-ю дорожку, 2-й — на 2-ю и так далее (если судей меньше, чем дорожек, — по кругу). Порядок меняется стрелкой ↑, у отдельной дорожки судью можно сменить во вкладке «Забеги». По своей ссылке судья видит только свои забеги: комплекс, категорию, номер забега, дорожку и участника. На пустые дорожки судьи не ставятся. Результаты вносит организатор.</p>`}
     ${newJudges?`<div class="keybox"><b>Добавлено судей: ${newJudges.length}. Ссылки показываются один раз — скачайте их или распечатайте сейчас:</b>
       <table class="ed" style="margin:10px 0"><tbody>${newJudges.map(j=>`<tr><td><b>${esc(j.name)}</b></td><td><code>${esc(j.link)}</code></td></tr>`).join('')}</tbody></table>
-      <div><button class="btn dark" type="button" id="jsXl">Скачать ссылки в Excel</button> <button class="btn" type="button" id="jsCopy">Скопировать все ссылки</button> <button class="btn" type="button" id="jsPrint">Распечатать с QR-кодами</button></div></div>`:''}
-    ${newJudge?`<div class="keybox"><b>Ссылка для судьи «${esc(newJudge.name)}»${newJudge.renewed?' — выдана заново, прежняя ссылка больше не работает':''}:</b><div class="qrbox">${qrSvg(newJudge.link,140)}<code id="jLink">${esc(newJudge.link)}</code></div><div><button class="btn dark" type="button" id="jCopy">Скопировать ссылку</button> <button class="btn" type="button" id="jPrint">Распечатать для судьи</button></div></div>`:''}
-    ${J==null?'<p class="note">Загружаем…</p>':J.length?`<table class="ed stack"><thead><tr><th title="Встаёт на эту дорожку">№</th><th>Судья</th>${RE.length?'<th>Станция в гонке</th>':''}<th></th></tr></thead><tbody>${J.map((j,i)=>`<tr><td class="num">${i+1}</td><td><b>${esc(j.name)}</b></td>${RE.length?`<td class="cell">${stSel(j)}</td>`:''}<td style="white-space:nowrap;width:300px"><button class="btn" type="button" data-jlink="${esc(j.id)}" title="${j.lk?'Показать ссылку судьи ещё раз':'Ссылку этого судьи показать нельзя — будет выдана новая, старая перестанет работать'}">Ссылка</button> ${i?`<button class="btn" type="button" data-jup="${esc(j.id)}" title="Выше" aria-label="Выше">↑</button> `:''}<button class="btn" type="button" data-jdel="${esc(j.id)}">Удалить</button></td></tr>`).join('')}</tbody></table><p style="margin:10px 0 0"><button class="btn" type="button" id="jDelAll">Удалить всех судей (${J.length})</button></p>`:'<p class="note">Судей пока нет.</p>'}
+      <div><button class="btn dark" type="button" id="jsXl">Скачать ссылки в Excel</button> <button class="btn" type="button" id="jsCopy">Скопировать все ссылки</button> <button class="btn" type="button" id="jsPrint">Распечатать с QR-кодами</button> <button class="btn" type="button" id="jsTg">Скопировать приглашения в Telegram</button></div><p class="note" style="margin:6px 0 0">Приглашение в Telegram: судья откроет его — бот выдаст ему личную ссылку, пришлёт дорожки и напомнит о забеге.</p></div>`:''}
+    ${newJudge?`<div class="keybox"><b>Ссылка для судьи «${esc(newJudge.name)}»${newJudge.renewed?' — выдана заново, прежняя ссылка больше не работает':''}:</b><div class="qrbox">${qrSvg(newJudge.link,140)}<code id="jLink">${esc(newJudge.link)}</code></div><div><button class="btn dark" type="button" id="jCopy">Скопировать ссылку</button> <button class="btn" type="button" id="jPrint">Распечатать для судьи</button></div>
+      <p class="note" style="margin:6px 0 0"><b>Удобнее — приглашение в Telegram:</b> судья откроет его, бот выдаст ему эту же ссылку, пришлёт его дорожки и напомнит, когда его забег следующий.</p><code id="jTg">${esc(tgJ(newJudge.link))}</code><div><button class="btn" type="button" id="jTgCopy">Скопировать приглашение в Telegram</button></div></div>`:''}
+    ${J==null?'<p class="note">Загружаем…</p>':J.length?`<table class="ed stack"><thead><tr><th title="Встаёт на эту дорожку">№</th><th>Судья</th>${RE.length?'<th>Станция в гонке</th>':''}<th></th></tr></thead><tbody>${J.map((j,i)=>`<tr><td class="num">${i+1}</td><td><b>${esc(j.name)}</b>${j.tg?'<span class="tgbadge" title="Судья подключил бота: получит забеги и напоминания">✓ Telegram</span>':''}</td>${RE.length?`<td class="cell">${stSel(j)}</td>`:''}<td style="white-space:nowrap;width:300px"><button class="btn" type="button" data-jlink="${esc(j.id)}" title="${j.lk?'Показать ссылку судьи ещё раз':'Ссылку этого судьи показать нельзя — будет выдана новая, старая перестанет работать'}">Ссылка</button> ${i?`<button class="btn" type="button" data-jup="${esc(j.id)}" title="Выше" aria-label="Выше">↑</button> `:''}<button class="btn" type="button" data-jdel="${esc(j.id)}">Удалить</button></td></tr>`).join('')}</tbody></table><p style="margin:10px 0 0"><button class="btn" type="button" id="jDelAll">Удалить всех судей (${J.length})</button></p>`:'<p class="note">Судей пока нет.</p>'}
     <div class="row" style="margin-top:16px"><label class="f">Имя судьи<input id="jName" maxlength="60" placeholder="Анна Иванова"></label><button class="btn red" type="button" id="jAdd">Добавить судью и создать ссылку</button></div>
     ${J&&J.length?'<div class="row" style="margin-top:10px"><button class="btn dark" type="button" id="jSheets">Листы судей для печати</button><span class="note">на каждого судью: его забеги, дорожки, участники и графа для результата</span></div>':''}
     <h3 style="margin-top:22px">Список судей из Excel</h3>
@@ -1103,6 +1124,10 @@ P.addEventListener('click',e=>{
       .catch(()=>{b.disabled=false;setSave('Не получилось получить ссылку судьи — проверьте интернет.',true)})}
   if(d.jdel){if(!confirm('Удалить судью? Его ссылка перестанет работать, дорожки останутся без судьи.'))return;api({action:'lb_judge_del',id:ID,key:KEYV,jid:d.jdel}).then(r=>{if(r.ok){JUDGES=r.judges;renderAdmin()}});return}
   if(b.id==='jCopy')return copy($('jLink').textContent,b);
+  if(b.id==='jTgCopy')return copy($('jTg').textContent,b);
+  if(b.id==='jsTg'&&newJudges)return copy(newJudges.map(j=>j.name+': '+tgJ(j.link)).join('\n'),b);
+  if(b.id==='tgHeats'){if(!confirm('Разослать в Telegram время и дорожки всем, кто подписан на атлетов, и судьям с подключённым ботом?'))return;b.disabled=true;b.textContent='Отправляем…';
+    api({action:'lb_notify_heats',id:ID,key:KEYV}).then(r=>{if(!r.ok)throw 0;setSave(r.sent?'Отправлено: атлетов — '+r.ath+', судей — '+r.judges+' (сообщений: '+r.sent+')':'Пока некому отправлять: никто не подписан на атлетов, и судьи не подключили бота.')}).catch(()=>setSave('Не получилось разослать.',true)).finally(()=>{b.disabled=false;b.textContent='Разослать забеги в Telegram'});return}
   if(b.id==='jSheets')return printJudgeSheets(JUDGES||[]);
   if(b.id==='jvPrint')return printJudgeSheets([{id:SCOPE?.id,name:SCOPE?.name||'судья',ev:SCOPE?.ev||'',div:SCOPE?.div||'',st:SCOPE?.st??''}]);
   if(b.dataset.spt){const id=b.dataset.spt;if(spOpen.has(id))spOpen.delete(id);else spOpen.add(id);return renderAdmin()}
@@ -1148,7 +1173,7 @@ $('qrBtn').onclick=()=>{const u=pubUrl(),blk=(h,link,txt)=>`<div class="qrp"><h2
   $('print').innerHTML=`<h1 style="font:700 28px Arial;text-align:center">${esc(S.t.name)}</h1>`+blk('Результаты онлайн',u,'Наведите камеру телефона — таблица обновляется сама')+(regOpen()?blk('Запись на турнир',u+'#reg','Заявку подтвердит организатор'):'')+blk('Экран для зала',u+'&tv=1','Откройте на компьютере у проектора или телевизора');window.print()};
 function openReg(){if(!regOpen())return;$('rDiv').innerHTML='<option value="">— выберите —</option>'+opt(S.divs,'');$('regNote').textContent=(S.t.reg.note||'')+(S.t.reg.until?(S.t.reg.note?' ':'')+'Запись до '+dateRu(S.t.reg.until)+'.':'');
   const rg=S.t.reg;$('regFeeNote').hidden=!(rg.fee||rg.pay);$('regFeeNote').textContent=(rg.fee?'Стартовый взнос: '+rg.fee+'. ':'')+(rg.pay?'Оплатить можно сразу после отправки заявки — по ссылке организатора.':'Как оплатить — сообщит организатор.');
-  $('regPayBox').hidden=true;$('regForm').querySelectorAll('.row').forEach(x=>x.hidden=false);$('regSend').hidden=false;
+  $('regPayBox').hidden=true;$('regTgBox').hidden=true;$('regForm').querySelectorAll('.row').forEach(x=>x.hidden=false);$('regSend').hidden=false;
   $('regMsg').textContent='';$('regSend').disabled=false;$('regDlg').showModal()}
 $('regGo').onclick=openReg;$('regClose').onclick=()=>$('regDlg').close();
 $('regForm').onsubmit=async e=>{e.preventDefault();const m=$('regMsg'),name=$('rName').value.trim(),dv=$('rDiv').value,contact=$('rContact').value.trim();
@@ -1158,6 +1183,7 @@ $('regForm').onsubmit=async e=>{e.preventDefault();const m=$('regMsg'),name=$('r
   try{const r=await api({action:'lb_reg',id:ID,name,div:dv,club:$('rClub').value,city:$('rCity').value,members:$('rMembers').value,contact,hp:$('rHp').value,agree:1});
     if(r.ok){const pay=S.t.reg.pay||r.pay||'';m.textContent=r.dup?'Такая заявка уже есть — организатор её увидит.':'Заявка отправлена! Организатор подтвердит её, и вы появитесь в списке участников.';
       if(pay){$('regPayA').href=pay;$('regPayA').textContent='Оплатить взнос'+(S.t.reg.fee?' — '+S.t.reg.fee:'');$('regPayWho').textContent=name;$('regPayBox').hidden=false;$('regForm').querySelectorAll('.row').forEach(x=>x.hidden=true);$('regFeeNote').hidden=true;$('regSend').hidden=true}
+      if(r.rid){$('regTgA').href=tgStart('lr_'+r.rid+'_'+ID);$('regTgBox').hidden=false;$('regForm').querySelectorAll('.row').forEach(x=>x.hidden=true);$('regFeeNote').hidden=true;$('regSend').hidden=true}
       $('regForm').querySelectorAll('input').forEach(x=>{if(x.id!=='rHp'&&x.type!=='checkbox')x.value=''});$('rAgree').checked=false}
     else{m.textContent=r.error==='reg_closed'?'Запись уже закрыта.':r.error==='no_agree'?'Отметьте согласие на обработку персональных данных.':r.error==='busy'?'Слишком много заявок сразу — попробуйте через несколько минут.':'Не получилось отправить заявку.';$('regSend').disabled=false}}
   catch(x){m.textContent='Нет связи. Попробуйте ещё раз.';$('regSend').disabled=false}};
@@ -1201,6 +1227,7 @@ function openAth(id){
   if(a.ag)$('athTop').querySelector('.sub').insertAdjacentText('beforeend',(a.club||a.city?' · ':'')+'возраст '+a.ag);
   const hr=laneRows((H,i,l,x)=>x===id),C=curHeat(),now=x=>C&&C.now&&C.now.ev===x.ev.id&&C.now.div===x.d.id&&C.now.i===x.i,nx=x=>C&&C.next&&C.next.ev===x.ev.id&&C.next.div===x.d.id&&C.next.i===x.i;
   if(hr.length)$('athX').insertAdjacentHTML('beforeend',`<div class="aheats"><h4 class="asec">${hr.some(x=>x.ev.type==='race')?'Старт':'Забеги'}</h4><table><thead><tr><th>Комплекс</th><th>${hr.every(x=>x.ev.type==='race')?'Волна':'Забег'}</th><th>${hr.every(x=>x.ev.type==='race')?'Место в волне':'Дорожка'}</th><th>Старт</th></tr></thead><tbody>${hr.map(x=>`<tr${now(x)?' class="hit"':''}><td>${esc(x.ev.name)}</td><td>${x.i+1}${now(x)?' <b style="color:var(--red)">· на площадке</b>':nx(x)?' <b>· готовится</b>':''}</td><td><b>${x.l+1}</b></td><td>${x.tt?hhmm(x.tt.from):'—'}</td></tr>`).join('')}</tbody></table></div>`);
+  $('athX').insertAdjacentHTML('beforeend',`<p style="margin:12px 0 0"><a class="btn" href="${esc(tgStart('la_'+id+'_'+ID))}" target="_blank" rel="noopener">🔔 Следить в Telegram</a> <span class="note">время забега, дорожка и «готовьтесь» перед стартом</span></p>`);
   $('athX').insertAdjacentHTML('beforeend','<div class="other" id="athOther"><h4>Другие турниры на Полигоне</h4><p class="note">Ищем…</p></div>');
   $('athDlg').dataset.id=id;if(!$('athDlg').open)$('athDlg').showModal();
   loadOthers().then(list=>{if($('athDlg').dataset.id!==id||!$('athOther'))return;const st=otherStarts(a,list);
@@ -1522,6 +1549,18 @@ async function openBoard(){
   if(KEYV&&isOwner()){loadRegs();loadJudges()}
   setInterval(poll,POLL);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
 }
+$('askFab').onclick=()=>{if(TGO==null&&!offline)try{loadTg()}catch(e){}$('askMsg').textContent='';$('askSend').disabled=false;$('askContactL').hidden=!!(TGO&&TGO.length);$('askDlg').showModal();setTimeout(()=>$('askText').focus(),50)};
+$('askClose').onclick=()=>$('askDlg').close();
+$('askDlg').addEventListener('click',e=>{if(e.target===$('askDlg'))$('askDlg').close()});
+$('askSend').onclick=async()=>{const m=$('askMsg'),t=$('askText').value.trim(),c=$('askContact').value.trim(),tg=!!(TGO&&TGO.length);
+  if(t.length<3){m.textContent='Напишите вопрос.';return $('askText').focus()}
+  if(!tg&&c.length<3){m.textContent='Оставьте телефон или Telegram — иначе мы не сможем ответить. Или привяжите турнир к Telegram во вкладке «Турнир».';return $('askContact').focus()}
+  const tabN=(document.querySelector('#aTabs .dark')||{}).textContent||aTab;
+  $('askSend').disabled=true;m.textContent='Отправляем…';
+  try{const r=await api({action:'lb_ask',id:ID,key:KEYV,text:t,contact:c,tab:tabN});
+    if(!r.ok)throw new Error(r.error==='busy'?'Слишком много вопросов за час — напишите чуть позже.':'Не получилось отправить.');
+    $('askText').value='';m.textContent=r.tg?'Отправлено! Ответ придёт вам в Telegram от бота @'+BOT+'.':'Отправлено! Ответим по контакту, который вы оставили.';
+  }catch(x){m.textContent=x.message||'Нет связи. Попробуйте ещё раз.';$('askSend').disabled=false}};
 function openStart(){
   $('loading').hidden=true;$('start').hidden=false;
   $('nScheme').innerHTML=schemeRadios('nsch','places');
@@ -1529,6 +1568,11 @@ function openStart(){
   const fmtSync=()=>{const hx=document.querySelector('[name=nfmt]:checked')?.value==='hx';
     if(hx&&!$('nName').value.trim())$('nName').placeholder='HYROX Екатеринбург 2027';else if(!hx)$('nName').placeholder='Кубок Урала 2027'};
   $('nFmt').onchange=fmtSync;if(params.get('new')==='hyrox'){document.querySelector('[name=nfmt][value=hx]').checked=true}fmtSync();
+  // из карточки турнира на сайте: ?new=t&n=Название&d=2027-02-13&c=Город&dv=Категория|Категория
+  const PDV=(params.get('dv')||'').split('|').map(x=>x.trim().slice(0,60)).filter(Boolean).slice(0,20);
+  if(params.get('n')){$('nName').value=params.get('n').slice(0,150);if(/^\d{4}-\d{2}-\d{2}$/.test(params.get('d')||''))$('nDate').value=params.get('d');$('nCity').value=(params.get('c')||'').slice(0,80)}
+  const pdvSync=()=>{const hx=document.querySelector('[name=nfmt]:checked')?.value==='hx';$('nPdv').hidden=hx||!PDV.length;$('nPdv').innerHTML=PDV.length?'Категории из карточки турнира: <b>'+PDV.map(esc).join(', ')+'</b> — создадим их сразу, поменять можно позже.':''};
+  $('nFmt').addEventListener('change',pdvSync);pdvSync();
   if(params.has('new'))setTimeout(()=>{$('newForm').scrollIntoView({block:'start'});$('nName').focus({preventScroll:true})},50);
   // «Создать» → окно: коротко как работает, ссылка на инструкцию, капча (если включена) → создание
   let cap={key:null,id:null,token:''};
@@ -1564,6 +1608,7 @@ function openStart(){
         st.divs=[...$('nHxDivs').querySelectorAll('input:checked')].map(c=>({id:uid(),name:HX_DIVS[+c.value].name,sex:HX_DIVS[+c.value].sex}));
         st.evs=[{id:uid(),name:'HYROX',type:'race',segs:RACE_HYROX.slice(),divs:st.divs.map(d=>d.id),hst:'09:00',hdur:10,hgap:0,
           desc:'8 × (1 км бега + станция). Итог — время от старта волны до финиша, штраф прибавляется.'}]}
+      if(!st.divs&&PDV.length)st.divs=PDV.map(n=>({id:uid(),name:n}));
       const r=await api({action:'lb_create',contact,captcha:cap.token,state:st});
       if(!r.ok){if(r.error==='captcha'){cap.token='';if(cap.id!=null&&window.smartCaptcha)window.smartCaptcha.reset(cap.id);throw new Error('Проверка «Я не робот» не прошла — отметьте ещё раз.')}
         throw new Error(r.error==='busy'?'Сервис сейчас занят, попробуйте через минуту.':'Не получилось создать лидерборд.')}

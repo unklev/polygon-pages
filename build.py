@@ -129,6 +129,43 @@ def pdate(s):
         return None
 
 
+def gimg(u, w, h=0):
+    """Афиша с Google Диска (lh3.googleusercontent.com/d/ID): Google сам отдаёт уменьшенную копию в WebP —
+    =w800-rw (по ширине) или =w96-h96-c-rw (квадрат с обрезкой). Остальные ссылки — как есть."""
+    if not re.match(r'^https://lh3\.googleusercontent\.com/d/[\w-]+$', u or ''):
+        return u
+    return u + ('=w%d-h%d-c-rw' % (w, h) if h else '=w%d-rw' % w)
+
+
+RAW_CSV = ''
+HOME_DROP = ('Описание', 'Telegram', 'Промо', 'Организатор')
+
+
+def home_csv():
+    """Предстоящие турниры для главной, вписываются прямо в страницу: календарь виден сразу,
+    без ожидания Google Таблицы. Без описаний (они приходят со свежими данными через 1–2 с)."""
+    if not RAW_CSV:
+        return ''
+    rows = list(csv.reader(io.StringIO(RAW_CSV)))
+    if not rows or 'Название' not in rows[0]:
+        return ''
+    head = [h.strip() for h in rows[0]]
+    ci = {h: i for i, h in enumerate(head)}
+    drop = {ci[h] for h in HOME_DROP if h in ci}
+    keep = [rows[0]]
+    for r in rows[1:]:
+        g = lambda k: (r[ci[k]] if k in ci and ci[k] < len(r) else '').strip()
+        st = pdate(g('Дата начала'))
+        en = pdate(g('Дата окончания')) or st
+        if st and g('Название') and en and en >= TODAY - dt.timedelta(days=1):
+            keep.append(r)
+    out = io.StringIO()
+    w = csv.writer(out, lineterminator='\n')
+    for r in keep:
+        w.writerow(['' if i in drop else v for i, v in enumerate(r)])
+    return out.getvalue()
+
+
 def url_ok(u):
     u = (u or '').strip()
     return u if re.match(r'^https?://\S+$', u) else ''
@@ -583,6 +620,64 @@ def tilda_lb_button(h):
     return h
 
 
+def tilda_webp():
+    """Тяжёлые PNG/JPG из снимка Тильды → WebP рядом (имя.png.webp), не шире 1280 px.
+    Возвращает {старый путь: новый} — только там, где WebP заметно меньше."""
+    out = {}
+    root = os.path.join(OUT, 'assets', 'tilda')
+    if Image is None or not os.path.isdir(root):
+        return out
+    for d, _, files in os.walk(root):
+        for fn in files:
+            if not re.search(r'\.(png|jpe?g)$', fn, re.I):
+                continue
+            f = os.path.join(d, fn)
+            size = os.path.getsize(f)
+            if size < 40000:
+                continue
+            try:
+                im = Image.open(f)
+                im = im.convert('RGBA' if ('A' in im.mode or 'transparency' in im.info) else 'RGB')
+                if max(im.size) > 1280:
+                    k = 1280 / max(im.size)
+                    im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+                im.save(f + '.webp', 'WEBP', quality=80, method=6)
+            except Exception as ex:
+                print('WebP не получился:', fn, ex)
+                continue
+            if os.path.getsize(f + '.webp') < size * 0.8:
+                rel = '/assets/tilda/' + os.path.relpath(f, root).replace(os.sep, '/')
+                out[rel] = rel + '.webp'
+            else:
+                os.remove(f + '.webp')
+    return out
+
+
+def tilda_speed(h, webp):
+    """Ускорение страниц из снимка Тильды: WebP вместо тяжёлых картинок, без повторных подключений стилей и скриптов,
+    шрифт заголовков загружается заранее, шрифты Google не задерживают отрисовку."""
+    for a, b in webp.items():
+        h = h.replace(a, b)
+    seen = set()
+
+    def once(m):
+        k = m.group(1)
+        if k in seen:
+            return ''
+        seen.add(k)
+        return m.group(0)
+    h = re.sub(r'<link rel="stylesheet" href="(/assets/tilda/[^"]+)"[^>]*>', once, h)
+    h = re.sub(r'<script src="(/assets/tilda/[^"]+)"[^>]*></script>', once, h)
+    # шрифты Google: не блокируют показ страницы (текст сразу виден системным шрифтом)
+    h = re.sub(r'<link rel="stylesheet" href="(https://fonts\.googleapis\.com/[^"]+)"[^>]*>',
+               r'<link rel="preload" as="style" href="\1"><link rel="stylesheet" href="\1" media="print" onload="this.media=\'all\'"><noscript><link rel="stylesheet" href="\1"></noscript>', h)
+    # шрифт заголовков подключается из стилей блока — браузер узнаёт о нём поздно; просим заранее
+    fp = '/assets/tilda/static.tildacdn.com/tild3037-3862-4139-a463-633065303164/bebas_neue_bold.woff'
+    if 'tilda-blocks-page' in h and os.path.exists(os.path.join(OUT, fp.strip('/'))) and 'rel="preload" as="font"' not in h:
+        h = h.replace('</title>', '</title><link rel="preload" as="font" type="font/woff" href="%s" crossorigin>' % fp, 1)
+    return h
+
+
 def tilda_pages():
     """Кладёт в сайт страницы и файлы из снимка Тильды. Возвращает True, если снимок есть и включён ROOT."""
     src = os.path.join(TILDA_DIR, 'pages')
@@ -590,6 +685,7 @@ def tilda_pages():
         return False
     if os.path.isdir(os.path.join(TILDA_DIR, 'assets')):
         shutil.copytree(os.path.join(TILDA_DIR, 'assets'), os.path.join(OUT, 'assets', 'tilda'), dirs_exist_ok=True)
+    webp = tilda_webp()
     if os.path.exists(os.path.join(TILDA_DIR, 'favicon.ico')):
         shutil.copy(os.path.join(TILDA_DIR, 'favicon.ico'), os.path.join(OUT, 'favicon.ico'))
     write('/assets/forms.js', FORMS_JS % (json.dumps(EXEC_URL), METRIKA_ID or '0'))
@@ -607,6 +703,10 @@ def tilda_pages():
         for a, b in NO_MAIL:
             h = h.replace(a, b)
         h = tilda_lb_button(h)
+        h = tilda_speed(h, webp)
+        hc = home_csv() if name == 'index.html' else ''
+        if hc:  # предстоящие турниры прямо в странице — календарь показывается без ожидания таблицы
+            h = h.replace('</head>', '<script>window.PG_CSV=%s;</script></head>' % json.dumps(hc, ensure_ascii=False).replace('</', '<\\/'), 1)
         if name == 'index.html' and LBMAP:  # лидерборды и запись через них — для кнопок во всплывающей карточке турнира
             h = h.replace('</head>', '<script>window.PG_LB=%s;</script></head>' % json.dumps(LBMAP, ensure_ascii=False).replace('</', '<\\/'), 1)
         # ссылки на каталог и страницы турниров — на этот же домен
@@ -815,7 +915,7 @@ def row_html(e):
 
 def row_img(e):
     """Строка списка с афишей/логотипом турнира — для страниц организаторов."""
-    th = ('<img class="thumb" src="%s" alt="" loading="lazy" decoding="async">' % E(e['img'])) if e.get('img') else \
+    th = ('<img class="thumb" src="%s" alt="" loading="lazy" decoding="async">' % E(gimg(e['img'], 120, 120))) if e.get('img') else \
         '<span class="thumb none s-%s">%s</span>' % SPORT_BADGE.get(e.get('sport'), ('x', 'П'))
     return re.sub(r'^<li class="row([^"]*)">', lambda m: '<li class="row wi%s"><a class="thumbl" href="%s" tabindex="-1" aria-hidden="true">%s</a>' % (m.group(1), ev_url(e), th), row_html(e), count=1)
 
@@ -827,7 +927,7 @@ def promo_card(e):
     facts = [frange(e['start'], e['end']) + ' · ' + where, ' · '.join(x for x in [e['sport'], ', '.join(e['format']), ', '.join(e['levels'])] if x)]
     if e['fee']:
         facts.append('Взнос: ' + e['fee'])
-    pic = ('<img src="%s" alt="Афиша: %s" loading="lazy">' % (E(e['img']), E(e['title']))) if e['img'] else '<span class="ph">%s</span>' % E(e['title'][:40])
+    pic = ('<img src="%s" alt="Афиша: %s" loading="lazy">' % (E(gimg(e['img'], 480)), E(e['title']))) if e['img'] else '<span class="ph">%s</span>' % E(e['title'][:40])
     btns = reg_btn(e, reg, 'promo_reg') + \
         '<a class="btn ghost" data-goal="promo_open" href="%s">Подробнее</a>' % ev_url(e)
     return ('<article class="pcard"><a class="pimg" href="%s" tabindex="-1" aria-hidden="true">%s</a><div class="pbody"><span class="pbadge">★ Рекомендуем</span>'
@@ -926,7 +1026,7 @@ def event_page(e, city_pages, all_ev):
         city_link, E(e['title']), E(e['sport']), E(where), E(e['title']),
         E(frange(e['start'], e['end'])), E(where), c, E(st),
         linkify(e['descr']) if e['descr'] else '<p class="note">Подробное описание — на странице организатора.</p>',
-        ('<img class="poster" src="%s" alt="Афиша: %s" loading="lazy">' % (E(e['img']), E(e['title']))) if e['img'] else
+        ('<img class="poster" src="%s" alt="Афиша: %s" loading="lazy">' % (E(gimg(e['img'], 1000)), E(e['title']))) if e['img'] else
         (('<img class="poster gen" src="%s" alt="%s" loading="lazy" width="1200" height="630">' % (E(og_url), E(e['title']))) if og_url else ''),
         dl, ''.join(acts), ('' if (lb or e['past']) else '<p class="note lbmk">Вы организатор? <a href="%s" data-goal="lb_make">Создайте онлайн-лидерборд</a> — название, дата и категории уже заполнены. Результаты, забеги, запись и экран для зала — бесплатно.</p>' % E(lb_make_url(e))), cal_html(e) + share_html(e) + res_form(e) + fix_form(e), 'Похожие турниры' if more else '', list_html(more, False, row_img) if more else '', cta())
     ld = {'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': e['title'], 'sport': e['sport'],
@@ -1824,6 +1924,7 @@ def build(events):
 
 
 if __name__ == '__main__':
-    evs = parse(load_csv(sys.argv))
+    RAW_CSV = load_csv(sys.argv)
+    evs = parse(RAW_CSV)
     n = build(evs)
     print('Турниров: %d (предстоящих %d), страниц: %d → %s/' % (len(evs), sum(1 for e in evs if not e['past']), n, OUT))

@@ -15,6 +15,7 @@
 Только стандартная библиотека Python 3.9+.
 """
 import csv
+import hashlib
 import datetime as dt
 import html
 import io
@@ -458,6 +459,10 @@ MENU_JS = ('<script>(function(){var d=document.querySelector(".cat");if(!d)retur
            'document.addEventListener("keydown",function(e){if(e.key==="Escape")d.open=false})})()</script>')
 
 
+
+# версия стилей в адресе: после правки CSS браузеры берут новый файл, а не дневную копию из кэша
+CSS_V = hashlib.md5(CSS.encode('utf-8')).hexdigest()[:8]
+
 def catalog_menu(events, city_pages, by_city):
     """Каталог в шапке: города (по числу предстоящих), уровни, виды спорта, разделы."""
     up = [e for e in events if not e['past'] and not e['abroad']]
@@ -504,7 +509,7 @@ def page(path, title, desc, body, image='', jsonld=None, noindex=False):
             '<title>%s</title><meta name="description" content="%s"><link rel="canonical" href="%s">%s'
             '<meta property="og:type" content="website"><meta property="og:site_name" content="%s"><meta property="og:title" content="%s">'
             '<meta property="og:description" content="%s"><meta property="og:url" content="%s">%s'
-            '<link rel="icon" href="%sfavicon.ico">%s<link rel="stylesheet" href="/assets/style.css">%s</head><body>'
+            '<link rel="icon" href="%sfavicon.ico">%s<link rel="stylesheet" href="/assets/style.css?v=%s">%s</head><body>'
             '<header class="top"><div class="wrap"><a class="logo" data-goal="calendar_open" href="%s" title="Календарь соревнований «Полигон»"><img src="%s" alt="Полигон" height="44">'
             '<small>Встретимся<br>на соревнованиях!</small></a>'
             '<i class="brk"></i><form class="srch" action="/poisk/" role="search"><input type="search" name="q" placeholder="Поиск: турнир или город" aria-label="Поиск турнира или города"></form>'
@@ -515,7 +520,7 @@ def page(path, title, desc, body, image='', jsonld=None, noindex=False):
             '<a href="%sorganizers">Разместить турнир бесплатно</a></footer>' + METRIKA_JS + MENU_JS + '</body></html>') % (
         E(title), E(desc), E(canon), '<meta name="robots" content="noindex">' if noindex else '',
         BRAND, E(title), E(desc), E(canon), (('<meta property="og:image" content="%s"><meta name="twitter:card" content="summary_large_image">' % E(image)) + ('<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' if '/og/' in image else '')) if image else '',
-        MAIN, FONTS, ld, MAIN, LOGO_SVG, MENU[0], MAIN, body, MAIN, TG, MAIN)
+        MAIN, FONTS, CSS_V, ld, MAIN, LOGO_SVG, MENU[0], MAIN, body, MAIN, TG, MAIN)
     # без Тильды корень сайта — главная с календарём, а «Все турниры» живут на /turniry/
     return out.replace('href="/"', 'href="%s"' % CAT) if ROOT else out
 

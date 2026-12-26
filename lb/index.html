@@ -49,7 +49,7 @@ body.tv .topr .tfind{display:none}.tnew{color:var(--red)}
 @keyframes p{50%{opacity:.25}}
 @media(max-width:600px){.logo{font-size:22px}.logo small{display:none}.top .btn{min-height:40px;padding:0 10px;font-size:12px;white-space:nowrap}}
 .meta{font-family:var(--serif)}#start .hero p,.how div{font-family:var(--serif)}
-.ed.race td{vertical-align:middle}.mkb{min-width:132px;padding:12px 14px;font-size:16px}.mkt td.mkc{text-align:right;white-space:nowrap}.mkrow{margin:8px 0}.mkfin{margin-top:14px}.mkst{font-weight:700}.spgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.spgrid label.run{color:var(--muted)}.sprow td{background:#faf8f3}
+.ed.race td{vertical-align:middle}.demob{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;background:#fff6d8;border:1px solid #e6c34a;padding:12px 14px;margin:16px 0}.demob[hidden]{display:none}.demol a{font-weight:700}.mkb{min-width:132px;padding:12px 14px;font-size:16px}.mkt td.mkc{text-align:right;white-space:nowrap}.mkrow{margin:8px 0}.mkfin{margin-top:14px}.mkst{font-weight:700}.spgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.spgrid label.run{color:var(--muted)}.sprow td{background:#faf8f3}
 .agtabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.agtabs button{font:13px Arial;border:1px solid var(--rule);background:#fff;padding:6px 10px;cursor:pointer}.agtabs button[aria-pressed=true]{background:var(--ink,#111);color:#fff;border-color:var(--ink,#111)}
 .lb td.rt b{font:700 26px/1 var(--display,inherit)}.lb td.rt span{display:block;font-size:12px;color:var(--muted)}
 .heat td.jcell{width:40%;padding-left:6px}.heat td.jcell select{width:100%;font-size:13px;color:var(--muted)}
@@ -112,6 +112,7 @@ tr.paid td{background:#f1f8f2}
   </div></section>
   <section class="make"><div class="wrap">
     <h2>Создать лидерборд</h2>
+    <p class="note demol">Сначала посмотреть, как это выглядит? Готовые примеры: <a href="/lb/?primer-krossfit">турнир по кроссфиту</a> · <a href="/lb/?primer-hyrox">фитнес-гонка HYROX</a> — там же можно открыть панель организатора и попробовать всё самому.</p>
     <form class="card" id="newForm" novalidate>
       <div class="row"><label class="f">Название турнира<input id="nName" required maxlength="150" placeholder="Кубок Урала 2027"></label></div>
       <div class="row"><label class="f s">Дата<input id="nDate" type="date"></label><label class="f">Город<input id="nCity" maxlength="80"></label></div>
@@ -280,6 +281,7 @@ body.tv #tw{transition:opacity .35s ease}body.tv #tw.fade{opacity:0}
     <button class="btn tvgo" id="tvGo" type="button" title="Крупная таблица на весь экран, категории сменяются сами">⛶ Экран для зала</button>
   </div></nav>
   <main class="wrap">
+    <div id="demoBar" class="demob" hidden></div>
     <div id="tvCat"></div>
     <button class="btn dark" id="tvExit" type="button">✕ Выйти (Esc)</button>
     <p class="swipe" id="swipe" hidden>Проведите по таблице влево — там результаты комплексов <i>→</i></p>
@@ -623,8 +625,8 @@ let div=null,q='',sortBy='',swiped=false,aTab='res',aEv=null,aDiv=null,view='tab
 const blank=()=>({t:{name:'',date:'',city:'',scheme:'places'},divs:[],evs:[],ath:[],sc:{},done:{}});
 const norm=s=>{s=Object.assign(blank(),s||{});s.sc=s.sc||{};s.done=s.done||{};s.heats=s.heats&&typeof s.heats==='object'?s.heats:{};return s};
 // отметки хронометража фитнес-гонки: MK {ev:{ath:{точка:мс}}}; mkQ — ещё не отправленные (лежат в телефоне, уходят сами)
-let MK={},mkQ=(()=>{try{return JSON.parse(localStorage.getItem('lb-mkq:'+ID)||'[]')}catch(e){return []}})(),mkBusy=false,mkErr='',TKEY=null;
-function take(data){S=norm(data.state);REV=data.rev;UPD=data.upd||Date.now();CHK=data.chk||{};MK=data.mk||{};mkQ.forEach(mkLocal);lastOk=Date.now();keepLocal()}
+let DEMO=null,MK={},mkQ=(()=>{try{return JSON.parse(localStorage.getItem('lb-mkq:'+ID)||'[]')}catch(e){return []}})(),mkBusy=false,mkErr='',TKEY=null;
+function take(data){S=norm(data.state);REV=data.rev;UPD=data.upd||Date.now();CHK=data.chk||{};DEMO=data.demo||null;if(DEMO&&!document.querySelector('meta[name=robots]'))document.head.insertAdjacentHTML('beforeend','<meta name="robots" content="noindex">');MK=data.mk||{};mkQ.forEach(mkLocal);lastOk=Date.now();keepLocal()}
 function mkSave(){try{localStorage.setItem('lb-mkq:'+ID,JSON.stringify(mkQ))}catch(e){}}
 function mkLocal(it){const m=(MK[it.ev]??={}),am=(m[it.ath]??={});if(it.del)delete am[it.p];else if(am[it.p]==null)am[it.p]=it.ts}
 function mkPush(items){for(const it of items){mkQ.push(it);mkLocal(it)}mkSave();renderAdmin();mkFlush()}
@@ -1199,7 +1201,15 @@ function renderAdmin(){
   if(aTab==='res'&&S.t.frozen){$('aPane').querySelectorAll('[data-sc]').forEach(x=>x.disabled=true);$('aPane').insertAdjacentHTML('afterbegin','<p class="keybox" style="display:block"><b>Итоги турнира подведены — ввод результатов закрыт.</b>'+(isOwner()?' Открыть его снова можно во вкладке «Турнир».':'')+'</p>')}
 }
 // force: перерисовать и панель, даже если в ней сейчас печатают
+// пример (смотреть и попробовать в песочнице) и песочница (удалится сама)
+function demoBar(){const b=$('demoBar');if(!b)return;b.hidden=!DEMO||TV;if(!DEMO)return;
+  b.innerHTML=DEMO==='master'?`<span><b>Это пример лидерборда.</b> Так его видят участники и зрители. Посмотреть изнутри — панель организатора, судей, забеги, экран для зала — можно в своей копии примера.</span><button class="btn red" type="button" id="demoTry">Попробовать как организатор</button>`
+    :`<span><b>Песочница.</b> Это ваша копия примера — пробуйте что угодно, ничего не сломается. Удалится сама ${new Date(+DEMO).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}.</span><a class="btn red" href="/lb/?new=1">Создать свой лидерборд</a>`}
+document.addEventListener('click',e=>{const b=e.target.closest('#demoTry');if(!b)return;b.disabled=true;b.textContent='Готовим копию…';
+  api({action:'lb_demo',kind:ID==='primer-hyrox'?'hx':'cf'}).then(r=>{if(!r.ok)throw r.error;store.set('lb-key:'+r.id,r.key);location.href='/lb/?'+r.id+'#k='+r.key})
+    .catch(er=>{b.disabled=false;b.textContent='Попробовать как организатор';alert(er==='busy'?'Слишком много проб за час — попробуйте чуть позже.':'Не получилось создать копию — проверьте интернет.')})});
 function render(force){
+  demoBar();
   renderBoard();
   const a=document.activeElement,inPane=$('aPane').contains(a);
   if(!force&&inPane&&a.tagName!=='BUTTON'){$('mode').hidden=!KEYV;$('undo').disabled=!hist.length;return}
@@ -1904,7 +1914,7 @@ function openStart(){
       if(!st.divs&&PDV.length)st.divs=PDV.map(n=>({id:uid(),name:n}));
       const r=await api({action:'lb_create',contact,captcha:cap.token,state:st});
       if(!r.ok){if(r.error==='captcha'){cap.token='';if(cap.id!=null&&window.smartCaptcha)window.smartCaptcha.reset(cap.id);throw new Error('Проверка «Я не робот» не прошла — отметьте ещё раз.')}
-        throw new Error(r.error==='busy'?'Сервис сейчас занят, попробуйте через минуту.':'Не получилось создать лидерборд.')}
+        throw new Error(r.error==='busy'?'Слишком много новых лидербордов за час — попробуйте позже. Если хочется просто посмотреть, откройте пример выше.':'Не получилось создать лидерборд.')}
       store.set('lb-key:'+r.id,r.key);store.set('lb-new:'+r.id,'1');
       location.href='/lb/?'+r.id+'#k='+r.key;
     }catch(x){err.textContent=x.message||'Нет связи. Попробуйте ещё раз.';go.disabled=false;go.textContent='Создать лидерборд'}

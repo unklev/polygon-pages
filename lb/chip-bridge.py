@@ -4,7 +4,7 @@
 Мост хронометража → лидерборд Полигона (thepolygon.ru/lb).
 
 Берёт отметки чипов («номер, точка, время») из программы хронометража или ридера
-и каждые несколько секунд отправляет их в лидерборд. Отрезки и итог гонки
+и каждые 5 секунд отправляет их в лидерборд. Отрезки и итог гонки
 считаются в лидерборде сами, зрители видят их почти сразу.
 
 Нужно: Python 3.8+ (больше ничего ставить не надо), ID турнира и ключ хронометража
@@ -240,7 +240,7 @@ def main():
     p.add_argument('--gap', type=float, default=20, help='повторные чтения ближе этого (с) не считаются новым кругом')
     p.add_argument('--date', help='дата для времени суток, по умолчанию сегодня (ГГГГ-ММ-ДД)')
     p.add_argument('--offset', type=float, default=0, help='поправка часов ридера, с (например -1.5)')
-    p.add_argument('--every', type=float, default=3, help='как часто отправлять, с')
+    p.add_argument('--every', type=float, default=5, help='как часто отправлять, с')
     p.add_argument('--url', default=URL)
     p.add_argument('--queue', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bridge-queue.json'))
     a = p.parse_args()

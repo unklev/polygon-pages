@@ -49,7 +49,7 @@ body.tv .topr .tfind{display:none}.tnew{color:var(--red)}
 @keyframes p{50%{opacity:.25}}
 @media(max-width:600px){.logo{font-size:22px}.logo small{display:none}.top .btn{min-height:40px;padding:0 10px;font-size:12px;white-space:nowrap}}
 .meta{font-family:var(--serif)}#start .hero p,.how div{font-family:var(--serif)}
-.ed.race td{vertical-align:middle}.spgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.spgrid label.run{color:var(--muted)}.sprow td{background:#faf8f3}
+.ed.race td{vertical-align:middle}.mkb{min-width:132px;padding:12px 14px;font-size:16px}.mkt td.mkc{text-align:right;white-space:nowrap}.mkrow{margin:8px 0}.mkfin{margin-top:14px}.mkst{font-weight:700}.spgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.spgrid label.run{color:var(--muted)}.sprow td{background:#faf8f3}
 .agtabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.agtabs button{font:13px Arial;border:1px solid var(--rule);background:#fff;padding:6px 10px;cursor:pointer}.agtabs button[aria-pressed=true]{background:var(--ink,#111);color:#fff;border-color:var(--ink,#111)}
 .lb td.rt b{font:700 26px/1 var(--display,inherit)}.lb td.rt span{display:block;font-size:12px;color:var(--muted)}
 .heat td.jcell{width:40%;padding-left:6px}.heat td.jcell select{width:100%;font-size:13px;color:var(--muted)}
@@ -622,7 +622,21 @@ const TV=params.get('tv')==='1';
 let div=null,q='',sortBy='',swiped=false,aTab='res',aEv=null,aDiv=null,view='table',hEv=null,hCfg={n:6,src:'total',o:'up',fill:'even'};
 const blank=()=>({t:{name:'',date:'',city:'',scheme:'places'},divs:[],evs:[],ath:[],sc:{},done:{}});
 const norm=s=>{s=Object.assign(blank(),s||{});s.sc=s.sc||{};s.done=s.done||{};s.heats=s.heats&&typeof s.heats==='object'?s.heats:{};return s};
-function take(data){S=norm(data.state);REV=data.rev;UPD=data.upd||Date.now();CHK=data.chk||{};lastOk=Date.now();keepLocal()}
+// отметки хронометража фитнес-гонки: MK {ev:{ath:{точка:мс}}}; mkQ — ещё не отправленные (лежат в телефоне, уходят сами)
+let MK={},mkQ=(()=>{try{return JSON.parse(localStorage.getItem('lb-mkq:'+ID)||'[]')}catch(e){return []}})(),mkBusy=false,mkErr='',TKEY=null;
+function take(data){S=norm(data.state);REV=data.rev;UPD=data.upd||Date.now();CHK=data.chk||{};MK=data.mk||{};mkQ.forEach(mkLocal);lastOk=Date.now();keepLocal()}
+function mkSave(){try{localStorage.setItem('lb-mkq:'+ID,JSON.stringify(mkQ))}catch(e){}}
+function mkLocal(it){const m=(MK[it.ev]??={}),am=(m[it.ath]??={});if(it.del)delete am[it.p];else if(am[it.p]==null)am[it.p]=it.ts}
+function mkPush(items){for(const it of items){mkQ.push(it);mkLocal(it)}mkSave();renderAdmin();mkFlush()}
+async function mkFlush(){if(mkBusy||!mkQ.length||!KEYV)return;mkBusy=true;const batch=mkQ.slice(0,200);
+  try{const r=await api({action:'lb_split',id:ID,key:KEYV,items:batch,full:true});
+    if(r.error==='busy'||(!r.ok&&!r.error))throw 0;
+    mkQ.splice(0,batch.length);mkSave();
+    if(r.ok){const nb=(r.bad||[]).length;mkErr=nb?'Не приняты отметки: '+nb+' — обновите страницу, возможно, вас перевели на другую станцию.':'';if(r.data){take(r.data);render()}}
+    else mkErr=r.error==='frozen'?'Результаты заморожены организатором — отметки больше не принимаются.':r.error==='bad_key'?'Ссылка судьи больше не работает — попросите у организатора новую.':'Отметки не приняты ('+r.error+').';
+    mkBusy=false;if(r.ok&&mkQ.length)return mkFlush();renderAdmin()}
+  catch(e){mkBusy=false;mkErr='Нет связи — отметки сохранены на телефоне и уйдут сами (ждут: '+mkQ.length+').';renderAdmin();setTimeout(mkFlush,4000)}}
+setInterval(()=>{if(mkQ.length)mkFlush()},6000);
 // Без интернета: у организатора и судьи последняя версия турнира и неотправленные изменения лежат на этом устройстве.
 // Страницу можно закрыть и открыть снова — изменения уйдут, когда появится связь.
 let keepT=0;
@@ -709,11 +723,24 @@ const isStJ=j=>j&&j.st!==''&&j.st!=null&&S.evs.some(e=>e.id===j.ev&&e.type==='ra
 function stationWaves(j){const ev=S.evs.find(e=>e.id===j.ev),T=heatTimes(ev),by=Object.fromEntries(S.ath.map(a=>[a.id,a])),out=[];
   S.divs.filter(d=>(!j.div||d.id===j.div)&&evIn(ev,d.id)).forEach(d=>{const H=heatOf(ev.id,d.id);if(H)H.h.forEach((lanes,i)=>{const tt=T&&T.map[d.id+':'+i];out.push({d,i,tt,ath:lanes.map(id=>by[id]).filter(Boolean)})})});
   return {ev,seg:segsOf(ev)[j.st]||'',waves:out.filter(w=>w.ath.length).sort((x,y)=>(x.tt?x.tt.from:1e9)-(y.tt?y.tt.from:1e9))}}
-function stationView(j){const z=stationWaves(j);
-  return `<p class="note">Ваша станция: <b>${esc((+j.st+1)+'. '+z.seg)}</b> · ${esc(z.ev.name)}. Ниже — все волны по порядку старта. Результаты вносит организатор.${z.waves.length?' <button class="btn" type="button" id="jvPrint">Распечатать мой лист</button>':''}</p>`+
-    (z.waves.length?`<div class="heats">${z.waves.map(w=>`<div class="heat"><h3>${esc(w.d.name)} · Волна ${w.i+1}${w.tt?`<time>${hhmm(w.tt.from)}</time>`:''}</h3><table><tbody>${w.ath.map(a=>`<tr><td class="ln">${a.bib?esc(a.bib):'—'}</td><td><b>${esc(short(a.name))}</b>${a.members?'<small>'+esc(a.members)+'</small>':''}</td></tr>`).join('')}</tbody></table></div>`).join('')}</div>`:'<p class="note">Волны ещё не сформированы — когда организатор их составит, они появятся здесь.</p>')}
+const stLabel=(j,z)=>+j.st<0?'Старт волн':(+j.st+1)+'. '+z.seg;
+const hms=ts=>new Date(ts).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+function stationView(j){const z=stationWaves(j),st=+j.st,M=MK[z.ev.id]||{},isS=st<0;
+  const q=mkQ.length?`<p class="note mkst">Отправляем отметки… (${mkQ.length})</p>`:'',er=mkErr?`<p class="note mkst" style="color:var(--red)">${esc(mkErr)}</p>`:'';
+  const done=w=>w.ath.every(a=>{const am=M[a.id]||{};return isS?am[0]!=null:am[st+1]!=null});
+  const wave=w=>{const k=esc(w.d.id+':'+w.i),st0=w.ath.map(a=>(M[a.id]||{})[0]).filter(x=>x!=null);
+    const head=`<h3>${esc(w.d.name)} · Волна ${w.i+1}${w.tt?`<time>${hhmm(w.tt.from)}</time>`:''}</h3>`;
+    if(isS)return `<div class="heat">${head}${st0.length?`<p class="mkrow"><b>✓ Старт ${hms(Math.min(...st0))}</b> <button class="btn" type="button" data-mkwu="${k}" title="Отменить старт волны">↶ Отменить</button></p>`:`<p class="mkrow"><button class="btn red mkb" type="button" data-mkw="${k}">▶ Старт волны</button></p>`}<table><tbody>${w.ath.map(a=>`<tr><td class="ln">${a.bib?esc(a.bib):'—'}</td><td><b>${esc(short(a.name))}</b></td></tr>`).join('')}</tbody></table></div>`;
+    return `<div class="heat">${head}<table class="mkt"><tbody>${w.ath.map(a=>{const am=M[a.id]||{},s0=am[st],s1=am[st+1],id=esc(a.id);
+      const act=s1!=null?`<b>✓ ${s0!=null?clock(Math.round((s1-s0)/1000)):hms(s1)}</b> <button class="btn" type="button" data-mku="${id}:${st+1}" title="Отменить «Закончил»">↶</button>`
+        :s0!=null?`<button class="btn red mkb" type="button" data-mk="${id}:${st+1}">■ Закончил</button> <span class="note">с ${hms(s0)}</span> <button class="btn" type="button" data-mku="${id}:${st}" title="Отменить «Начал»">↶</button>`
+        :`<button class="btn dark mkb" type="button" data-mk="${id}:${st}">▶ Начал</button> <button class="btn" type="button" data-mk="${id}:${st+1}" title="Отметить только окончание станции">■</button>`;
+      return `<tr><td class="ln">${a.bib?esc(a.bib):'—'}</td><td><b>${esc(short(a.name))}</b>${a.members?'<small>'+esc(a.members)+'</small>':''}</td><td class="mkc">${act}</td></tr>`}).join('')}</tbody></table></div>`};
+  const open=z.waves.filter(w=>!done(w)),fin=z.waves.filter(done);
+  return `<p class="note">${isS?`Вы — <b>судья старта</b> · ${esc(z.ev.name)}. Когда волна стартует, нажмите «Старт волны» — время старта запишется всем её участникам, от него посчитаются отрезки и итог.`:`Ваша станция: <b>${esc(stLabel(j,z))}</b> · ${esc(z.ev.name)}. Участник подошёл к станции — нажмите «▶ Начал», выполнил — «■ Закончил». Время ставится само, отрезки и итог посчитаются сами. Ошиблись — «↶» отменит отметку.`} Без связи отметки копятся в телефоне и уйдут сами.${z.waves.length?' <button class="btn" type="button" id="jvPrint">Распечатать мой лист</button>':''}</p>${q}${er}`+
+    (z.waves.length?`<div class="heats">${open.map(wave).join('')}</div>${fin.length?`<details class="mkfin"><summary class="btn">Завершённые волны (${fin.length})</summary><div class="heats">${fin.map(wave).join('')}</div></details>`:''}`:'<p class="note">Волны ещё не сформированы — когда организатор их составит, они появятся здесь.</p>')}
 function stationSheet(j){const z=stationWaves(j);if(!z.waves.length)return '';
-  return `<div class="jsheet"><h2>${esc(S.t.name)}</h2><p style="font:15px Arial;margin:0 0 10px">Судья: <b>${esc(j.name)}</b> · станция <b>${esc((+j.st+1)+'. '+z.seg)}</b>${S.t.date?' · '+esc(dateRu(S.t.date)):''}</p>
+  return `<div class="jsheet"><h2>${esc(S.t.name)}</h2><p style="font:15px Arial;margin:0 0 10px">Судья: <b>${esc(j.name)}</b> · станция <b>${esc(stLabel(j,z))}</b>${S.t.date?' · '+esc(dateRu(S.t.date)):''}</p>
   <table><thead><tr><th>Старт</th><th>Категория</th><th>Волна</th><th>№</th><th>Участник</th><th style="width:26%">Отметка / штраф</th></tr></thead><tbody>${z.waves.map(w=>w.ath.map(a=>`<tr><td>${w.tt?hhmm(w.tt.from):''}</td><td>${esc(w.d.name)}</td><td>${w.i+1}</td><td>${esc(a.bib||'')}</td><td>${esc(a.name)}</td><td style="height:30px"></td></tr>`).join('')).join('')}</tbody></table>
   <p style="font:12px Arial;margin-top:14px">Подпись судьи: ____________________</p></div>`}
 function judgeSheet(j){if(isStJ(j))return stationSheet(j);const rows=laneRows((H,i,l,id)=>!!id&&((H.j||[])[i]||[])[l]===j.id).filter(r=>r.a);if(!rows.length)return '';
@@ -1128,7 +1155,7 @@ function renderAdmin(){
   if(aTab==='heats'&&Object.keys(S.heats||{}).length)h=tgHeatsBox()+h;
   if(aTab==='jud'){
     const J=JUDGES;if(J==null)loadJudges();
-    const RE=S.evs.filter(e=>e.type==='race'),stSel=j=>`<select data-jst="${esc(j.id)}" aria-label="Станция судьи ${esc(j.name)}"><option value="">— станция —</option>${RE.map(ev=>segsOf(ev).map((n,i)=>isRun(n)?'':`<option value="${esc(ev.id)}:${i}"${j.ev===ev.id&&+j.st===i&&j.st!==''?' selected':''}>${RE.length>1?esc(ev.name)+' · ':''}${i+1}. ${esc(n)}</option>`).join('')).join('')}</select>`;
+    const RE=S.evs.filter(e=>e.type==='race'),stSel=j=>`<select data-jst="${esc(j.id)}" aria-label="Станция судьи ${esc(j.name)}"><option value="">— станция —</option>${RE.map(ev=>`<option value="${esc(ev.id)}:-1"${j.ev===ev.id&&+j.st===-1&&j.st!==''?' selected':''}>${RE.length>1?esc(ev.name)+' · ':''}Старт волн</option>`+segsOf(ev).map((n,i)=>isRun(n)?'':`<option value="${esc(ev.id)}:${i}"${j.ev===ev.id&&+j.st===i&&j.st!==''?' selected':''}>${RE.length>1?esc(ev.name)+' · ':''}${i+1}. ${esc(n)}</option>`).join('')).join('')}</select>`;
     h=`${RE.length?`<p class="note"><b>Фитнес-гонка:</b> судьи стоят на станциях, а не на дорожках. Выберите каждому судье станцию — по своей ссылке он увидит её название и все волны: время старта, номера и имена участников. ${ALLRACE()?'':'В остальных комплексах судьи расставляются по дорожкам, как описано ниже.'}</p>`:''}${ALLRACE()?'':`<p class="note">Список судей по порядку: при формировании забегов 1-й судья встаёт на 1-ю дорожку, 2-й — на 2-ю и так далее (если судей меньше, чем дорожек, — по кругу). Порядок меняется стрелкой ↑, у отдельной дорожки судью можно сменить во вкладке «Забеги». По своей ссылке судья видит только свои забеги: комплекс, категорию, номер забега, дорожку и участника. На пустые дорожки судьи не ставятся. Результаты вносит организатор.</p>`}
     ${newJudges?`<div class="keybox"><b>Добавлено судей: ${newJudges.length}. Ссылки показываются один раз — скачайте их или распечатайте сейчас:</b>
       <table class="ed" style="margin:10px 0"><tbody>${newJudges.map(j=>`<tr><td><b>${esc(j.name)}</b></td><td><code>${esc(j.link)}</code></td></tr>`).join('')}</tbody></table>
@@ -1138,6 +1165,7 @@ function renderAdmin(){
     ${J==null?'<p class="note">Загружаем…</p>':J.length?`<table class="ed stack"><thead><tr><th title="Встаёт на эту дорожку">№</th><th>Судья</th>${RE.length?'<th>Станция в гонке</th>':''}<th></th></tr></thead><tbody>${J.map((j,i)=>`<tr><td class="num">${i+1}</td><td><b>${esc(j.name)}</b>${j.tg?'<span class="tgbadge" title="Судья подключил бота: получит забеги и напоминания">✓ Telegram</span>':''}</td>${RE.length?`<td class="cell">${stSel(j)}</td>`:''}<td style="white-space:nowrap;width:300px"><button class="btn" type="button" data-jlink="${esc(j.id)}" title="${j.lk?'Показать ссылку судьи ещё раз':'Ссылку этого судьи показать нельзя — будет выдана новая, старая перестанет работать'}">Ссылка</button> ${i?`<button class="btn" type="button" data-jup="${esc(j.id)}" title="Выше" aria-label="Выше">↑</button> `:''}<button class="btn" type="button" data-jdel="${esc(j.id)}">Удалить</button></td></tr>`).join('')}</tbody></table><p style="margin:10px 0 0"><button class="btn" type="button" id="jDelAll">Удалить всех судей (${J.length})</button></p>`:'<p class="note">Судей пока нет.</p>'}
     <div class="row" style="margin-top:16px"><label class="f">Имя судьи<input id="jName" maxlength="60" placeholder="Анна Иванова"></label><button class="btn red" type="button" id="jAdd">Добавить судью и создать ссылку</button></div>
     ${J&&J.length?'<div class="row" style="margin-top:10px"><button class="btn dark" type="button" id="jSheets">Листы судей для печати</button><span class="note">на каждого судью: его забеги, дорожки, участники и графа для результата</span></div>':''}
+    ${RE.length?`<h3 style="margin-top:22px">Отметки на дистанции</h3><p class="note">Судьям станций — кнопки «Начал» и «Закончил» по своей ссылке, судье с «Стартом волн» — кнопка старта волны: отрезки и итог считаются сами. Чипы: ридер в зале через программу-мост на ноутбуке присылает отметки сам. Мосту нужен ключ хронометража — он умеет только присылать отметки, больше ничего.</p>${TKEY?`<p class="row" style="gap:8px;align-items:center">Ключ хронометража: <code id="tKey">${esc(TKEY)}</code> <button class="btn" type="button" id="tKeyCopy">Скопировать</button> <button class="btn" type="button" id="tKeyNew">Выдать новый</button></p><p class="note">Мост: <a href="/lb/chip-bridge.py" download>chip-bridge.py</a> (Python 3, инструкция — в начале файла). Запуск: <code>python3 chip-bridge.py --id ${esc(ID)} --key ${esc(TKEY)} --file отметки.csv</code>. Программа хронометража дописывает в файл строки «номер, точка, время» — мост отправляет их каждые несколько секунд.</p>`:'<p><button class="btn" type="button" id="tKeyGet">Показать ключ хронометража</button></p>'}`:''}
     <h3 style="margin-top:22px">Список судей из Excel</h3>
     <p class="note">Скопируйте столбец с именами из Excel и вставьте сюда — по одному судье в строке, в порядке дорожек. Или загрузите файл .xlsx / .csv: имена возьмём из первого столбца (если есть столбцы «Фамилия» и «Имя» — соединим их). Судьи добавятся в конец списка.</p>
     <textarea id="jBulk" rows="6" style="width:100%" placeholder="Анна Иванова&#10;Борис Петров&#10;Вера Смирнова">${esc(jBulk)}</textarea>
@@ -1376,6 +1404,11 @@ P.addEventListener('click',e=>{
     api({action:'lb_notify_heats',id:ID,key:KEYV}).then(r=>{if(!r.ok)throw 0;setSave(r.sent?'Отправлено: атлетов — '+r.ath+', судей — '+r.judges+' (сообщений: '+r.sent+')':'Пока некому отправлять: никто не подписан на атлетов, и судьи не подключили бота.')}).catch(()=>setSave('Не получилось разослать.',true)).finally(()=>{b.disabled=false;b.textContent='Разослать забеги в Telegram'});return}
   if(b.id==='jSheets')return printJudgeSheets(JUDGES||[]);
   if(b.id==='jvCards')return printCards(S.evs,(H,i,l)=>((H.j||[])[i]||[])[l]===SCOPE?.id);
+  if(d.mk||d.mku){const [ath,p]=(d.mk||d.mku).split(':');return mkPush([{ev:SCOPE.ev,ath,p:+p,ts:Date.now(),...(d.mku?{del:true}:{})}])}
+  if(d.mkw||d.mkwu){const [dv,i]=(d.mkw||d.mkwu).split(':'),w=stationWaves(SCOPE).waves.find(x=>x.d.id===dv&&x.i===+i);if(!w)return;const ts=Date.now();
+    return mkPush(w.ath.map(a=>({ev:SCOPE.ev,ath:a.id,p:0,ts,...(d.mkwu?{del:true}:{})})))}
+  if(b.id==='tKeyGet'||b.id==='tKeyNew'){b.disabled=true;return api({action:'lb_tkey',id:ID,key:KEYV,renew:b.id==='tKeyNew'}).then(r=>{if(!r.ok)throw 0;TKEY=r.key;renderAdmin();if(b.id==='tKeyNew')setSave('Выдан новый ключ хронометража — старый больше не работает.')}).catch(()=>{b.disabled=false;setSave('Не получилось получить ключ — проверьте интернет.',true)})}
+  if(b.id==='tKeyCopy')return copy(TKEY,b);
   if(b.id==='jvPrint')return printJudgeSheets([{id:SCOPE?.id,name:SCOPE?.name||'судья',ev:SCOPE?.ev||'',div:SCOPE?.div||'',st:SCOPE?.st??''}]);
   if(b.dataset.spt){const id=b.dataset.spt;if(spOpen.has(id))spOpen.delete(id);else spOpen.add(id);return renderAdmin()}
   if(b.dataset.segp){const ev=S.evs.find(x=>x.id===b.dataset.segp);if(ev)return change(()=>{ev.segs=RACE_HYROX.slice()})}

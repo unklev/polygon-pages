@@ -301,7 +301,7 @@ body.jonly #board nav.bar,body.jonly #board main,body.jonly #admin .tools,body.j
 body.jonly #admin{border-top:0}
 #admin{border-top:3px solid var(--ink);background:var(--gray);padding:24px 0 56px}
 #admin h2{font-size:28px;margin-bottom:6px}
-.atabs{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 18px}
+.atabs{display:flex;flex-wrap:wrap;gap:10px 14px;margin:16px 0 18px}.atg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border:1px solid var(--rule,#ddd)}.atl{flex-basis:100%;font:700 11px/1.2 Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#777);margin-bottom:2px}
 .pane{background:#fff;border:1px solid var(--rule);padding:18px}
 table.ed{border-collapse:collapse;width:100%}
 .ed td,.ed th{border-bottom:1px solid var(--rule);padding:6px;text-align:left;vertical-align:middle}
@@ -629,7 +629,8 @@ let DEMO=null,MK={},mkQ=(()=>{try{return JSON.parse(localStorage.getItem('lb-mkq
 function take(data){S=norm(data.state);REV=data.rev;UPD=data.upd||Date.now();CHK=data.chk||{};DEMO=data.demo||null;if(DEMO&&!document.querySelector('meta[name=robots]'))document.head.insertAdjacentHTML('beforeend','<meta name="robots" content="noindex">');MK=data.mk||{};mkQ.forEach(mkLocal);lastOk=Date.now();keepLocal()}
 function mkSave(){try{localStorage.setItem('lb-mkq:'+ID,JSON.stringify(mkQ))}catch(e){}}
 function mkLocal(it){const m=(MK[it.ev]??={}),am=(m[it.ath]??={});if(it.del)delete am[it.p];else if(am[it.p]==null)am[it.p]=it.ts}
-function mkPush(items){for(const it of items){mkQ.push(it);mkLocal(it)}mkSave();renderAdmin();mkFlush()}
+// отметки копятся 2 секунды и уходят пачкой: в день гонки меньше запросов к скрипту
+let mkT=0;function mkPush(items){for(const it of items){mkQ.push(it);mkLocal(it)}mkSave();renderAdmin();if(!mkT)mkT=setTimeout(()=>{mkT=0;mkFlush()},2000)}
 async function mkFlush(){if(mkBusy||!mkQ.length||!KEYV)return;mkBusy=true;const batch=mkQ.slice(0,200);
   try{const r=await api({action:'lb_split',id:ID,key:KEYV,items:batch,full:true});
     if(r.error==='busy'||(!r.ok&&!r.error))throw 0;
@@ -1054,7 +1055,9 @@ function renderBoard(){
 }
 
 /* ---------- панель организатора ---------- */
-const ATABS=[['res','Результаты'],['ath','Участники'],['evs','Комплексы'],['divs','Категории'],['heats','Забеги'],['onl','Онлайн-отбор'],['chk','Явка'],['jud','Судьи'],['regs','Заявки'],['hist','История'],['t','Турнир']];
+// Вкладки панели в две группы: подготовка и регистрация — и проведение турнира
+const ATABG=[['Регистрация',[['t','Турнир'],['divs','Категории'],['regs','Заявки'],['ath','Участники'],['onl','Онлайн-отбор']]],['Проведение',[['chk','Явка'],['evs','Комплексы'],['heats','Забеги'],['jud','Судьи'],['res','Результаты'],['hist','История']]]];
+const ATABS=ATABG.flatMap(g=>g[1]);
 const isOwner=()=>ROLE==='owner';
 // что можно судье: свой комплекс и своя категория (пусто — все)
 const myEvs=()=>S.evs.filter(e=>isOwner()||!SCOPE?.ev||e.id===SCOPE.ev);
@@ -1074,7 +1077,7 @@ function renderAdmin(){
   else if(!aTab||(aTab==='res'&&!S.evs.length))aTab=S.divs.length?(S.evs.length?(S.ath.length?'res':'ath'):'evs'):'divs';
   $('aTabs').hidden=!isOwner();$('aIntro').hidden=!isOwner();
   if(aTab==='onl'&&!onEvs().length)aTab='evs';
-  $('aTabs').innerHTML=ATABS.filter(([k])=>k!=='onl'||onEvs().length).map(([k,n])=>`<button class="btn${k===aTab?' dark':''}" type="button" data-a="${k}">${n}${k==='regs'&&REGS&&REGS.length?' ('+REGS.length+')':''}${k==='onl'&&SUBS?onCount():''}</button>`).join('');
+  $('aTabs').innerHTML=ATABG.map(([gn,L])=>`<div class="atg" role="group" aria-label="${gn}"><span class="atl">${gn}</span>${L.filter(([k])=>k!=='onl'||onEvs().length).map(([k,n])=>`<button class="btn${k===aTab?' dark':''}" type="button" data-a="${k}">${n}${k==='regs'&&REGS&&REGS.length?' ('+REGS.length+')':''}${k==='onl'&&SUBS?onCount():''}</button>`).join('')}</div>`).join('');
   const ME=myEvs(),MD=myDivs();
   if(!ME.some(e=>e.id===aEv))aEv=ME[0]?.id;if(!MD.some(d=>d.id===aDiv))aDiv=(MD.some(d=>d.id===div)?div:MD[0]?.id);
   let h='';
@@ -1411,7 +1414,7 @@ P.addEventListener('click',e=>{
   if(b.id==='jTgCopy')return copy($('jTg').textContent,b);
   if(b.id==='jsTg'&&newJudges)return copy(newJudges.map(j=>j.name+': '+tgJ(j.link)).join('\n'),b);
   if(b.id==='tgHeats'){if(!confirm('Разослать в Telegram время и дорожки всем, кто подписан на атлетов, и судьям с подключённым ботом?'))return;b.disabled=true;b.textContent='Отправляем…';
-    api({action:'lb_notify_heats',id:ID,key:KEYV}).then(r=>{if(!r.ok)throw 0;setSave(r.sent?'Отправлено: атлетов — '+r.ath+', судей — '+r.judges+' (сообщений: '+r.sent+')':'Пока некому отправлять: никто не подписан на атлетов, и судьи не подключили бота.')}).catch(()=>setSave('Не получилось разослать.',true)).finally(()=>{b.disabled=false;b.textContent='Разослать забеги в Telegram'});return}
+    api({action:'lb_notify_heats',id:ID,key:KEYV}).then(r=>{if(r.error==='demo')return setSave('В песочнице рассылка в Telegram выключена — в настоящем лидерборде она уйдёт атлетам и судьям.',true);if(!r.ok)throw 0;setSave(r.sent?'Отправлено: атлетов — '+r.ath+', судей — '+r.judges+' (сообщений: '+r.sent+')':'Пока некому отправлять: никто не подписан на атлетов, и судьи не подключили бота.')}).catch(()=>setSave('Не получилось разослать.',true)).finally(()=>{b.disabled=false;b.textContent='Разослать забеги в Telegram'});return}
   if(b.id==='jSheets')return printJudgeSheets(JUDGES||[]);
   if(b.id==='jvCards')return printCards(S.evs,(H,i,l)=>((H.j||[])[i]||[])[l]===SCOPE?.id);
   if(d.mk||d.mku){const [ath,p]=(d.mk||d.mku).split(':');return mkPush([{ev:SCOPE.ev,ath,p:+p,ts:Date.now(),...(d.mku?{del:true}:{})}])}
@@ -1475,7 +1478,7 @@ $('regForm').onsubmit=async e=>{e.preventDefault();const m=$('regMsg'),name=$('r
       if(pay){$('regPayA').href=pay;$('regPayA').textContent='Оплатить взнос'+(S.t.reg.fee?' — '+S.t.reg.fee:'');$('regPayWho').textContent=name;$('regPayBox').hidden=false;$('regForm').querySelectorAll('.row').forEach(x=>x.hidden=true);$('regFeeNote').hidden=true;$('regSend').hidden=true}
       if(r.rid){$('regTgA').href=tgStart('lr_'+r.rid+'_'+ID);$('regTgBox').hidden=false;$('regForm').querySelectorAll('.row').forEach(x=>x.hidden=true);$('regFeeNote').hidden=true;$('regSend').hidden=true}
       $('regForm').querySelectorAll('input').forEach(x=>{if(x.id!=='rHp'&&x.type!=='checkbox')x.value=''});$('rAgree').checked=false}
-    else{m.textContent=r.error==='reg_closed'?'Запись уже закрыта.':r.error==='no_agree'?'Отметьте согласие на обработку персональных данных.':r.error==='busy'?'Слишком много заявок сразу — попробуйте через несколько минут.':'Не получилось отправить заявку.';$('regSend').disabled=false}}
+    else{m.textContent=r.error==='demo'?'В примере и песочнице запись участников выключена — она работает в настоящем лидерборде.':r.error==='reg_closed'?'Запись уже закрыта.':r.error==='no_agree'?'Отметьте согласие на обработку персональных данных.':r.error==='busy'?'Слишком много заявок сразу — попробуйте через несколько минут.':'Не получилось отправить заявку.';$('regSend').disabled=false}}
   catch(x){m.textContent='Нет связи. Попробуйте ещё раз.';$('regSend').disabled=false}};
 /* ---------- страница участника: все старты в лидербордах Полигона ---------- */
 $('pFind').onsubmit=e=>{e.preventDefault();const v=$('pQ').value.trim();if(v)location.href='/lb/?q='+encodeURIComponent(v)};
@@ -1814,7 +1817,7 @@ async function poll(){
   if(KEYV&&admin&&(aTab==='onl'||aTab==='jv')&&onEvs().length)loadSubs();
   try{const r=await load();if(r&&r.state){if(offline){offline=false;setSave('Связь восстановлена')}if(r.rev!==REV){take(r);render()}else{lastOk=Date.now();renderBoard()}}}catch(e){renderBoard()}
 }
-async function loadFast(){try{const r=await fetch('/lb-data/'+ID+'.json?_='+Date.now(),{cache:'no-store'});if(r.ok){const d=await r.json();if(d&&d.state)return d}}catch(e){}return null}
+async function loadFast(){try{const r=await fetch('/lb-data/'+ID+'.json?_='+Date.now(),{cache:'no-store'});if(r.ok){const d=await r.json();if(d&&(d.state||d.gone))return d}}catch(e){}return null}
 async function openBoard(){
   $('loading').hidden=false;
   let r;
@@ -1824,6 +1827,8 @@ async function openBoard(){
   const chk=k0?api({action:'lb_check',id:ID,key:k0}).catch(e=>({__err:e})):null;
   const fast=await loadFast();
   try{r=fast||await load()}catch(e){if(LD&&LD.state){r=LD;offline=true}else{$('loading').innerHTML='<p class="empty">Не получилось загрузить лидерборд. Проверьте интернет и обновите страницу.</p>';return}}
+  if(r&&r.gone){$('loading').innerHTML=r.gone==='deleted'?'<p class="empty">Эта песочница удалена: пробные копии живут 3 дня. <a href="/lb/?primer-krossfit">Открыть пример ещё раз</a> или <a href="/lb/?new=1">создать свой лидерборд</a>.</p>'
+    :'<p class="empty">Этот лидерборд убран в архив: в нём 30 дней не было участников и изменений. Нужен — напишите в <a href="https://t.me/polygoncalendarbot">бот Полигона</a>, вернём. Или <a href="/lb/?new=1">создайте новый</a>.</p>';return}
   if(!r||r.error){$('loading').innerHTML='<p class="empty">Такого лидерборда нет. <a href="/lb/">Создать новый</a></p>';return}
   take(r);$('loading').hidden=true;$('board').hidden=false;
   // ключ организатора и ключ судьи хранятся раздельно: открыв ссылку судьи, организатор не теряет свою

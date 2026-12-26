@@ -754,7 +754,11 @@ def _font(size, weight=600):
         f = None
         for path in FONT_FILES:
             if path and os.path.exists(path):
-                f = ImageFont.truetype(path, size)
+                try:
+                    f = ImageFont.truetype(path, size)
+                except OSError:  # файл шрифта скачался битым (вместо шрифта пришла страница) — берём следующий
+                    f = None
+                    continue
                 try:
                     f.set_variation_by_axes([weight])  # Oswald — вариативный шрифт
                 except Exception:

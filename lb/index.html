@@ -103,7 +103,7 @@ tr.paid td{background:#f1f8f2}
   <div class="wrap how">
     <div><b>Любой формат</b>Комплексы на время с тайм-капом и на максимум: килограммы, повторения, баллы.</div>
     <div><b>Свой зачёт</b>Сумма мест или очки по таблице CrossFit Games — выбираете для каждого турнира.</div>
-    <div><b>Несколько судей</b>Ссылку организатора можно дать судьям — каждый вносит свой комплекс со своего телефона.</div>
+    <div><b>Судьи</b>У каждого судьи своя ссылка: его забеги, дорожки и участники, печатные карточки. В фитнес-гонке — отметки на станциях с телефона.</div>
   </div>
   <section class="findbox"><div class="wrap">
     <h2>Найти атлета</h2>
@@ -667,7 +667,7 @@ async function run(){
     else if(r.error==='conflict'){queue=[];take(r.data);hist=[];render(true);setSave('Категории, комплексы или участников только что изменили с другого устройства — показаны свежие данные. Повторите последнее действие.',true)}
     else if(r.error==='frozen'){queue=[];take(r.data);render(true);setSave('Итоги турнира уже подведены — ввод результатов закрыт.',true)}
     else if(r.error==='bad_key'){queue=[];setSave('Ссылка не подходит или её отозвали — изменения не сохраняются.',true)}
-    else if(r.error==='forbidden'){queue.shift();setSave('Этой ссылкой судьи можно вносить только результаты своего комплекса и категории.',true)}
+    else if(r.error==='forbidden'){queue.shift();setSave('По ссылке судьи результаты не вносятся — их вносит организатор.',true)}
     else if(r.error==='bad_file'){queue.shift();setSave('Картинка не подошла: нужен PNG, JPG, WebP или SVG.',true)}
     else if(r.error==='too_big'){queue.shift();setSave('Слишком много данных для одного турнира — разделите его.',true)}
     else{queue.shift();setSave('Не сохранилось ('+(r.error||'ошибка')+'). Повторите.',true)}

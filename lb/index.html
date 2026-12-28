@@ -55,6 +55,7 @@ body.tv .topr .tfind{display:none}.tnew{color:var(--red)}
 .heat td.jcell{width:40%;padding-left:6px}.heat td.jcell select{width:100%;font-size:13px;color:var(--muted)}
 .jcards{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}.jcard{display:flex;gap:14px;align-items:center;border:1px solid var(--rule);background:#fff;padding:12px 14px}.jln{display:flex;flex-direction:column;align-items:center;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);min-width:64px}.jln b{font:700 34px/1 var(--display,inherit);color:var(--ink,#111)}.jat{font-weight:700;font-size:17px;margin-bottom:2px}
 </style>
+<script>/* Метрика: кто открыл лидерборд — зритель, организатор или судья (до того, как страница уберёт ключ из адреса) */window.LB_ROLE=(function(){try{var q=decodeURIComponent(location.search.slice(1).split("&")[0]),h=location.hash;if(!q)return "land";if(/#k=/.test(h)||localStorage.getItem("lb-key:"+q))return "org";if(/#j=/.test(h)||localStorage.getItem("lb-jkey:"+q))return "judge";return "view"}catch(e){return "view"}})();</script>
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -1945,5 +1946,6 @@ else if(QN!==null)openFind(QN);
 else openStart();
 }
 </script>
+<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,"script","https://mc.yandex.ru/metrika/tag.js","ym");ym(99804825,"init",{defer:true,clickmap:true,trackLinks:true,accurateTrackBounce:true});/* адрес без #ключа; заголовок — с названием турнира */setTimeout(function(){ym(99804825,"hit",location.origin+location.pathname+location.search,{title:document.title,params:{lb_role:window.LB_ROLE}})},2500);</script>
 </body>
 </html>

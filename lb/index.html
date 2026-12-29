@@ -296,6 +296,7 @@ html.emb #embFt{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;mar
 .lcsh{display:flex;justify-content:space-between;align-items:center}#lcSig{display:block;width:100%;height:150px;background:#fafafa;border:2px dashed #9a9a9a;box-sizing:border-box;touch-action:none}
 .lcbig{width:100%;min-height:56px;margin-top:12px;font-size:18px}
 .lcpane>.msg{margin:10px 12px 0}
+.lcdn{color:#1e7a3c!important;font-weight:700;font-size:14px!important}.lcc.lcok{background:#f2faf4;border-color:#b9dfc4}
 .lnk{border:0;background:none;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit}
 #sigX svg{width:100%;height:auto;background:#fafafa;border:1px solid var(--rule)}
 </style>
@@ -1937,7 +1938,9 @@ function lcBlock(){const L=lcHeats();if(!L.length)return '';const C=curHeat();
     return `<button class="btn${on?' red':''}" type="button" data-lcopen="${esc(g.ev.id+'|'+g.d.id+'|'+g.i)}">${esc(g.ev.name)} · ${esc(g.d.name)} · забег ${g.i+1}${on?' · на площадке':g.tt?' · '+hhmm(g.tt.from):''}</button>`}).join('')}</div></div>`}
 function lcOpen(k){const [ev,div,i]=k.split('|');let old=null;try{old=JSON.parse(localStorage.getItem(lcKey())||'null')}catch(e){}
   LC=old&&old.ev===ev&&old.div===div&&old.i===+i?old:{ev,div,i:+i,t0:0,c:{},fin:{},done:{},res:null};
-  const ve=S.evs.find(e=>e.id===ev);if(ve)lcHeatRows().forEach(r=>{if(LC.c[r.a.id]==null){const v=(S.sc[ev]||{})[r.a.id];LC.c[r.a.id]=0;if(v&&ve.type!=='time'&&v.n!=null)LC.c[r.a.id]=Math.round(v.n)}});
+  const ve=S.evs.find(e=>e.id===ev);if(ve)lcHeatRows().forEach(r=>{const v=(S.sc[ev]||{})[r.a.id];if(LC.c[r.a.id]==null){LC.c[r.a.id]=0;if(v&&ve.type!=='time'&&v.n!=null)LC.c[r.a.id]=Math.round(v.n)}
+    // результат уже в таблице (внёс организатор или этот же судья раньше) — дорожку не считаем, пока судья сам не нажмёт «Посчитать заново»
+    if(v&&!LC.done[r.a.id]&&!(LC.redo||{})[r.a.id])LC.done[r.a.id]='✓ результат внесён · '+show(ve,v)});
   lcSave();$('lcPane').hidden=false;document.body.classList.add('lcon');renderLc();clearInterval(LCT);LCT=setInterval(lcTick,1000)}
 function lcClose(){$('lcPane').hidden=true;document.body.classList.remove('lcon');clearInterval(LCT);LCT=null;if(LCS.dirty)lcSend();renderAdmin()}
 const lcEv=()=>LC&&S.evs.find(e=>e.id===LC.ev);
@@ -1960,8 +1963,8 @@ function renderLc(){if(!LC)return;const ev=lcEv(),P=$('lcPane');if(!ev){P.innerH
     ${LC.t0?`<button class="btn" type="button" data-lct="reset">Сбросить таймер</button>`:`<button class="btn red" type="button" data-lct="go">Старт забега — запустить таймер</button>`}</div>
     ${capOver?'<p class="lccap">Время вышло. Откройте итог у каждой дорожки.</p>':''}
     ${rows.map(r=>{const a=r.a,n=LC.c[a.id]||0,T=lcTask(ev,n),dn=LC.done[a.id],fin=LC.fin[a.id];
-      return `<article class="lcc"><div class="lct"><span class="lcl">${r.l+1}</span><div><b>${esc(short(a.name))}</b><span class="note">${dn?esc(dn):a.bib?'№'+esc(a.bib):''}</span></div><div class="lcn"><b>${fin!=null?clock(fin):n}</b><span class="note">${fin!=null?'время':'повторов'}</span></div></div>
-      ${dn?'':`${T?`<div class="lcs"><span class="note">${esc(T.stage)}</span><div class="lcm"><b>${esc(T.move)}</b><span>осталось <i>${T.left}</i> из ${T.of}</span></div><div class="lcbar">${T.segs.map(([w,f])=>`<span style="flex:${w} 1 0"><i style="width:${Math.round(f*100)}%"${f>=1?' class="ok"':''}></i></span>`).join('')}</div><div class="lcnx"><span>${esc(T.next)}</span><span>${esc(T.total)}</span></div></div>`:''}
+      return `<article class="lcc${dn?' lcok':''}"><div class="lct"><span class="lcl">${r.l+1}</span><div><b>${esc(short(a.name))}</b><span class="note${dn?' lcdn':''}">${dn?esc(dn):a.bib?'№'+esc(a.bib):''}</span></div><div class="lcn"><b>${fin!=null?clock(fin):n}</b><span class="note">${fin!=null?'время':'повторов'}</span></div></div>
+      ${dn?`<div class="row lcf"><button class="btn" type="button" data-lcredo="${esc(a.id)}">Посчитать заново</button></div>`:''}${dn?'':`${T?`<div class="lcs"><span class="note">${esc(T.stage)}</span><div class="lcm"><b>${esc(T.move)}</b><span>осталось <i>${T.left}</i> из ${T.of}</span></div><div class="lcbar">${T.segs.map(([w,f])=>`<span style="flex:${w} 1 0"><i style="width:${Math.round(f*100)}%"${f>=1?' class="ok"':''}></i></span>`).join('')}</div><div class="lcnx"><span>${esc(T.next)}</span><span>${esc(T.total)}</span></div></div>`:''}
       ${fin==null?`<div class="lcbt"><button class="btn lcmin" type="button" data-lcb="${esc(a.id)}" data-d="-1" aria-label="Минус один повтор: ${esc(a.name)}">−1</button><button class="btn red lcplus" type="button" data-lcb="${esc(a.id)}" data-d="1" aria-label="Плюс один повтор: ${esc(a.name)}">+1</button></div>`:''}
       <div class="row lcf">${tm&&fin==null&&!capOver?`<button class="btn dark" type="button" data-lcfin="${esc(a.id)}"${LC.t0?'':' disabled title="Сначала запустите таймер"'}>Финиш — записать время</button>`:''}${fin!=null?`<button class="btn" type="button" data-lcunfin="${esc(a.id)}">Отменить финиш</button>`:''}<button class="btn${fin!=null||capOver||!tm?' red':''}" type="button" data-lcres="${esc(a.id)}">Итог →</button></div>`}</article>`}).join('')||'<p class="note">На ваших дорожках в этом забеге никого нет.</p>'}
     <p class="note" id="lcSync">${lcSyncText()}</p><p class="note">${ev.lc.show==='conf'?'Зрители увидят результат после подтверждения.':ev.lc.show==='tv'?'Живой счёт виден на экране для зала.':'Зрители видят счёт сразу, с пометкой «предв.».'} Если связь пропадёт — счёт останется в телефоне и уйдёт сам.</p>`}
@@ -2001,7 +2004,7 @@ async function lcFinish(cf){const ev=lcEv(),aid=LC.res;if(!ev||!aid)return;const
   const why=($('lcWhy')?.value||'').trim();if(cf==='d'&&why.length<3){msg.textContent='Коротко напишите, с чем атлет не согласен.';return}
   msg.textContent='Записываем…';document.querySelectorAll('#lcPane [data-lcsend]').forEach(b=>b.disabled=true);
   try{const r=await api({action:'lb_count_fin',id:ID,key:KEYV,ev:ev.id,ath:aid,v:X.v,cf,why,sig:cf==='s'?sigPath():''});if(!r.ok)throw r;
-    take(r.data);LC.done[aid]=(cf==='s'?'✓ подтверждено атлетом':cf==='n'?'✓ записано без подписи':cf==='d'?'⚠ спорный — решит организатор':'✓ записано')+' · '+X.txt;LC.res=null;LC.rm='';LC.rr=null;lcSave();renderLc();render()}
+    take(r.data);LC.done[aid]=(cf==='s'?'✓ результат внесён, подтверждён атлетом':cf==='n'?'✓ результат внесён без подписи':cf==='d'?'⚠ результат внесён, спорный — решит организатор':'✓ результат внесён')+' · '+X.txt;LC.res=null;LC.rm='';LC.rr=null;if(LC.redo)delete LC.redo[aid];lcSave();renderLc();render()}
   catch(e){document.querySelectorAll('#lcPane [data-lcsend]').forEach(b=>b.disabled=false);msg.textContent=e&&e.error==='frozen'?'Итоги подведены — ввод закрыт.':e&&e.error==='forbidden'?'Этот результат вам вносить нельзя.':'Не получилось записать — проверьте интернет и нажмите ещё раз.'}}
 $('lcPane').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!LC)return;const d=b.dataset;
   if(d.lcx)return lcClose();
@@ -2011,6 +2014,7 @@ $('lcPane').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   if(d.lcfin){LC.fin[d.lcfin]=lcEl();const ev=lcEv(),tot=lcTotal(ev);if(tot)LC.c[d.lcfin]=tot;LCS.dirty=true;lcSave();return renderLc()}
   if(d.lcunfin){delete LC.fin[d.lcunfin];lcSave();return renderLc()}
   if(d.lcres){LC.res=d.lcres;LC.rm='';lcSave();if(LCS.dirty)lcSend();return renderLc()}
+  if(d.lcredo){if(!confirm('Посчитать этого атлета заново? Внесённый результат заменится, когда вы запишете новый итог.'))return;delete LC.done[d.lcredo];(LC.redo??={})[d.lcredo]=1;lcSave();return renderLc()}
   if(d.lcback){LC.res=null;lcSave();return renderLc()}
   if(d.lcm!=null){LC.rm=d.lcm;return renderLcRes()}
   if(d.lcclr){SIGP=[];const c=$('lcSig');if(c&&c._draw)c._draw();return}

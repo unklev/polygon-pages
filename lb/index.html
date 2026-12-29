@@ -55,7 +55,7 @@ body.tv .topr .tfind{display:none}.tnew{color:var(--red)}
 .heat td.jcell{width:40%;padding-left:6px}.heat td.jcell select{width:100%;font-size:13px;color:var(--muted)}
 .jcards{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}.jcard{display:flex;gap:14px;align-items:center;border:1px solid var(--rule);background:#fff;padding:12px 14px}.jln{display:flex;flex-direction:column;align-items:center;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);min-width:64px}.jln b{font:700 34px/1 var(--display,inherit);color:var(--ink,#111)}.jat{font-weight:700;font-size:17px;margin-bottom:2px}
 </style>
-<script>/* Метрика: кто открыл лидерборд — зритель, организатор или судья (до того, как страница уберёт ключ из адреса) */window.LB_ROLE=(function(){try{var q=decodeURIComponent(location.search.slice(1).split("&")[0]),h=location.hash;if(!q)return "land";if(/#k=/.test(h)||localStorage.getItem("lb-key:"+q))return "org";if(/#j=/.test(h)||localStorage.getItem("lb-jkey:"+q))return "judge";return "view"}catch(e){return "view"}})();</script>
+<script>/* Метрика: кто открыл лидерборд — зритель, организатор или судья (до того, как страница уберёт ключ из адреса) */window.LB_ROLE=(function(){try{if(/[?&]embed=1/.test(location.search))return "embed";var q=decodeURIComponent(location.search.slice(1).split("&")[0]),h=location.hash;if(!q)return "land";if(/#k=/.test(h)||localStorage.getItem("lb-key:"+q))return "org";if(/#j=/.test(h)||localStorage.getItem("lb-jkey:"+q))return "judge";return "view"}catch(e){return "view"}})();</script>
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -204,6 +204,7 @@ dialog.desc .tx.regf{white-space:normal}.regf .row{margin:0 0 10px}.regf label.f
 #profile .hit{display:block;border:1px solid var(--rule);padding:12px 14px;margin:0 0 10px;background:#fff;color:inherit;text-decoration:none}#profile .hit:hover{border-color:var(--ink)}#profile .hit b{font-size:19px}#profile .hit .note{display:block;margin-top:2px}
 .findbox{padding:26px 0 6px}.findbox h2{margin:0 0 10px}
 #profile .start{border:1px solid var(--rule);padding:14px;margin:0 0 14px;background:#fff}
+#profile .pav{width:96px;height:96px;border-radius:50%;background:#fff;color:var(--red);display:flex;align-items:center;justify-content:center;font:600 38px var(--display)}#profile .pact{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}#profile .pstat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:3px solid var(--ink);border-left:1px solid var(--rule);margin:22px 0 0}#profile .pstat>div{border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:14px 16px}#profile .pstat dt{font:12px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}#profile .pstat dd{margin:4px 0 0;font:600 44px/1 var(--display)}#profile .pstat dd.r,#profile .r{color:var(--red)}#profile .pstat p{margin:4px 0 0;font:14px var(--serif);color:var(--muted)}#profile .psec{font-size:28px;border-bottom:3px solid var(--ink);padding-bottom:6px;margin:40px 0 14px}#profile .pup{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}#profile .pcard{display:flex;flex-direction:column;gap:6px;border:1px solid var(--ink);padding:16px 18px;color:inherit;text-decoration:none}#profile .pcard b{font:600 21px/1.1 var(--display);text-transform:uppercase}#profile .pd{font:600 30px/1 var(--display)}#profile .pd small{display:block;font-size:12px;letter-spacing:.12em;color:var(--muted);margin-top:4px}#profile .pcard .pd small{display:inline;margin:0 0 0 4px}#profile .phist{list-style:none;margin:0;padding:0}#profile .phist li{display:grid;grid-template-columns:80px minmax(0,1fr) auto;gap:6px 18px;align-items:start;padding:14px 4px;border-bottom:1px solid var(--rule)}#profile .pt a{font:600 20px/1.15 var(--display);text-transform:uppercase;color:inherit;text-decoration:none}#profile .pt a:hover{color:var(--red)}#profile .pt .note{display:block;margin-top:2px}#profile .pp{text-align:right;white-space:nowrap}#profile .pp b{font:600 32px var(--display)}#profile .pev{margin-top:6px}#profile .pev summary{cursor:pointer;color:var(--muted);font-size:14px}#profile .pev table{width:100%;border-collapse:collapse;margin-top:6px}#profile .pev td,#profile .pev th{text-align:left;padding:5px 6px;border-top:1px solid var(--rule);font-size:15px}#profile .pbest{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}#profile .pbest>div{background:var(--gray);padding:16px 18px;display:flex;flex-direction:column;gap:4px}#profile .pbest b{font:600 22px var(--display);text-transform:uppercase}#profile .pbest em{font:600 34px/1.05 var(--display);font-style:normal;color:var(--red)}@media(max-width:640px){#profile .pstat{grid-template-columns:repeat(2,minmax(0,1fr))}#profile .phist li{grid-template-columns:60px minmax(0,1fr);}#profile .pp{grid-column:2;text-align:left}}
 #profile .start h3{font-size:20px;margin:0 0 4px}#profile .start table{width:100%;border-collapse:collapse;margin-top:8px}
 #profile .start td,#profile .start th{text-align:left;padding:5px 6px;border-top:1px solid var(--rule)}#profile .place{font:700 28px var(--display)}
 .qrbox{display:flex;gap:14px;align-items:center}.qrbox svg{flex:none;border:1px solid var(--rule)}
@@ -266,6 +267,14 @@ body.tv #tscroll{overflow:hidden}body.tv .lb th{white-space:normal;min-width:0;v
 @keyframes sw{50%{transform:translateX(6px)}}
 @media(max-width:600px){.lb{font-size:14px}.lb td,.lb th{padding:8px}.lb .pl{width:44px;font-size:20px}.lb td.sk2,.lb th.sk2{left:44px}.lb .who{min-width:140px}}
 </style>
+<style>
+html.emb .top,html.emb .hero,html.emb #tvGo,html.emb main>.note,html.emb #askFab,html.emb #admin,html.emb #myOn,html.emb #rules,html.emb #mode{display:none!important}
+html.emb .wrap{padding-left:0;padding-right:0}html.emb .bar{position:static;border:0}html.emb .bar .wrap{padding-top:4px}
+#embNow,#embFt{display:none}
+html.emb #embNow{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline;background:var(--ink);color:#fff;padding:12px 16px;margin:6px 0 12px}html.emb #embNow[hidden]{display:none}
+#embNow .k{font:600 13px var(--display);letter-spacing:.1em;text-transform:uppercase;color:#ff8a9e}#embNow b{font:500 19px var(--display);text-transform:uppercase}#embNow span:not(.k){font-family:var(--serif);color:#d6d6d6;font-size:15px}
+html.emb #embFt{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:14px 0 2px}html.emb #embFt .note{font-family:var(--serif)}
+</style>
 <div id="board" hidden>
   <section class="hero"><div class="wrap">
     <div class="head"><img class="logoimg" id="tLogo" alt="" hidden><div>
@@ -284,6 +293,7 @@ body.tv #tscroll{overflow:hidden}body.tv .lb th{white-space:normal;min-width:0;v
   </div></nav>
   <main class="wrap">
     <div id="demoBar" class="demob" hidden></div>
+    <div id="embNow" role="status" hidden></div>
     <div id="tvCat"></div>
     <button class="btn dark" id="tvExit" type="button">✕ Выйти (Esc)</button>
     <p class="swipe" id="swipe" hidden>Проведите по таблице влево — там результаты комплексов <i>→</i></p>
@@ -292,6 +302,7 @@ body.tv #tscroll{overflow:hidden}body.tv .lb th{white-space:normal;min-width:0;v
     <div class="agtabs" id="agTabs" hidden></div>
     <div class="tw" id="tw"><div class="scroll" id="tscroll"><table class="lb" id="tbl"></table></div></div>
     <p class="empty" id="empty" hidden></p>
+    <div id="embFt"><button class="btn dark" type="button" id="embMore" hidden></button><a class="btn" id="embOpen" target="_blank" rel="noopener">Открыть лидерборд полностью</a><span class="note" id="embUpd"></span></div>
     <p class="note" id="rules" hidden></p>
     <p class="note">Лидерборд ведёт организатор турнира. <a href="/lb/">Сделать такой для своего турнира</a></p>
   </main>
@@ -623,6 +634,8 @@ const ID=(params.get('id')||([...params].find(([k,v])=>v===''&&/^[a-z0-9-]{1,60}
 let jMoving=false,newJudges=null,jBulk='',S=null,REV=0,UPD=0,KEYV=null,ROLE='',SCOPE=null,admin=false,hist=[],queue=[],busy=false,lastOk=0,JUDGES=null,newJudge=null,LOG=null,REGS=null;
 const PN=(params.get('p')||'').trim().slice(0,100),QN=params.has('q')?(params.get('q')||'').trim().slice(0,100):null;
 const TV=params.get('tv')==='1';
+// встроенная таблица на странице турнира thepolygon.ru/t/…: /lb/?slug&embed=1 — без шапки, топ-10 и «Показать всех», высота уходит родителю
+const EMB=params.get('embed')==='1'&&!!ID;let EALL=false;if(EMB){document.documentElement.classList.add('emb');$('find').placeholder='Найти себя: фамилия, клуб или номер'}
 let div=null,q='',sortBy='',swiped=false,aTab='res',aEv=null,aDiv=null,view='table',hEv=null,hCfg={n:6,src:'total',o:'up',fill:'even'};
 const blank=()=>({t:{name:'',date:'',city:'',scheme:'places'},divs:[],evs:[],ath:[],sc:{},done:{}});
 const norm=s=>{s=Object.assign(blank(),s||{});s.sc=s.sc||{};s.done=s.done||{};s.heats=s.heats&&typeof s.heats==='object'?s.heats:{};return s};
@@ -997,6 +1010,13 @@ function change(fn,soft){
 }
 
 /* ---------- таблица ---------- */
+function embFoot(n,ql){const b=$('embMore');b.hidden=!!ql||n<=12;b.textContent=EALL?'Свернуть до топ-10':'Показать всех — '+n;
+  $('embOpen').href='/lb/?'+encodeURIComponent(ID);
+  $('embUpd').textContent=S.t.frozen?'Итоги окончательные.':UPD?'Обновляется само · последнее изменение в '+hm(UPD):'';
+  const c=S.t.frozen?null:curHeat(),box=$('embNow');box.hidden=!(c&&c.now);
+  box.innerHTML=c&&c.now?`<span class="k">На площадке</span><b>${esc(heatName(c.now))}</b>${c.next?`<span>Готовятся: ${esc(heatName(c.next))}</span>`:''}`:'';
+  embH()}
+function embH(){if(!EMB||parent===window)return;requestAnimationFrame(()=>{const b=$('board').hidden?$('loading'):$('board');try{parent.postMessage({lbh:Math.ceil(b.getBoundingClientRect().bottom+scrollY)+8,lb:ID},location.origin)}catch(e){}})}
 function renderBoard(){
   const t=S.t;
   $('tName').textContent=t.name||'Без названия';
@@ -1026,6 +1046,7 @@ function renderBoard(){
   let list=rows;
   if(si>=0)list=rows.slice().sort((x,y)=>(x.per[si].p??1e9)-(y.per[si].p??1e9)||x.place-y.place);
   const shown=ql?list.filter(r=>(r.a.name+' '+r.a.club+' '+r.a.city+' '+(r.a.bib||'')+' '+(r.a.members||'')).toLowerCase().includes(ql)):list;
+  const ecut=EMB&&!ql&&si<0&&!EALL&&shown.length>12,vis=ecut?shown.slice(0,10):shown;if(EMB)embFoot(shown.length,ql);
   const dv=S.divs.find(d=>d.id===div);$('tvCat').textContent=dv?dv.name:'';
   $('empty').hidden=!!shown.length||hv;$('empty').textContent=rows.length?'Никого не нашлось.':'В этой категории пока нет участников.';
   const head=e=>{const ev=e.ev,kind=ev.type==='time'?'время'+(ev.cap?', кап '+clock(ev.cap):''):(ev.unit||'максимум');
@@ -1038,14 +1059,14 @@ function renderBoard(){
   const aeTr=ae?`<tr class="cutrow"><td colspan="${3+evs.length}"><span>Отсев: в «${esc(ae.ev.name)}» вышли ${ae.adv.size}</span></td></tr>`:'';
   const cutTr=ce?`<tr class="cutrow"><td colspan="${3+evs.length}"><span>Отсев: в «${esc(ce.ev.name)}» проходят ${ce.ev.cut} лучших</span></td></tr>`:'';
   if(RO){const ev=evs[0].ev,anyPen=rows.some(r=>((S.sc[ev.id]||{})[r.a.id]||{}).pen),anySp=rows.some(r=>raceSums(ev,(S.sc[ev.id]||{})[r.a.id]));
-    $('tbl').innerHTML=shown.length?`<thead><tr><th class="sk">Место</th><th class="sk2">Участник</th><th class="tc">Время</th>${anySp?'<th>Бег</th><th>Станции</th>':''}${anyPen?'<th>Штраф</th>':''}</tr></thead><tbody>${shown.map(r=>{const v=(S.sc[ev.id]||{})[r.a.id],p=r.per[0].p,z=raceSums(ev,v);
+    $('tbl').innerHTML=shown.length?`<thead><tr><th class="sk">Место</th><th class="sk2">Участник</th><th class="tc">Время</th>${anySp?'<th>Бег</th><th>Станции</th>':''}${anyPen?'<th>Штраф</th>':''}</tr></thead><tbody>${vis.map(r=>{const v=(S.sc[ev.id]||{})[r.a.id],p=r.per[0].p,z=raceSums(ev,v);
       return `<tr data-ath="${esc(r.a.id)}" class="p${p||0}${ql?' hit':''}"><td class="pl sk">${p||'—'}</td><td class="who sk2"><b>${esc(short(r.a.name))}${r.a.bib?`<span class="bib">№${esc(r.a.bib)}</span>`:''}</b><span>${esc([r.a.members?'команда':'',r.a.club,r.a.city,AG?'':r.a.ag].filter(Boolean).join(' · '))}</span></td>
         <td class="ev rt${p===1?' best':''}">${v?(v.s?`<b>${STAT[v.s]}</b><span>${esc(STATN[v.s])}</span>`:v.t!=null?`<b>${clock(raceTot(v))}</b>${v.pen?`<span>штраф +${clock(v.pen)}</span>`:''}`:`<b>—</b><span>на дистанции · ${spDone(ev,v)}/${segsOf(ev).length}</span>`):'<b>—</b><span>нет результата</span>'}</td>
         ${anySp?`<td class="ev">${z?clock(z.run):'—'}</td><td class="ev">${z?clock(z.st):'—'}</td>`:''}${anyPen?`<td class="ev">${v&&v.pen?'+'+clock(v.pen):''}</td>`:''}</tr>`}).join('')}</tbody>`:'';
     $('rules').textContent='Место — по итоговому времени с учётом штрафа'+(AG?', среди возрастной группы '+AG:'')+'. Время каждого отрезка — в карточке участника (нажмите на строку).';
     if(hv)$('swipe').hidden=true;else swipeHint();if(document.body.classList.contains('tv'))tvLayout();return}
   $('tbl').innerHTML=shown.length?`<thead><tr><th class="sk">${si>=0?'Место в<br>комплексе':'Место'}</th><th class="sk2">Участник</th><th class="tc sortable${si<0?' on':''}" data-sort="" title="Отсортировать по общему зачёту">Итого${si<0?' ▼':''}</th>${evs.map(head).join('')}</tr></thead><tbody>${
-    shown.map(r=>`<tr data-ath="${esc(r.a.id)}" class="p${si>=0?r.per[si].p:r.place}${ql?' hit':''}"><td class="pl sk">${si>=0?(r.per[si].p??'—'):r.place}</td><td class="who sk2"><b>${esc(short(r.a.name))}${r.a.bib?`<span class="bib">№${esc(r.a.bib)}</span>`:''}</b><span>${esc([r.a.members?'команда':'',r.a.club,r.a.city].filter(Boolean).join(' · '))}</span></td><td class="tot">${num(r.total)}</td>${
+    vis.map(r=>`<tr data-ath="${esc(r.a.id)}" class="p${si>=0?r.per[si].p:r.place}${ql?' hit':''}"><td class="pl sk">${si>=0?(r.per[si].p??'—'):r.place}</td><td class="who sk2"><b>${esc(short(r.a.name))}${r.a.bib?`<span class="bib">№${esc(r.a.bib)}</span>`:''}</b><span>${esc([r.a.members?'команда':'',r.a.club,r.a.city].filter(Boolean).join(' · '))}</span></td><td class="tot">${num(r.total)}</td>${
       r.per.map((x,i)=>{const e=evs[i],ev=e.ev,v=(S.sc[ev.id]||{})[r.a.id];
         if(!e.count)return '<td class="ev none">—</td>';
         if(v&&v.s)return `<td class="ev st${i===si?' on':''}"><b>${STAT[v.s]}</b><span>${e.counts?(pts?'0 очк.':'последнее место'):esc(STATN[v.s])}</span></td>`;
@@ -1236,10 +1257,10 @@ $('descClose').onclick=()=>$('descDlg').close();
 $('descDlg').addEventListener('click',e=>{if(e.target===$('descDlg'))$('descDlg').close()});
 $('find').oninput=e=>{q=e.target.value;renderBoard()};
 $('viewTabs').onclick=e=>{const b=e.target.closest('[data-v]');if(b){view=b.dataset.v;renderBoard()}};
-$('heatsView').addEventListener('click',e=>{const tr=e.target.closest('tr[data-ath]');if(tr)openAth(tr.dataset.ath)});
+$('heatsView').addEventListener('click',e=>{const tr=e.target.closest('tr[data-ath]');if(tr&&EMB){window.open('/lb/?'+encodeURIComponent(ID)+'#a='+encodeURIComponent(tr.dataset.ath),'_blank','noopener');return}if(tr)openAth(tr.dataset.ath)});
 $('tbl').addEventListener('click',e=>{const ib=e.target.closest('[data-info]');if(ib){e.stopPropagation();const ev=S.evs.find(x=>x.id===ib.dataset.info);if(ev){$('descT').textContent=ev.name;$('descX').textContent=ev.desc||'';$('descDlg').showModal()}return}
   const th=e.target.closest('th[data-sort]');if(th){sortBy=sortBy===th.dataset.sort?'':th.dataset.sort;renderBoard();return}
-  const tr=e.target.closest('tbody tr[data-ath]');if(tr&&!TV)openAth(tr.dataset.ath)});
+  const tr=e.target.closest('tbody tr[data-ath]');if(tr&&EMB){window.open('/lb/?'+encodeURIComponent(ID)+'#a='+encodeURIComponent(tr.dataset.ath),'_blank','noopener');return}if(tr&&!TV)openAth(tr.dataset.ath)});
 // Подсказка «листайте вбок», пока таблица не помещается и её ещё не листали
 function swipeHint(){const s=$('tscroll'),more=s.scrollWidth-s.clientWidth-s.scrollLeft>4;$('tw').classList.toggle('more',more);$('swipe').hidden=!(more&&!swiped&&s.scrollLeft<4)}
 $('tscroll').addEventListener('scroll',()=>{if($('tscroll').scrollLeft>20)swiped=true;swipeHint()},{passive:true});
@@ -1510,12 +1531,38 @@ async function openFind(q){
     return `<a class="hit" href="/lb/?p=${encodeURIComponent(f.name)}"><b>${esc(f.name)}</b> <span class="note">${t.length} ${tw(t.length)}${f.clubs.size?' · '+esc([...f.clubs].slice(0,3).join(', ')):''}</span><span class="note">${t.slice(0,3).map(x=>esc(x.name)+(x.date?' ('+dateRu(x.date)+')':'')).join(' · ')}${t.length>3?' и ещё '+(t.length-3):''}</span></a>`}).join('')
     :'<p class="empty">Никого не нашли. Проверьте написание или введите только фамилию.</p>'}
 async function openProfile(name){
-  $('loading').hidden=true;$('profile').hidden=false;$('pName').textContent=name;document.title=name+' — все старты · Полигон';
-  const list=await loadOthers(),st=otherStarts({name},list);
-  $('pBody').innerHTML=st.length?st.map(x=>`<div class="start"><h3><a href="/lb/?${encodeURIComponent(x.id)}#a=${encodeURIComponent(x.b.id)}">${esc(x.name)}</a></h3><div class="note">${esc([dateRu(x.date),x.city,x.div,x.team?'в команде «'+x.team+'»':'',[x.b.club,x.b.city].filter(Boolean).join(', ')].filter(Boolean).join(' · '))}</div>
-    <div><span class="place">${x.place?x.place+' место':'—'}</span> <span class="note">${x.place?'из '+x.n:'итогов пока нет'}</span></div>
-    ${x.evs.length?`<table><thead><tr><th>Комплекс</th><th>Результат</th><th>Место</th></tr></thead><tbody>${x.evs.map(e=>`<tr><td>${esc(e.name)}</td><td>${esc(e.res||'—')}</td><td>${e.p||'—'}</td></tr>`).join('')}</tbody></table>`:''}</div>`).join('')+'<p class="note">Ищем по имени и фамилии среди турниров, которые вели в лидерборде Полигона — у тёзок проверьте клуб.</p>'
-    :'<p class="empty">Стартов с таким именем в лидербордах Полигона не нашли.</p>'}
+  $('loading').hidden=true;$('profile').hidden=false;$('pName').textContent=name;document.title=name+' — профиль атлета · Полигон';$('pMeta').textContent='Загружаем старты…';
+  const list=await loadOthers(),st=otherStarts({name},list),td=today();
+  if(!st.length){$('pMeta').textContent='Все старты в лидербордах Полигона';$('pBody').innerHTML='<p class="empty">Стартов с таким именем в лидербордах Полигона не нашли.</p>';return}
+  const top=(arr)=>{const m=new Map();arr.filter(Boolean).forEach(x=>m.set(x,(m.get(x)||0)+1));return [...m].sort((a,b)=>b[1]-a[1]).map(x=>x[0])};
+  const city=top(st.map(x=>x.b.city))[0],club=top(st.map(x=>x.b.club))[0];
+  $('pMeta').textContent=[city,club?'клуб «'+club+'»':''].filter(Boolean).join(' · ')||'Все старты в лидербордах Полигона';
+  const ini=nkey(name).split(' ').length?String(name).trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('').toUpperCase():'';
+  if(!$('pAv'))$('pName').insertAdjacentHTML('beforebegin','<div class="pav" id="pAv" aria-hidden="true"></div>');$('pAv').textContent=ini;
+  const up=st.filter(x=>x.date&&x.date>=td&&!x.fin).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+  const past=st.filter(x=>!up.includes(x)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const placed=past.filter(x=>x.place),pod=placed.filter(x=>x.place<=3),best=placed.slice().sort((a,b)=>a.place-b.place||String(b.date).localeCompare(String(a.date)))[0];
+  const cities=new Set(st.map(x=>x.city).filter(Boolean)),first=st.map(x=>x.date).filter(Boolean).sort()[0];
+  const MS=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'],mon=d=>{const m=String(d||'').match(/^(\d{4})-(\d\d)-(\d\d)$/);return m?{d:+m[3],m:MS[+m[2]-1].toUpperCase()+' '+m[1]}:{d:'—',m:''}};
+  const w=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?b:c;
+  const g1=pod.filter(x=>x.place===1).length,g2=pod.filter(x=>x.place===2).length,g3=pod.filter(x=>x.place===3).length;
+  const podTx=[g1?g1+' '+w(g1,'золото','золота','золотых'):'',g2?g2+' '+w(g2,'серебро','серебра','серебряных'):'',g3?g3+' '+w(g3,'бронза','бронзы','бронзовых'):''].filter(Boolean).join(', ');
+  const meta=x=>[x.city,x.div,x.team?'в команде «'+x.team+'»':'',x.b.club&&x.b.club!==club?x.b.club:''].filter(Boolean).join(' · ');
+  const href=x=>'/lb/?'+encodeURIComponent(x.id)+'#a='+encodeURIComponent(x.b.id);
+  const evT=x=>x.evs.length?`<details class="pev"><summary>Комплексы: ${x.evs.length}</summary><table><thead><tr><th>Комплекс</th><th>Результат</th><th>Место</th></tr></thead><tbody>${x.evs.map(e=>`<tr><td>${esc(e.name)}</td><td>${esc(e.res||'—')}</td><td>${e.p||'—'}</td></tr>`).join('')}</tbody></table></details>`:'';
+  const evBest=past.flatMap(x=>x.evs.filter(e=>e.p&&e.res).map(e=>({...e,t:x}))).sort((a,b)=>a.p-b.p||String(b.t.date).localeCompare(String(a.t.date))).slice(0,3);
+  const nx=up[0];
+  $('pBody').innerHTML=`<div class="pact">${nx?`<a class="btn dark" href="${esc(tgStart('la_'+nx.b.id+'_'+nx.id))}" target="_blank" rel="noopener">🔔 Следить в Telegram</a>`:''}<button class="btn" type="button" id="pShare">Поделиться</button></div>
+  <dl class="pstat"><div><dt>Турниров</dt><dd>${st.length}</dd><p>${first?'с '+esc(dateRu(first).replace(/^\d+ /,'')):''}</p></div>
+  <div><dt>Подиумов</dt><dd class="r">${pod.length}</dd><p>${esc(podTx||'пока без подиумов')}</p></div>
+  <div><dt>Лучшее место</dt><dd>${best?best.place:'—'}</dd><p>${best?esc(best.name):'итогов пока нет'}</p></div>
+  <div><dt>${w(cities.size,'Город','Города','Городов')}</dt><dd>${cities.size||'—'}</dd><p>${esc([...cities].slice(0,4).join(', '))}</p></div></dl>
+  ${up.length?`<h2 class="psec">Ближайшие старты</h2><div class="pup">${up.map(x=>{const d=mon(x.date);return `<a class="pcard" href="${esc(href(x))}"><span class="pd">${d.d} <small>${esc(d.m)}</small></span><b>${esc(x.name)}</b><span class="note">${esc((x.date===td?'идёт сегодня · ':'')+meta(x))}</span></a>`}).join('')}</div>`:''}
+  ${past.length?`<h2 class="psec">История выступлений</h2><ul class="phist">${past.map(x=>{const d=mon(x.date);return `<li><div class="pd">${d.d}<small>${esc(d.m)}</small></div><div class="pt"><a href="${esc(href(x))}">${esc(x.name)}</a><span class="note">${esc(meta(x))}</span>${evT(x)}</div><div class="pp">${x.place?`<b class="${x.place<=3?'r':''}">${x.place}</b> <span class="note">из ${x.n}</span>`:'<span class="note">итогов нет</span>'}</div></li>`}).join('')}</ul>`:''}
+  ${evBest.length?`<h2 class="psec">Лучшие места в комплексах</h2><div class="pbest">${evBest.map(e=>`<div><span class="note">${e.p} место</span><b>${esc(e.name)}</b><em>${esc(e.res)}</em><span class="note">${esc(e.t.name)}${e.t.date?', '+esc(dateRu(e.t.date)):''}</span></div>`).join('')}</div>`:''}
+  <p class="note">Профиль собран по имени и фамилии из турниров, которые вели в лидерборде Полигона. У тёзок проверьте клуб и город.</p>`;
+  $('pBody').after($('pFind'));
+  $('pShare').onclick=e=>copy(location.origin+'/lb/?p='+encodeURIComponent(name),e.currentTarget)}
 async function loadJudges(){try{const r=await api({action:'lb_judges',id:ID,key:KEYV});JUDGES=r.ok?r.judges:[]}catch(e){JUDGES=[]}if(aTab==='jud')renderAdmin()}
 
 /* ---------- карточка участника ---------- */
@@ -1542,12 +1589,12 @@ const nkey=s=>String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-�
 let OTHERS=null;
 function loadOthers(){
   if(!OTHERS)OTHERS=(async()=>{const l=await fetch(API+'?lbs=1').then(x=>x.json());const list=(Array.isArray(l)?l:[]).filter(x=>x&&x.id&&x.id!==ID),out=[];let i=0;
-    await Promise.all(Array.from({length:4},async()=>{while(i<list.length){const x=list[i++];try{const d=await fetch(API+'?lb='+encodeURIComponent(x.id)).then(r=>r.json());if(d&&d.state)out.push({...x,state:norm(d.state)})}catch(e){}}}));
+    await Promise.all(Array.from({length:4},async()=>{while(i<list.length){const x=list[i++];try{let d=null;try{const f=await fetch('/lb-data/'+encodeURIComponent(x.id)+'.json',{cache:'no-cache'});if(f.ok)d=await f.json()}catch(e){}if(!d||!d.state)d=await fetch(API+'?lb='+encodeURIComponent(x.id)).then(r=>r.json());if(d&&d.state)out.push({...x,state:norm(d.state)})}catch(e){}}}));
     return out})().catch(()=>{OTHERS=null;return []});
   return OTHERS}
 function otherStarts(a,list){const k=nkey(a.name),res=[],keep=S;if(!k)return res;
   try{for(const o of list){S=o.state;for(const b of S.ath){const inTeam=nkey(b.name)!==k;if(inTeam&&!members(b).some(m=>nkey(m)===k))continue;const {rows,evs}=standings(b.div),r=rows.find(x=>x.a.id===b.id);
-    res.push({team:inTeam?b.name:'',id:o.id,name:S.t.name||o.name,date:S.t.date||o.date,city:S.t.city||o.city,b,div:S.divs.find(d=>d.id===b.div)?.name||'',place:r&&evs.some(e=>e.counts)?r.place:null,n:rows.length,
+    res.push({fin:!!S.t.frozen,team:inTeam?b.name:'',id:o.id,name:S.t.name||o.name,date:S.t.date||o.date,city:S.t.city||o.city,b,div:S.divs.find(d=>d.id===b.div)?.name||'',place:r&&evs.some(e=>e.counts)?r.place:null,n:rows.length,
       evs:evs.filter(e=>e.count).map((e,i)=>{const v=(S.sc[e.ev.id]||{})[b.id],k=evs.indexOf(e);return {name:e.ev.name,res:v?show(e.ev,v):'',p:r&&r.per[k]?r.per[k].p:null}})})}}}
   finally{S=keep}
   return res.sort((x,y)=>String(y.date).localeCompare(String(x.date)))}
@@ -1835,9 +1882,9 @@ async function loadFast(){try{const r=await fetch('/lb-data/'+ID+'.json?_='+Date
 async function openBoard(){
   $('loading').hidden=false;
   let r;
-  const LD=TV?null:localData(),LQ=TV?[]:localQueue();
+  const LD=(TV||EMB)?null:localData(),LQ=(TV||EMB)?[]:localQueue();
   // ключ проверяем параллельно с загрузкой; данные сначала берём из быстрой копии в облаке, свежие из скрипта — следом
-  const m0=TV?null:location.hash.match(/[kj]=([a-z0-9]{10,})/i),k0=m0?m0[1]:(TV?null:(store.get('lb-key:'+ID)||store.get('lb-jkey:'+ID)));
+  const m0=(TV||EMB)?null:location.hash.match(/[kj]=([a-z0-9]{10,})/i),k0=m0?m0[1]:((TV||EMB)?null:(store.get('lb-key:'+ID)||store.get('lb-jkey:'+ID)));
   const chk=k0?api({action:'lb_check',id:ID,key:k0}).catch(e=>({__err:e})):null;
   const fast=await loadFast();
   try{r=fast||await load()}catch(e){if(LD&&LD.state){r=LD;offline=true}else{$('loading').innerHTML='<p class="empty">Не получилось загрузить лидерборд. Проверьте интернет и обновите страницу.</p>';return}}
@@ -1846,7 +1893,7 @@ async function openBoard(){
   if(!r||r.error){$('loading').innerHTML='<p class="empty">Такого лидерборда нет. <a href="/lb/">Создать новый</a></p>';return}
   take(r);$('loading').hidden=true;$('board').hidden=false;
   // ключ организатора и ключ судьи хранятся раздельно: открыв ссылку судьи, организатор не теряет свою
-  const m=TV?null:location.hash.match(/[kj]=([a-z0-9]{10,})/i),savedK=TV?null:store.get('lb-key:'+ID),savedJ=TV?null:store.get('lb-jkey:'+ID),saved=savedK||savedJ;
+  const m=(TV||EMB)?null:location.hash.match(/[kj]=([a-z0-9]{10,})/i),savedK=(TV||EMB)?null:store.get('lb-key:'+ID),savedJ=(TV||EMB)?null:store.get('lb-jkey:'+ID),saved=savedK||savedJ;
   const k=m?m[1]:saved;
   if(m)history.replaceState(null,'',location.pathname+location.search);
   if(k){try{const c=k===k0&&chk?await chk:await api({action:'lb_check',id:ID,key:k});if(c&&c.__err)throw c.__err;if(c.ok){KEYV=k;ROLE=c.role||'owner';SCOPE=c.scope||null;store.set((isOwner()?'lb-key:':'lb-jkey:')+ID,k);store.set('lb-role:'+ID,JSON.stringify({k:k.slice(-6),role:ROLE,scope:SCOPE}));admin=!!m||(isOwner()&&!S.divs.length)}else if(saved&&!m)try{localStorage.removeItem((savedK?'lb-key:':'lb-jkey:')+ID)}catch(e){}}
@@ -1858,9 +1905,10 @@ async function openBoard(){
   if(offline)setSave(queue.length?'Нет интернета — изменения сохранены на этом устройстве ('+queue.length+'), отправим сами, когда появится связь.':'Нет интернета — показаны данные, сохранённые на этом устройстве'+(LD&&LD.at?' в '+hm(LD.at):'')+'. Можно вносить результаты: отправим, когда появится связь.',true);
   render(true);
   if(TV)startTV();
+  if(EMB){$('embMore').onclick=()=>{EALL=!EALL;renderBoard();if(!EALL)try{parent.postMessage({lbtop:1,lb:ID},location.origin)}catch(e){}};try{new ResizeObserver(embH).observe($('board'))}catch(e){}addEventListener('load',embH);embH()}
   const am=location.hash.match(/a=([A-Za-z0-9_-]{1,20})/);if(am)openAth(am[1]);
   // личная страница атлета (онлайн-отбор): #s=<id>.<ключ>; ключ запоминаем на этом устройстве
-  if(!TV){const sm=location.hash.match(/s=([A-Za-z0-9_-]{1,20}\.[a-f0-9]{12})/),sk=sm?sm[1]:store.get('lb-skey:'+ID);if(sm)history.replaceState(null,'',location.pathname+location.search);if(sk&&S.evs.some(e=>e.on))openMy(sk)}
+  if(!TV&&!EMB){const sm=location.hash.match(/s=([A-Za-z0-9_-]{1,20}\.[a-f0-9]{12})/),sk=sm?sm[1]:store.get('lb-skey:'+ID);if(sm)history.replaceState(null,'',location.pathname+location.search);if(sk&&S.evs.some(e=>e.on))openMy(sk)}
   if(KEYV&&onEvs().length)loadSubs(true);
   if(location.hash==='#reg')openReg();
   if(KEYV&&isOwner()){loadRegs();loadJudges()}

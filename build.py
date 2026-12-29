@@ -445,6 +445,10 @@ a.st.res{text-decoration:none;white-space:nowrap}a.st.res:hover{background:var(-
 .tiles .t-reg.hot{background:var(--red);color:#fff}.tiles .t-reg.hot dt,.tiles .t-reg.hot .s{color:#fff}
 .cd b{font-variant-numeric:tabular-nums}
 @media (max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles .v{font-size:20px}}
+.lblive{margin:32px 0 0;border-top:6px solid var(--red);padding-top:18px}.lblive .lbh{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}.lblive h2{margin:0}
+.lbon{display:none;align-items:center;gap:8px;background:var(--red);color:#fff;font-family:var(--display);font-size:13px;letter-spacing:.08em;text-transform:uppercase;padding:4px 10px}.lblive.on .lbon{display:inline-flex}
+.lbon i{width:8px;height:8px;border-radius:50%;background:#fff;animation:lbp 1.6s ease-in-out infinite}@keyframes lbp{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.lbon i{animation:none}}
+.lblive iframe{display:block;width:100%;height:640px;border:0;margin-top:6px}
 .share{margin-top:18px;padding-top:14px;border-top:1px solid var(--rule)}.share h3{margin:0 0 8px;font-family:var(--display);font-weight:500;font-size:16px;letter-spacing:.06em;text-transform:uppercase}.share-row{display:flex;flex-wrap:wrap;gap:6px}
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--ink);border-left:1px solid var(--ink);margin:24px 0 8px}.kpis div{border-right:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:14px 16px}.kpis b{display:block;font-family:var(--display);font-size:44px;line-height:1;color:var(--red);font-weight:500}.kpis span{font-size:14px;color:var(--muted)}.bars{margin:12px 0}.bar{display:grid;grid-template-columns:150px minmax(0,1fr) 44px;gap:12px;align-items:center;padding:5px 0;border-bottom:1px solid var(--rule)}.bar .bl{font-size:15px}.bar .bt{height:14px;background:var(--rule,#eee)}.bar .bt i{display:block;height:100%;background:var(--red)}.bar b{font-family:var(--display);font-size:18px;font-weight:500;text-align:right}.facts-list{padding-left:20px}.facts-list li{margin:6px 0}@media (max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis b{font-size:34px}.bar{grid-template-columns:110px minmax(0,1fr) 36px}}
 section{margin-top:44px}
@@ -1101,7 +1105,7 @@ def event_page(e, city_pages, all_ev):
             '<p class="note">Условия могут меняться — уточняйте у организатора.</p>%s</div>%s</aside></div>'
             '<section><h2>%s</h2>%s</section>%s') % (
         city_link, E(e['title']), E(e['sport']), E(where), E(e['title']),
-        E(frange(e['start'], e['end'])), E(where), c, E(st), tiles_html(e, reg) + (CD_JS if (e['deadline'] and not e['past'] and e['deadline'] >= TODAY) else ''),
+        E(frange(e['start'], e['end'])), E(where), c, E(st), tiles_html(e, reg) + (CD_JS if (e['deadline'] and not e['past'] and e['deadline'] >= TODAY) else '') + live_html(e, lb),
         linkify(e['descr']) if e['descr'] else '<p class="note">Подробное описание — на странице организатора.</p>',
         ('<img class="poster" src="%s" alt="Афиша: %s" loading="lazy">' % (E(gimg(e['img'], 1000)), E(e['title']))) if e['img'] else
         (('<img class="poster gen" src="%s" alt="%s" loading="lazy" width="1200" height="630">' % (E(og_url), E(e['title']))) if og_url else ''),
@@ -1391,7 +1395,29 @@ def load_lbs():
 
 def lb_for(e):
     n = _lbnorm(e['title'])
-    return LBS.get((n, e['start'].isoformat())) or LBS.get((n, ''))
+    hit = LBS.get((n, e['start'].isoformat())) or LBS.get((n, ''))
+    if hit:
+        return hit
+    # итоги подвели — в «Ссылке на результаты» адрес лидерборда Полигона
+    m = re.match(r'https?://(?:www\.)?thepolygon\.ru/lb/\?(?:id=)?([a-z0-9-]{1,60})(?:[&#]|$)', e.get('res') or '')
+    return m.group(1) if m and not m.group(1).startswith('proba-') else ''
+
+
+# Живая таблица на странице турнира: с первого дня турнира — «Таблица онлайн», после — «Итоги».
+# Таблица — сам лидерборд в режиме embed (топ-10, «Показать всех», поиск себя); высоту присылает он сам.
+LIVE_JS = ('<script>(function(){var b=document.getElementById("lbLive");if(!b)return;var d=new Date(),t=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);'
+           'if(t<b.dataset.s)return;var on=t<=b.dataset.e;b.hidden=false;b.classList.toggle("on",on);b.querySelector("h2").textContent=on?"Таблица онлайн":"Итоги";'
+           'var f=document.createElement("iframe");f.src="/lb/?"+encodeURIComponent(b.dataset.lb)+"&embed=1";f.title="Таблица результатов турнира";f.loading="lazy";b.appendChild(f);'
+           'addEventListener("message",function(m){var x=m.data;if(m.origin!==location.origin||!x||x.lb!==b.dataset.lb)return;'
+           'if(x.lbh)f.style.height=Math.max(160,Math.min(30000,+x.lbh||0))+"px";'
+           'if(x.lbtop)b.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"})})})();</script>')
+
+
+def live_html(e, lb):
+    if not lb:
+        return ''
+    return ('<section class="lblive" id="lbLive" data-lb="%s" data-s="%s" data-e="%s" hidden><div class="lbh"><h2>Таблица онлайн</h2>'
+            '<span class="lbon"><i></i>Идёт сейчас</span></div></section>' % (E(lb), e['start'].isoformat(), e['end'].isoformat())) + LIVE_JS
 
 
 def lb_reg(e):

@@ -1257,13 +1257,16 @@ function renderAdmin(){
 // force: перерисовать и панель, даже если в ней сейчас печатают
 // пример (смотреть и попробовать в песочнице) и песочница (удалится сама)
 function demoBar(){const b=$('demoBar');if(!b)return;b.hidden=!DEMO||TV;if(!DEMO)return;
-  b.innerHTML=DEMO==='master'?`<span><b>Это пример лидерборда.</b> Так его видят участники и зрители. Посмотреть изнутри — панель организатора, судей, забеги, экран для зала — можно в своей копии примера.</span><button class="btn red" type="button" id="demoTry">Попробовать как организатор</button>`
-    :`<span><b>Песочница.</b> Это ваша копия примера — пробуйте что угодно, ничего не сломается. Удалится сама ${new Date(+DEMO).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}.</span><a class="btn red" href="/lb/?new=1">Создать свой лидерборд</a>`}
-document.addEventListener('click',e=>{const b=e.target.closest('#demoTry');if(!b)return;b.disabled=true;b.textContent='Готовим копию…';
-  api({action:'lb_demo',kind:ID==='primer-hyrox'?'hx':'cf'}).then(r=>{if(!r.ok)throw r.error;store.set('lb-key:'+r.id,r.key);location.href='/lb/?'+r.id+'#k='+r.key})
-    .catch(er=>{b.disabled=false;b.textContent='Попробовать как организатор';alert(er==='busy'?'Слишком много проб за час — попробуйте чуть позже.':'Не получилось создать копию — проверьте интернет.')})});
+  b.innerHTML=DEMO==='master'?`<span><b>Это пример лидерборда.</b> Так его видят участники и зрители. Посмотреть изнутри — панель организатора, судей, забеги, экран для зала — можно в своей копии примера.</span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn red" type="button" id="demoTry">Попробовать как организатор</button>${ID==='primer-hyrox'?'':'<button class="btn" type="button" id="demoJudge">Попробовать как судья</button>'}</span>`
+    :`<span><b>Песочница.</b> ${KEYV&&!isOwner()?'Вы — судья: откройте забег и жмите «+1» на каждый повтор, а таблицу посмотрите <a href="/lb/?'+ID+'" target="_blank" rel="noopener">в другой вкладке</a> — счёт появится там через несколько секунд.':'Это ваша копия примера — пробуйте что угодно, ничего не сломается.'} Удалится сама ${new Date(+DEMO).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}.</span><a class="btn red" href="/lb/?new=1">Создать свой лидерборд</a>`}
+// /lb/?primer-krossfit&try=judge — сразу в песочницу судьи (ссылка со страницы «Организаторам»)
+let demoAuto=/[?&]try=judge\b/.test(location.search);
+document.addEventListener('click',e=>{const b=e.target.closest('#demoTry,#demoJudge');if(!b)return;const J=b.id==='demoJudge',t0=b.textContent;b.disabled=true;b.textContent='Готовим копию…';
+  api({action:'lb_demo',kind:ID==='primer-hyrox'?'hx':'cf',as:J?'judge':''}).then(r=>{if(!r.ok)throw r.error;if(r.jkey){store.set('lb-jkey:'+r.id,r.jkey);location.href='/lb/?'+r.id+'#j='+r.jkey}else{store.set('lb-key:'+r.id,r.key);location.href='/lb/?'+r.id+'#k='+r.key}})
+    .catch(er=>{b.disabled=false;b.textContent=t0;alert(er==='busy'?'Слишком много проб за час — попробуйте чуть позже.':'Не получилось создать копию — проверьте интернет.')})});
 function render(force){
   demoBar();
+  if(demoAuto&&DEMO==='master'){demoAuto=false;const b=$('demoJudge');if(b)setTimeout(()=>b.click(),0)}
   renderBoard();
   const a=document.activeElement,inPane=$('aPane').contains(a);
   if(!force&&inPane&&a.tagName!=='BUTTON'){$('mode').hidden=!KEYV;$('undo').disabled=!hist.length;return}

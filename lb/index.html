@@ -1938,7 +1938,7 @@ function lcHeats(){if(!SCOPE||!SCOPE.sc)return [];const me=SCOPE.id,g=new Map();
   laneRows((H,i,l,id)=>!!id&&((H.j||[])[i]||[])[l]===me).forEach(r=>{if(!r.ev.lc||!r.a)return;const k=r.ev.id+'|'+r.d.id+'|'+r.i;if(!g.has(k))g.set(k,{ev:r.ev,d:r.d,i:r.i,tt:r.tt,lanes:[]});g.get(k).lanes.push(r)});
   return [...g.values()]}
 function lcBlock(){const L=lcHeats();if(!L.length)return '';const C=curHeat();
-  return `<div class="lcbox"><h3>Счёт в прямом эфире</h3><p class="note">Откройте свой забег: на каждую дорожку — кнопка «+1» на каждый повтор. Счёт сразу уходит в таблицу.</p><div class="row">${L.map(g=>{const on=C&&C.now&&C.now.ev===g.ev.id&&C.now.div===g.d.id&&C.now.i===g.i;
+  return `<div class="lcbox"><h3>Подсчёт повторов на телефоне</h3><p class="note">Когда забег выйдет на площадку, откройте его здесь и нажимайте «+1» на каждый повтор атлета. Остаток по заданию виден на экране, итог атлет подтверждает подписью.</p><div class="row">${L.map(g=>{const on=C&&C.now&&C.now.ev===g.ev.id&&C.now.div===g.d.id&&C.now.i===g.i;
     return `<button class="btn${on?' red':''}" type="button" data-lcopen="${esc(g.ev.id+'|'+g.d.id+'|'+g.i)}">${esc(g.ev.name)} · ${esc(g.d.name)} · забег ${g.i+1}${on?' · на площадке':g.tt?' · '+hhmm(g.tt.from):''}</button>`}).join('')}</div></div>`}
 function lcOpen(k){const [ev,div,i]=k.split('|');let old=null;try{old=JSON.parse(localStorage.getItem(lcKey())||'null')}catch(e){}
   LC=old&&old.ev===ev&&old.div===div&&old.i===+i?old:{ev,div,i:+i,t0:0,c:{},fin:{},done:{},res:null};

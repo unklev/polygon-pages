@@ -634,7 +634,7 @@ def tilda_lb_button(h):
         if not m2:
             continue
         el = m2.group(0).replace("tn-elem__%s'" % cls, "tn-elem__%s%s'" % (rec, new)).replace("data-elem-id='%s'" % eid, "data-elem-id='%s'" % new)
-        el = el.replace('href="#submenu:catalog"', 'href="/organizatoram/" data-goal="org_menu"').replace('Каталог турниров', 'Организаторам')
+        el = el.replace('href="#submenu:catalog"', 'href="/pro/" data-goal="org_menu"').replace('Каталог турниров', 'Организаторам')
         el = re.sub(r'data-field-left-value="-?\d+"', 'data-field-left-value="%d"' % left, el)
         el = re.sub(r'data-field-width-value="\d+"', 'data-field-width-value="%d"' % W, el)
         el = re.sub(r'(data-field-top-res-\d+-value=")-?\d+', r'\g<1>-200', el)
@@ -642,7 +642,7 @@ def tilda_lb_button(h):
     # мобильное меню: пункт после «Каталог турниров»
     if LB_NEW not in h.split("t450__list", 1)[-1][:4000]:
         h = re.sub(r'(<li class="t450__list_item">\s*<a class="t-menu__link-item "[^>]*>\s*Каталог турниров\s*</a>\s*</li>)',
-                   r'\1 <li class="t450__list_item"> <a class="t-menu__link-item " href="/organizatoram/" data-menu-submenu-hook="" data-menu-item-number="5"> Организаторам </a> </li>'
+                   r'\1 <li class="t450__list_item"> <a class="t-menu__link-item " href="/pro/" data-menu-submenu-hook="" data-menu-item-number="5"> Организаторам </a> </li>'
                    r' <li class="t450__list_item"> <a class="t-menu__link-item " href="%s" data-menu-submenu-hook="" data-menu-item-number="6"> Создать лидерборд </a> </li>' % LB_NEW, h, count=1)
     return h
 
@@ -718,8 +718,8 @@ def tilda_pages():
     write('/assets/forms.js', FORMS_JS % (json.dumps(EXEC_URL), METRIKA_ID or '0'))
     if os.path.isdir('lb'):  # лидерборды: статическая страница, данные берёт из Apps Script
         shutil.copytree('lb', os.path.join(OUT, 'lb'), dirs_exist_ok=True)
-    if os.path.isdir('organizatoram'):  # /organizatoram/ — страница «Организаторам» (/org/ — уже список организаторов)
-        shutil.copytree('organizatoram', os.path.join(OUT, 'organizatoram'), dirs_exist_ok=True)
+    if os.path.isdir('pro'):  # /pro/ — страница «Организаторам» (/org/ — уже список организаторов)
+        shutil.copytree('pro', os.path.join(OUT, 'pro'), dirs_exist_ok=True)
     for name, path in (('index.html', '/'), ('organizers.html', '/organizers.html'), ('privacy.html', '/privacy.html'), ('404.html', '/404.html')):
         f = os.path.join(src, name)
         if not os.path.exists(f):
@@ -1116,7 +1116,7 @@ def event_page(e, city_pages, all_ev):
         ('<img class="poster" src="%s" alt="Афиша: %s" loading="lazy">' % (E(gimg(e['img'], 1000)), E(e['title']))) if e['img'] else
         (('<img class="poster gen" src="%s" alt="%s" loading="lazy" width="1200" height="630">' % (E(og_url), E(e['title']))) if og_url else ''),
         dl, ''.join(acts), ('' if (lb or e['past']) else ('<div class="lbmk"><div><b>Вы организатор этого турнира?</b><span>Подключите онлайн-таблицу бесплатно: судьи вносят результат с телефона, зрители видят счёт прямо на этой странице. Название, дата и категории уже заполнены.</span></div>'
-                                                          '<div class="lbmk-b"><a class="btn" href="%s" data-goal="lb_make">Создать лидерборд</a><a class="btn ghost" href="/organizatoram/" data-goal="org_from_event">Как это работает</a></div></div>') % E(lb_make_url(e))), cal_html(e) + share_html(e) + res_form(e) + fix_form(e), 'Похожие турниры' if more else '', list_html(more, False, row_img) if more else '', cta())
+                                                          '<div class="lbmk-b"><a class="btn" href="%s" data-goal="lb_make">Создать лидерборд</a><a class="btn ghost" href="/pro/" data-goal="org_from_event">Как это работает</a></div></div>') % E(lb_make_url(e))), cal_html(e) + share_html(e) + res_form(e) + fix_form(e), 'Похожие турниры' if more else '', list_html(more, False, row_img) if more else '', cta())
     ld = {'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': e['title'], 'sport': e['sport'],
           'startDate': e['start'].isoformat(), 'endDate': e['end'].isoformat(), 'url': SITE + ev_url(e),
           'eventStatus': 'https://schema.org/EventScheduled',
@@ -2097,7 +2097,7 @@ def build(events):
     write('/404.html', page('/404.html', 'Страница не найдена | ' + BRAND, 'Страница не найдена',
                             '<h1>Страница не найдена</h1><p class="lead">Возможно, турнир удалили или переименовали. <a href="/">Все турниры</a> · <a href="%s">Календарь</a></p>' % MAIN, noindex=True))
     if tilda_pages():
-        urls[0:0] = [('/', 'daily', '1.0'), ('/organizers', 'monthly', '0.6'), ('/organizatoram/', 'monthly', '0.6')]
+        urls[0:0] = [('/', 'daily', '1.0'), ('/organizers', 'monthly', '0.6'), ('/pro/', 'monthly', '0.6')]
     sm = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     sm += ['<url><loc>%s</loc><lastmod>%s</lastmod><changefreq>%s</changefreq><priority>%s</priority></url>' % (E(SITE + u), TODAY.isoformat(), f, p) for u, f, p in urls]
     sm.append('</urlset>')

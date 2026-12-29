@@ -639,11 +639,23 @@ def tilda_lb_button(h):
         el = re.sub(r'data-field-width-value="\d+"', 'data-field-width-value="%d"' % W, el)
         el = re.sub(r'(data-field-top-res-\d+-value=")-?\d+', r'\g<1>-200', el)
         h = h.replace(m2.group(0), m2.group(0) + el, 1)
-    # мобильное меню: пункт после «Каталог турниров»
-    if LB_NEW not in h.split("t450__list", 1)[-1][:4000]:
-        h = re.sub(r'(<li class="t450__list_item">\s*<a class="t-menu__link-item "[^>]*>\s*Каталог турниров\s*</a>\s*</li>)',
-                   r'\1 <li class="t450__list_item"> <a class="t-menu__link-item " href="/pro/" data-menu-submenu-hook="" data-menu-item-number="5"> Организаторам </a> </li>'
-                   r' <li class="t450__list_item"> <a class="t-menu__link-item " href="%s" data-menu-submenu-hook="" data-menu-item-number="6"> Создать лидерборд </a> </li>' % LB_NEW, h, count=1)
+    # мобильное меню: «Что такое Полигон?», «Каталог турниров», «Контакты», затем группа «Организаторам»
+    # (как это работает, создать лидерборд, разместить мероприятие); отдельная красная кнопка внизу меню скрыта
+    if 'pg-mgrp' not in h:
+        li = lambda txt: re.search(r'<li class="t450__list_item">\s*<a class="t-menu__link-item "[^>]*>\s*' + txt + r'\s*</a>\s*</li>', h)
+        kont, kat = li('Контакты'), li('Каталог турниров')
+        if kont and kat and kont.start() < kat.start():
+            grp = ('<li class="t450__list_item pg-mgrp"><span class="pg-mh">Организаторам</span><ul class="pg-msub" role="list">'
+                   '<li><a class="t-menu__link-item" href="/pro/" data-goal="org_menu">Как это работает</a></li>'
+                   '<li><a class="t-menu__link-item" href="%s" data-goal="lb_new">Создать лидерборд</a></li>'
+                   '<li><a class="t-menu__link-item" href="#popup:myform">Разместить мероприятие</a></li></ul></li>') % LB_NEW
+            seg = kat.group(0) + ' ' + kont.group(0) + ' ' + grp
+            h = h[:kont.start()] + seg + h[kat.end():]
+            css = ('<style>.t450 .t450__right_buttons{display:none}.pg-mgrp{margin-top:22px}'
+                   '.pg-mh{display:block;font:700 18px/1.35 Arial,sans-serif;text-transform:uppercase;color:#131313;margin-bottom:6px}'
+                   '.pg-msub{list-style:none;margin:0;padding:0 0 0 14px;border-left:3px solid #e20b2d}.pg-msub li{padding:5px 0}'
+                   '.t450 .pg-msub a.t-menu__link-item{font-size:16px !important;text-transform:none !important;font-weight:400 !important}</style>')
+            h = h.replace('</head>', css + '</head>', 1)
     return h
 
 

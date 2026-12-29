@@ -436,6 +436,15 @@ a.st.res{text-decoration:none;white-space:nowrap}a.st.res:hover{background:var(-
 .cityorgs .ol0{display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:20px;background:var(--ink);color:#fff}
 .cityorgs b{font-weight:600;font-size:15px;line-height:1.25}.cityorgs small{color:var(--muted);font-size:13px}
 .row[hidden],.list[hidden],.month[hidden]{display:none}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:3px solid var(--ink);border-left:1px solid var(--rule);margin:22px 0 0}
+.tiles>div{border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:12px 14px 14px;min-width:0}
+.tiles dt{margin-bottom:4px}.tiles .v{font-family:var(--display);font-weight:500;font-size:24px;line-height:1.08;text-transform:uppercase;overflow-wrap:anywhere}
+.tiles .v.sm{font-family:var(--serif);font-weight:400;font-size:16px;line-height:1.4;text-transform:none}
+.tiles .s{font-family:var(--serif);font-size:14px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.tiles a.route{display:inline-block;margin-top:8px;font-family:var(--display);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--red);text-decoration:none;border-bottom:1px solid currentColor}
+.tiles .t-reg.hot{background:var(--red);color:#fff}.tiles .t-reg.hot dt,.tiles .t-reg.hot .s{color:#fff}
+.cd b{font-variant-numeric:tabular-nums}
+@media (max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles .v{font-size:20px}}
 .share{margin-top:18px;padding-top:14px;border-top:1px solid var(--rule)}.share h3{margin:0 0 8px;font-family:var(--display);font-weight:500;font-size:16px;letter-spacing:.06em;text-transform:uppercase}.share-row{display:flex;flex-wrap:wrap;gap:6px}
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--ink);border-left:1px solid var(--ink);margin:24px 0 8px}.kpis div{border-right:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:14px 16px}.kpis b{display:block;font-family:var(--display);font-size:44px;line-height:1;color:var(--red);font-weight:500}.kpis span{font-size:14px;color:var(--muted)}.bars{margin:12px 0}.bar{display:grid;grid-template-columns:150px minmax(0,1fr) 44px;gap:12px;align-items:center;padding:5px 0;border-bottom:1px solid var(--rule)}.bar .bl{font-size:15px}.bar .bt{height:14px;background:var(--rule,#eee)}.bar .bt i{display:block;height:100%;background:var(--red)}.bar b{font-family:var(--display);font-size:18px;font-weight:500;text-align:right}.facts-list{padding-left:20px}.facts-list li{margin:6px 0}@media (max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis b{font-size:34px}.bar{grid-template-columns:110px minmax(0,1fr) 36px}}
 section{margin-top:44px}
@@ -928,7 +937,7 @@ def row_html(e):
     d = e['start']
     day = ('%d–%d' % (d.day, e['end'].day)) if e['end'] != d and e['end'].month == d.month else str(d.day)
     meta = ' · '.join(x for x in [e['city'], e['sport'], ', '.join(e['levels']), ', '.join(e['format'])] if x)
-    return ('<li class="row%s"><div class="day">%s<small>%s</small></div><div>%s<a class="t" href="%s">%s</a>'
+    return ('<li class="row%s" data-reg="' + reg_state(e) + '"><div class="day">%s<small>%s</small></div><div>%s<a class="t" href="%s">%s</a>'
             '<div class="meta">%s</div></div>%s</li>') % (
         ' promo' if e.get('promo') else '', E(day), E(MONTHS[d.month - 1][:3] + ' ' + str(d.year)),
         '<span class="pbadge">★ Рекомендуем</span><br>' if e.get('promo') else '', ev_url(e), E(e['title']), E(meta),
@@ -982,15 +991,63 @@ def cta():
             'анонс увидят атлеты по всей России и в Telegram-канале.</span><a class="btn" href="%sorganizers">Разместить турнир</a></div>') % MAIN
 
 
+def reg_state(e):
+    """Регистрация для фильтра в списках: open — ещё можно записаться, soon — закрывается в ближайшие 7 дней, closed — нет."""
+    if e['past'] or (e['deadline'] and e['deadline'] < TODAY):
+        return 'closed'
+    if e['deadline'] and (e['deadline'] - TODAY).days <= 7:
+        return 'soon'
+    return 'open'
+
+
+def left_txt(d):
+    """Сколько осталось до конца дня d (статично, на момент сборки; на странице обновляется скриптом)."""
+    n = (d - TODAY).days
+    return 'последний день' if n <= 0 else '%d %s' % (n, plural(n, 'день', 'дня', 'дней'))
+
+
+CD_JS = ('<script>(function(){var el=document.querySelectorAll("[data-dl]");if(!el.length)return;function tick(){var now=Date.now();'
+         'el.forEach(function(x){var ms=new Date(x.getAttribute("data-dl")).getTime()-now,b=x.querySelector("b");if(!b)return;'
+         'if(ms<=0){b.textContent="регистрация закрыта";return}var m=Math.floor(ms/6e4),d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=m%60;'
+         'b.textContent=(d?d+" д ":"")+(d||h?h+" ч ":"")+mi+" мин";});}tick();setInterval(tick,3e4);})();</script>')
+
+
+def tiles_html(e, reg):
+    """Шапка страницы турнира: даты, место (с маршрутом), взнос, регистрация."""
+    n = (e['end'] - e['start']).days + 1
+    t = [('Даты', frange(e['start'], e['end']), WEEKDAYS[e['start'].weekday()] + (', %d %s' % (n, plural(n, 'день', 'дня', 'дней')) if n > 1 else ', один день'), '', '')]
+    if e['online']:
+        t.append(('Где', 'Онлайн', 'отбор и результаты по видео' if not e['place'] else e['place'], '', ''))
+    else:
+        place = e['place'] if (not e['place'] or e['city_short'].lower() in e['place'].lower()) else e['place'] + ', ' + e['city']
+        q = '%.6f,%.6f' % e['ll'] if e['ll'] else (place or e['city'])
+        route = ('https://www.google.com/maps/search/?api=1&query=' + quote(q)) if e['abroad'] else \
+            'https://yandex.ru/maps/?' + (('rtext=~' + q) if e['ll'] else ('text=' + quote(q)))
+        t.append(('Где', e['city_short'], place if place and place != e['city_short'] else (e['country'] if e['abroad'] else ''),
+                  '<a class="route" data-goal="route_click" href="%s" target="_blank" rel="nofollow noopener">Маршрут в %s →</a>' % (E(route), 'Google Картах' if e['abroad'] else 'Яндекс Картах'), ''))
+    t.append(('Взнос', e['fee'] or 'уточняется', '', '', ''))
+    if e['past']:
+        t.append(('Регистрация', 'Закрыта', 'турнир прошёл', '', ''))
+    elif e['deadline'] and e['deadline'] < TODAY:
+        t.append(('Регистрация', 'Закрыта', 'была до ' + fdate(e['deadline'], False), '', ''))
+    elif e['deadline']:
+        hot = (e['deadline'] - TODAY).days <= 3
+        t.append(('Регистрация' + (' · скоро закрытие' if hot else ''), 'до ' + fdate(e['deadline'], False),
+                  '<span class="cd" data-dl="%sT23:59:59+03:00">осталось <b>%s</b></span>' % (e['deadline'].isoformat(), left_txt(e['deadline'])), '', ' hot' if hot else ''))
+    else:
+        t.append(('Регистрация', 'Открыта' if (reg or lb_reg(e)) else 'Уточняется', 'дедлайн не объявлен', '', ''))
+    cell = lambda a, v, s, x, cls: '<div class="%s"><dt>%s</dt><div class="v%s">%s</div>%s%s</div>' % (
+        't-reg' + cls if a.startswith('Регистрация') else '', E(a), ' sm' if len(v) > 26 else '', E(v), ('<div class="s">%s</div>' % (s if s.startswith('<span') else E(s))) if s else '', x)
+    return '<dl class="tiles">%s</dl>' % ''.join(cell(*c) for c in t)
+
+
 def event_page(e, city_pages, all_ev):
     c, st = status(e)
     reg = e['reg'] or e['link']
     where = 'онлайн' if e['online'] else e['city']
     title = '%s — %s, %s, %s' % (e['title'], kind_word(e), where, frange(e['start'], e['end']))
     desc = ev_desc(e, where)
-    facts = [('Когда', frange(e['start'], e['end']) + ', ' + WEEKDAYS[e['start'].weekday()])]
-    place = e['place'] if (not e['place'] or e['city_short'].lower() in e['place'].lower()) else e['place'] + ', ' + e['city']
-    facts.append(('Где', 'Онлайн' if e['online'] else (place or e['city'])))
+    facts = []  # даты, место, взнос и дедлайн — в плитках над текстом
     if visa_note(e):
         facts.append(('Виза для россиян', visa_note(e)))
     if e['qs'] or e['qe']:
@@ -1000,9 +1057,6 @@ def event_page(e, city_pages, all_ev):
         facts.append(('Уровни', ', '.join(e['levels'])))
     if e['format']:
         facts.append(('Формат', ', '.join(e['format'])))
-    if e['deadline']:
-        facts.append(('Регистрация', 'до ' + fdate(e['deadline'])))
-    facts.append(('Взнос', e['fee'] or 'уточняется'))
     if e['prize']:
         facts.append(('Призы', e['prize']))
     dl = ''.join('<div><dt>%s</dt><dd>%s</dd></div>' % (E(a), E(b)) for a, b in facts)
@@ -1042,12 +1096,12 @@ def event_page(e, city_pages, all_ev):
     og_url = event_og(e)  # своя афиша или нарисованная карточка
     body = ('<div class="crumbs"><a href="/">Все турниры</a> → %s%s</div>'
             '<div class="kicker">%s · %s</div><h1>%s</h1>'
-            '<div class="dateline"><span>%s, %s</span><span class="st %s">%s</span></div>'
+            '<div class="dateline"><span>%s, %s</span><span class="st %s">%s</span></div>%s'
             '<div class="grid"><div class="text">%s</div><aside>%s<dl class="facts">%s</dl><div class="actions">%s'
             '<p class="note">Условия могут меняться — уточняйте у организатора.</p>%s</div>%s</aside></div>'
             '<section><h2>%s</h2>%s</section>%s') % (
         city_link, E(e['title']), E(e['sport']), E(where), E(e['title']),
-        E(frange(e['start'], e['end'])), E(where), c, E(st),
+        E(frange(e['start'], e['end'])), E(where), c, E(st), tiles_html(e, reg) + (CD_JS if (e['deadline'] and not e['past'] and e['deadline'] >= TODAY) else ''),
         linkify(e['descr']) if e['descr'] else '<p class="note">Подробное описание — на странице организатора.</p>',
         ('<img class="poster" src="%s" alt="Афиша: %s" loading="lazy">' % (E(gimg(e['img'], 1000)), E(e['title']))) if e['img'] else
         (('<img class="poster gen" src="%s" alt="%s" loading="lazy" width="1200" height="630">' % (E(og_url), E(e['title']))) if og_url else ''),
@@ -1615,11 +1669,24 @@ def itogi_page(events, year):
     return len(yr)
 
 
+REGF_JS = ('<script>(function(){var b=document.querySelector("[data-regfilter]");if(!b)return;var sec=b.closest("section");b.addEventListener("click",function(ev){var t=ev.target.closest("button");if(!t)return;'
+           'var r=t.getAttribute("data-r");b.querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed",x===t)});'
+           'sec.querySelectorAll(".list .row").forEach(function(x){x.hidden=!!r&&r.split(" ").indexOf(x.getAttribute("data-reg"))<0});'
+           'sec.querySelectorAll(".month").forEach(function(m){var l=m.nextElementSibling,v=l&&[].some.call(l.children,function(x){return!x.hidden});m.hidden=!v;if(l)l.hidden=!v});});})();</script>')
+
+
 def listing(path, h1, lead, evs, title, desc, extra='', after=''):
     up = [e for e in evs if not e['past']]
     past = sorted([e for e in evs if e['past']], key=lambda e: e['start'], reverse=True)
     body = '<div class="crumbs"><a href="/">Все турниры</a></div><h1>%s</h1><p class="lead">%s</p>%s' % (E(h1), E(lead), extra)
-    body += '<section><h2>Предстоящие · %d</h2>%s</section>' % (len(up), list_html(up))
+    nr = {k: sum(1 for e in up if reg_state(e) == k) for k in ('open', 'soon')}
+    rf = ''
+    if up and (nr['open'] + nr['soon'] < len(up) or nr['soon']):
+        rf = ('<div class="chips" data-regfilter><button type="button" data-r="" aria-pressed="true">Все<span>%d</span></button>'
+              '<button type="button" data-r="open soon" aria-pressed="false">Регистрация открыта<span>%d</span></button>%s</div>' % (
+                  len(up), nr['open'] + nr['soon'],
+                  ('<button type="button" data-r="soon" aria-pressed="false">Скоро закрытие<span>%d</span></button>' % nr['soon']) if nr['soon'] else '')) + REGF_JS
+    body += '<section><h2>Предстоящие · %d</h2>%s%s</section>' % (len(up), rf, list_html(up))
     if past:
         body += '<section><h2>Прошедшие · %d</h2>%s</section>' % (len(past), list_html(past[:60], False))
     body += after + cta()

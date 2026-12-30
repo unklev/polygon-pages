@@ -364,6 +364,7 @@ table.ed{border-collapse:collapse;width:100%}
     <div><button class="btn dark" type="button" id="copyKey">Скопировать ссылку</button> <span class="note">Никому её не давайте: для судей создайте отдельные ссылки во вкладке «Судьи». Зрителям — обычная ссылка без «#k=…».</span></div>
   </div>
   <h2 id="aTitle">Панель организатора</h2>
+  <p class="note owner" id="aFol" hidden></p>
   <p class="note" id="aIntro">Изменения сохраняются сами и сразу видны в таблице выше. Начните с категорий и комплексов, потом добавьте участников.</p>
   <div class="atabs" id="aTabs" role="group" aria-label="Разделы"></div>
   <div class="pane" id="aPane"></div>
@@ -1127,7 +1128,7 @@ function renderAdmin(){
   $('aTitle').textContent=isOwner()?'Панель организатора':'Мои забеги'+(SCOPE?.name?' — '+SCOPE.name:'');
   if(!isOwner())aTab='jv';else if(aTab==='jv')aTab='res';
   else if(!aTab||(aTab==='res'&&!S.evs.length))aTab=S.divs.length?(S.evs.length?(S.ath.length?'res':'ath'):'evs'):'divs';
-  $('aTabs').hidden=!isOwner();$('aIntro').hidden=!isOwner();
+  $('aTabs').hidden=!isOwner();$('aIntro').hidden=!isOwner();folShow();
   if(aTab==='onl'&&!onEvs().length)aTab='evs';
   $('aTabs').innerHTML=ATABG.map(([gn,L])=>`<div class="atg" role="group" aria-label="${gn}"><span class="atl">${gn}</span>${L.filter(([k])=>k!=='onl'||onEvs().length).map(([k,n])=>`<button class="btn${k===aTab?' dark':''}" type="button" data-a="${k}">${n}${k==='regs'&&REGS&&REGS.length?' ('+REGS.length+')':''}${k==='onl'&&SUBS?onCount():''}</button>`).join('')}</div>`).join('');
   const ME=myEvs(),MD=myDivs();
@@ -2002,6 +2003,9 @@ async function lcFlag(aid){const ev=lcEv(),why=($('lcFlWhy')?.value||'').trim(),
   try{const r=await api({action:'lb_flag',id:ID,key:KEYV,ev:ev.id,ath:aid,why});if(!r.ok)throw r;take(r.data);
     const v=(S.sc[ev.id]||{})[aid];LC.done[aid]='⚠ отправлено организатору на проверку'+(v?' · '+show(ev,v):'');(LC.flg??={})[aid]=1;LC.fl=null;lcSave();renderLc();render()}
   catch(e){document.querySelectorAll('#lcPane [data-lcflsend]').forEach(b=>b.disabled=false);m.textContent=e&&e.error==='frozen'?'Итоги подведены — изменения закрыты.':e&&e.error==='no_result'?'Результата ещё нет — сначала запишите итог.':'Не получилось отправить — проверьте интернет и нажмите ещё раз.'}}
+// сколько человек следит за турниром в боте (lb-data/_follow.json, обновляется раз в день и при каждой подписке)
+let FOLN=null;function folShow(){const el=$('aFol');if(!el)return;if(FOLN===null){FOLN=-1;fetch('/lb-data/_follow.json?'+Date.now()).then(r=>r.ok?r.json():null).then(j=>{FOLN=j&&j.l&&j.l[ID]||0;folShow()}).catch(()=>{FOLN=0})}
+  el.hidden=!isOwner()||FOLN<=0;if(FOLN>0)el.innerHTML=`<b>Следят за турниром в Telegram: ${FOLN}</b> — бот сам напишет им, когда откроется регистрация, выйдут комплексы и итоги.`}
 let SIGP=[];
 function lcSigInit(c){const x=c.getContext('2d');SIGP=[];x.lineWidth=5;x.lineCap='round';x.lineJoin='round';x.strokeStyle='#131313';
   const pt=e=>{const r=c.getBoundingClientRect();return [Math.round((e.clientX-r.left)/r.width*340),Math.round((e.clientY-r.top)/r.height*150)]};let on=false;

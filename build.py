@@ -456,6 +456,7 @@ section{margin-top:44px}
 .foot a{color:var(--ink)}
 .cta{background:var(--gray);padding:22px;margin:40px 0 0;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
 .cta b{font-family:var(--display);font-size:22px;text-transform:uppercase;font-weight:500}
+.btn.follow{display:inline-flex;align-items:center;justify-content:center;gap:8px}.follow-note{margin:-4px 0 8px;font-size:14px}
 .lbmk{border:3px solid var(--red);padding:18px 20px;margin:28px 0;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between}
 .lbmk>div:first-child{flex:1 1 360px}.lbmk b{display:block;font-family:var(--display);font-size:22px;text-transform:uppercase;font-weight:500;margin-bottom:4px}
 .lbmk span{display:block;font-size:15px;line-height:1.5}.lbmk-b{display:flex;flex-wrap:wrap;gap:8px}
@@ -1095,10 +1096,9 @@ def event_page(e, city_pages, all_ev):
         acts.append(reg_btn(e, reg, 'reg_click'))
     if e['link'] and (e['past'] or e['link'] != reg):
         acts.append('<a class="btn ghost" data-goal="org_click" href="%s" target="_blank" rel="nofollow noopener">%s</a>' % (E(e['link']), 'Страница организатора' if e['past'] else 'Анонс организатора'))
-    rk = remind_kind(e)
-    if rk:
-        acts.append('<a class="btn ghost" data-goal="remind_click" href="https://t.me/%s?start=r%s" target="_blank" rel="noopener">Напомнить %s в Telegram</a>' % (
-            BOT, E(e['id']), 'о дедлайне' if rk == 'deadline' else 'о старте'))
+    fl = follow_html(e)
+    if fl:
+        acts.append(fl)
     acts.append('<a class="btn ghost" data-goal="calendar_open" href="%s#event-%s">Открыть в календаре «Полигона»</a>' % (MAIN, E(e['id'])))
     city_link = ('<a href="/goroda/%s/">%s</a> → ' % (slug(e['city_short']), E(e['city_short']))) if slug(e['city_short']) in city_pages else ''
     if e['abroad']:
@@ -1219,6 +1219,29 @@ def fix_form(e):
             '.then(function(){f.innerHTML=\'<p class="ok">Спасибо! Проверим и поправим.</p>\';try{if(window.ym)ym(%s,"reachGoal","fix_sent")}catch(e){}})'
             '.catch(function(){b.disabled=false;alert("Не получилось отправить, попробуйте ещё раз.")});});})();</script>') % (
         E(EXEC_URL), E(e['id']), ''.join('<option>%s</option>' % E(o) for o in opts), METRIKA_ID)
+
+
+def follow_html(e):
+    """«Следить за турниром»: бот в Telegram пишет об открытии регистрации, дедлайне, комплексах, итогах и новом турнире организатора."""
+    if not re.fullmatch(r'[A-Za-z0-9_-]{1,60}', e['id']):
+        return ''
+    if e['past']:
+        if not e['org']:
+            return ''
+        label, what = 'Сообщить о следующем турнире', 'Бот в Telegram напишет, когда «%s» объявит новый турнир.' % E(e['org'])
+    else:
+        label = 'Следить за турниром'
+        what = 'Бот в Telegram напишет, когда откроется регистрация, за 3 дня до её конца, когда выйдут комплексы и итоги%s.' % (
+            ', и о новом турнире организатора' if e['org'] else '')
+    return ('<a class="btn ghost follow" data-goal="follow_click" href="https://t.me/%s?start=f_%s" target="_blank" rel="noopener">'
+            '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+            '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>%s</a>'
+            '<p class="note follow-note" data-follow="%s">%s</p>' % (BOT, E(e['id']), label, E(e['id']), what)) + FOLLOW_JS
+
+
+FOLLOW_JS = ('<script>(function(){var n=document.querySelector("[data-follow]");if(!n)return;fetch("/lb-data/_follow.json",{cache:"no-store"})'
+             '.then(function(r){return r.ok?r.json():null}).then(function(j){var c=j&&j.t&&j.t[n.getAttribute("data-follow")];'
+             'if(c>=3){var b=document.createElement("b");b.textContent=" Уже следят: "+c+".";n.appendChild(b)}}).catch(function(){})})()</script>')
 
 
 def remind_kind(e):

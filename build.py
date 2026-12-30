@@ -456,7 +456,7 @@ section{margin-top:44px}
 .foot a{color:var(--ink)}
 .cta{background:var(--gray);padding:22px;margin:40px 0 0;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
 .cta b{font-family:var(--display);font-size:22px;text-transform:uppercase;font-weight:500}
-.btn.follow{display:inline-flex;align-items:center;justify-content:center;gap:8px}.follow-note{margin:-4px 0 8px;font-size:14px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;margin-top:4px}.tools>.btn,.tools>.sharebox{flex:1 1 140px}.sharebox summary{list-style:none;cursor:pointer;width:100%;box-sizing:border-box}.sharebox summary::-webkit-details-marker{display:none}.sharebox[open] summary{background:#111;color:#fff}.sharebox .share-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tools-note{margin:2px 0 4px;font-size:14px}.srclink{font-size:14px;color:var(--muted);margin-top:4px}.btn.follow{display:inline-flex;align-items:center;justify-content:center;gap:8px}.follow-note{margin:-4px 0 8px;font-size:14px}
 .lbmk{border:3px solid var(--red);padding:18px 20px;margin:28px 0;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between}
 .lbmk>div:first-child{flex:1 1 360px}.lbmk b{display:block;font-family:var(--display);font-size:22px;text-transform:uppercase;font-weight:500;margin-bottom:4px}
 .lbmk span{display:block;font-size:15px;line-height:1.5}.lbmk-b{display:flex;flex-wrap:wrap;gap:8px}
@@ -598,6 +598,18 @@ NO_MAIL = (
 
 
 LB_NEW = '/lb/?new=1'
+
+
+def home_title_link(h):
+    """Календарь на главной: название турнира ведёт на его страницу /t/… (раскрыть карточку — «Подробнее →»)."""
+    old = ("'<h4 class=\"pg-title\"><button type=\"button\" data-toggle=\"' + esc(e.id) + '\" aria-expanded=\"' + open + '\">' + esc(e.title) + '</button></h4>")
+    new = ("'<h4 class=\"pg-title\">' + (e.pid ? '<a href=\"' + PAGES + '/t/' + encodeURIComponent(e.pid) + '/\">' + esc(e.title) + '</a>' : "
+           "'<button type=\"button\" data-toggle=\"' + esc(e.id) + '\" aria-expanded=\"' + open + '\">' + esc(e.title) + '</button>') + '</h4>")
+    if old not in h:
+        print('home_title_link: разметка названия в календаре не найдена — ссылка не добавлена')
+        return h
+    h = h.replace(old, new, 1)
+    return h.replace('</head>', '<style>.pg-title a{color:inherit;text-decoration:none}.pg-title a:hover{color:#e30b2f}</style></head>', 1)
 
 
 def tilda_lb_button(h):
@@ -746,6 +758,8 @@ def tilda_pages():
             h = h.replace(a, b)
         h = tilda_lb_button(h)
         h = tilda_speed(h, webp)
+        if name == 'index.html':
+            h = home_title_link(h)
         hc = home_csv() if name == 'index.html' else ''
         if hc:  # предстоящие турниры прямо в странице — календарь показывается без ожидания таблицы
             h = h.replace('</head>', '<script>window.PG_CSV=%s;</script></head>' % json.dumps(hc, ensure_ascii=False).replace('</', '<\\/'), 1)
@@ -1089,17 +1103,19 @@ def event_page(e, city_pages, all_ev):
     acts = []
     lb = lb_for(e)
     if lb:
-        acts.append('<a class="btn" data-goal="lb_click" href="https://thepolygon.ru/lb/?id=%s">Лидерборд онлайн</a>' % E(lb))
+        # до турнира — обычная кнопка, в дни турнира и после — красная
+        acts.append('<a class="btn%s" data-goal="lb_click" href="https://thepolygon.ru/lb/?id=%s">Лидерборд онлайн</a>' % (' ghost' if TODAY < e['start'] else '', E(lb)))
     if e['res']:
         acts.append('<a class="btn" data-goal="results_click" href="%s" target="_blank" rel="nofollow noopener">Результаты</a>' % E(e['res']))
     if not e['past'] and (reg or lb_reg(e)):
         acts.append(reg_btn(e, reg, 'reg_click'))
-    if e['link'] and (e['past'] or e['link'] != reg):
-        acts.append('<a class="btn ghost" data-goal="org_click" href="%s" target="_blank" rel="nofollow noopener">%s</a>' % (E(e['link']), 'Страница организатора' if e['past'] else 'Анонс организатора'))
     fl = follow_html(e)
     if fl:
         acts.append(fl)
-    acts.append('<a class="btn ghost" data-goal="calendar_open" href="%s#event-%s">Открыть в календаре «Полигона»</a>' % (MAIN, E(e['id'])))
+    # календарь телефона и «Поделиться» — по одной кнопке в ряд
+    acts.append(tools_html(e))
+    if e['link'] and (e['past'] or e['link'] != reg):
+        acts.append('<a class="srclink" data-goal="org_click" href="%s" target="_blank" rel="nofollow noopener">%s ↗</a>' % (E(e['link']), 'Страница организатора' if e['past'] else 'Источник: анонс организатора'))
     city_link = ('<a href="/goroda/%s/">%s</a> → ' % (slug(e['city_short']), E(e['city_short']))) if slug(e['city_short']) in city_pages else ''
     if e['abroad']:
         city_link = '<a href="/za-rubezhom/">За рубежом</a> → ' + city_link
@@ -1128,7 +1144,7 @@ def event_page(e, city_pages, all_ev):
         ('<img class="poster" src="%s" alt="Афиша: %s" loading="lazy">' % (E(gimg(e['img'], 1000)), E(e['title']))) if e['img'] else
         (('<img class="poster gen" src="%s" alt="%s" loading="lazy" width="1200" height="630">' % (E(og_url), E(e['title']))) if og_url else ''),
         dl, ''.join(acts), ('' if (lb or e['past']) else ('<div class="lbmk"><div><b>Вы организатор этого турнира?</b><span>Подключите онлайн-таблицу бесплатно: судьи вносят результат с телефона, зрители видят счёт прямо на этой странице. Название, дата и категории уже заполнены.</span></div>'
-                                                          '<div class="lbmk-b"><a class="btn" href="%s" data-goal="lb_make">Создать лидерборд</a><a class="btn ghost" href="/pro/" data-goal="org_from_event">Как это работает</a></div></div>') % E(lb_make_url(e))), cal_html(e) + share_html(e) + res_form(e) + fix_form(e), 'Похожие турниры' if more else '', list_html(more, False, row_img) if more else '', cta())
+                                                          '<div class="lbmk-b"><a class="btn" href="%s" data-goal="lb_make">Создать лидерборд</a><a class="btn ghost" href="/pro/" data-goal="org_from_event">Как это работает</a></div></div>') % E(lb_make_url(e))), res_form(e) + fix_form(e), 'Похожие турниры' if more else '', list_html(more, False, row_img) if more else '', cta())
     ld = {'@context': 'https://schema.org', '@type': 'SportsEvent', 'name': e['title'], 'sport': e['sport'],
           'startDate': e['start'].isoformat(), 'endDate': e['end'].isoformat(), 'url': SITE + ev_url(e),
           'eventStatus': 'https://schema.org/EventScheduled',
@@ -1160,6 +1176,51 @@ def event_page(e, city_pages, all_ev):
         {'@type': 'ListItem', 'position': 2, 'name': e['title'], 'item': SITE + ev_url(e)}]}
     write(ev_url(e), page(ev_url(e), title + ' | ' + BRAND, desc, body, og, [ld, crumbs]))
     write(ev_url(e) + 'event.ics', ics(e))
+
+
+def tools_html(e):
+    """Две кнопки вместо семи: «В календарь» (iPhone и компьютер — файл .ics, Android — Google Календарь; ниже ссылка на Google)
+    и «Поделиться» (на телефоне — системное меню; иначе раскрывается список: Telegram, ВК, WhatsApp, ссылка, сторис)."""
+    url = SITE + ev_url(e)
+    where = 'онлайн' if e['online'] else e['city']
+    text = '%s — %s, %s' % (e['title'], frange(e['start'], e['end']), where)
+    q = lambda x: quote(x, safe='')
+    links = [('Telegram', 'share_tg', 'https://t.me/share/url?url=%s&text=%s' % (q(url), q(text))),
+             ('ВКонтакте', 'share_vk', 'https://vk.com/share.php?url=%s&title=%s' % (q(url), q(text))),
+             ('WhatsApp', 'share_wa', 'https://wa.me/?text=%s' % q(text + ' ' + url))]
+    story = story_card(e)
+    cal = note = ''
+    if not e['past']:
+        g = gcal_url(e)
+        cal = '<a class="btn ghost" data-goal="ics_click" data-gcal="%s" href="%sevent.ics" download="%s.ics">В календарь</a>' % (E(g), ev_url(e), E(e['id']))
+        note = '<p class="note tools-note">В календарь — с напоминанием%s. Или <a href="%s" data-goal="gcal_click" target="_blank" rel="nofollow noopener">Google Календарь</a>.</p>' % (
+            ' о конце регистрации' if (e['deadline'] and TODAY <= e['deadline'] < e['start']) else ' накануне', E(g))
+    share = ('<details class="sharebox"><summary class="btn ghost" data-goal="share_open">Поделиться</summary><div class="share-row">%s'
+             '<button class="btn sm ghost" type="button" data-goal="share_copy" data-copy="%s">Скопировать ссылку</button>%s</div></details>') % (
+        ''.join('<a class="btn sm ghost" data-goal="%s" href="%s" target="_blank" rel="noopener">%s</a>' % (gl, E(h), tt) for tt, gl, h in links), E(url),
+        ('<a class="btn sm ghost" data-goal="story_download" href="%s" download="polygon-%s-story.png">Картинка для сторис</a>' % (E(story), E(e['id']))) if story else '')
+    js = ('<script>(function(){var c=document.querySelector("[data-gcal]");if(c&&/Android/i.test(navigator.userAgent)){c.href=c.getAttribute("data-gcal");c.removeAttribute("download");c.target="_blank"}'
+          'var s=document.querySelector(".sharebox summary");if(s&&navigator.share&&/Android|iPhone|iPad/i.test(navigator.userAgent)){s.addEventListener("click",function(ev){ev.preventDefault();'
+          'navigator.share({title:document.title,text:%s,url:%s}).catch(function(){s.parentNode.open=true})})}'
+          'var b=document.querySelector("[data-copy]");if(b)b.addEventListener("click",function(){var u=b.getAttribute("data-copy");'
+          'var done=function(){b.textContent="Ссылка скопирована";setTimeout(function(){b.textContent="Скопировать ссылку"},2000)};'
+          'if(navigator.clipboard){navigator.clipboard.writeText(u).then(done,function(){prompt("Скопируйте ссылку:",u)})}else{prompt("Скопируйте ссылку:",u)}});})();</script>') % (
+        json.dumps(text, ensure_ascii=False), json.dumps(url))
+    return '<div class="tools">%s%s</div>%s%s' % (cal, share, note, js)
+
+
+def gcal_url(e):
+    q = lambda x: quote(x, safe='')
+    url, reg = SITE + ev_url(e), lb_reg(e) or e['reg'] or e['link']
+    where = 'Онлайн' if e['online'] else (e['place'] if e['place'] and e['city_short'].lower() in e['place'].lower() else ', '.join(x for x in [e['place'], e['city']] if x))
+    det = [plain(e['descr'], 400)] if e['descr'] else []
+    if e['deadline'] and e['deadline'] >= TODAY:
+        det.append('Регистрация до %s.' % fdate(e['deadline']))
+    if reg:
+        det.append('Регистрация: ' + reg)
+    det.append('Страница турнира: ' + url)
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=%s&dates=%s/%s&details=%s&location=%s' % (
+        q(e['title']), e['start'].strftime('%Y%m%d'), (e['end'] + dt.timedelta(days=1)).strftime('%Y%m%d'), q('\n\n'.join(det)), q(where))
 
 
 def share_html(e):
@@ -1228,15 +1289,14 @@ def follow_html(e):
     if e['past']:
         if not e['org']:
             return ''
-        label, what = 'Сообщить о следующем турнире', 'Бот в Telegram напишет, когда «%s» объявит новый турнир.' % E(e['org'])
+        label, what = 'Сообщить о следующем турнире', 'Бот напишет, когда «%s» объявит новый турнир.' % E(e['org'])
     else:
         label = 'Следить за турниром'
-        what = 'Бот в Telegram напишет, когда откроется регистрация, за 3 дня до её конца, когда выйдут комплексы и итоги%s.' % (
-            ', и о новом турнире организатора' if e['org'] else '')
+        what = 'Бот в Telegram напишет о регистрации, комплексах и итогах.'
     return ('<a class="btn ghost follow" data-goal="follow_click" href="https://t.me/%s?start=f_%s" target="_blank" rel="noopener">'
             '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
             '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>%s</a>'
-            '<p class="note follow-note" data-follow="%s">%s Не подписалось? Пришлите боту ссылку на эту страницу.</p>' % (BOT, E(e['id']), label, E(e['id']), what)) + FOLLOW_JS
+            '<p class="note follow-note" data-follow="%s" title="Не подписалось? Пришлите боту ссылку на эту страницу.">%s</p>' % (BOT, E(e['id']), label, E(e['id']), what)) + FOLLOW_JS
 
 
 FOLLOW_JS = ('<script>(function(){var n=document.querySelector("[data-follow]");if(!n)return;fetch("/lb-data/_follow.json",{cache:"no-store"})'

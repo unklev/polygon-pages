@@ -1236,7 +1236,7 @@ def follow_html(e):
     return ('<a class="btn ghost follow" data-goal="follow_click" href="https://t.me/%s?start=f_%s" target="_blank" rel="noopener">'
             '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
             '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>%s</a>'
-            '<p class="note follow-note" data-follow="%s">%s</p>' % (BOT, E(e['id']), label, E(e['id']), what)) + FOLLOW_JS
+            '<p class="note follow-note" data-follow="%s">%s Не подписалось? Пришлите боту ссылку на эту страницу.</p>' % (BOT, E(e['id']), label, E(e['id']), what)) + FOLLOW_JS
 
 
 FOLLOW_JS = ('<script>(function(){var n=document.querySelector("[data-follow]");if(!n)return;fetch("/lb-data/_follow.json",{cache:"no-store"})'

@@ -2043,6 +2043,7 @@ function jAttSave(box){const ev=S.evs.find(x=>x.id===box.dataset.ev),aid=box.dat
   if(bad){if($('msg'))$('msg').textContent='Вес — числом, например 92,5';return}
   const v=a.length?{n:a.reduce((m,x)=>x[1]&&x[0]>m?x[0]:m,0),a}:null,sc=(S.sc[ev.id]??={}),old=sc[aid]??null;if(JSON.stringify(old)===JSON.stringify(v))return;
   jfixMark(ev.id,aid);if(v)sc[aid]=v;else delete sc[aid];UPD=Date.now();push({kind:'score',ev:ev.id,ath:aid,v});renderBoard();
+  const nt=box.querySelector('.note');if(nt)nt.innerHTML='Попытки'+(ev.unit?', '+esc(ev.unit):'')+' · в зачёт лучшая засчитанная'+(v?': <b>'+esc(show(ev,v))+'</b>':'');
   if(ev.att>=100&&a.length===box.querySelectorAll('.jatr').length)renderAdmin()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-jao]');if(!b)return;const r=b.closest('.jatr'),box=b.closest('.jatt');if(!r||!box)return;
   if(!r.querySelector('input').value.trim()){r.querySelector('input').focus();if($('msg'))$('msg').textContent='Сначала впишите вес попытки';return}

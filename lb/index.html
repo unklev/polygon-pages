@@ -1972,7 +1972,7 @@ function lcOpen(k){const [ev,div,i]=k.split('|');let old=null;try{old=JSON.parse
   LC=old&&old.ev===ev&&old.div===div&&old.i===+i?old:{ev,div,i:+i,t0:0,c:{},fin:{},done:{},res:null};
   const ve=S.evs.find(e=>e.id===ev);if(ve)lcHeatRows().forEach(r=>{const v=(S.sc[ev]||{})[r.a.id];if(LC.c[r.a.id]==null){LC.c[r.a.id]=0;if(v&&ve.type!=='time'&&v.n!=null)LC.c[r.a.id]=Math.round(v.n)}
     // результат уже в таблице (внёс организатор или этот же судья раньше) — дорожку не считаем: исправляет только организатор
-    if(v&&!LC.done[r.a.id])LC.done[r.a.id]=(v.cf==='d'?'⚠ результат внесён, спорный — решит организатор':'✓ результат внесён')+' · '+show(ve,v)});
+    if(v&&!LC.done[r.a.id]&&!(ve.att&&!ve.lc&&!v.cf))LC.done[r.a.id]=(v.cf==='d'?'⚠ результат внесён, спорный — решит организатор':'✓ результат внесён')+' · '+show(ve,v)});
   lcSave();$('lcPane').hidden=false;document.body.classList.add('lcon');renderLc();clearInterval(LCT);LCT=setInterval(lcTick,1000)}
 function lcClose(){$('lcPane').hidden=true;document.body.classList.remove('lcon');clearInterval(LCT);LCT=null;if(LCS.dirty)lcSend();renderAdmin()}
 const lcEv=()=>LC&&S.evs.find(e=>e.id===LC.ev);
@@ -1990,8 +1990,8 @@ async function lcSend(){if(!LC||!KEYV)return;const ev=lcEv();if(!ev||!ev.lc)retu
 function lcBump(aid,d){if(!LC||LC.done[aid])return;LC.c[aid]=Math.max(0,(LC.c[aid]||0)+d);const ev=lcEv(),tot=ev&&lcTotal(ev);if(tot&&ev.type==='time')LC.c[aid]=Math.min(tot,LC.c[aid]);
   LCS.dirty=true;lcSave();try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}renderLc()}
 function renderLc(){if(!LC)return;const ev=lcEv(),P=$('lcPane');if(!ev){P.innerHTML='<p class="empty">Комплекс удалён.</p>';return}
-  if(ev.att&&!ev.lc)return renderLcAtt(ev,P);
   if(LC.res)return renderLcRes();
+  if(ev.att&&!ev.lc)return renderLcAtt(ev,P);
   const rows=lcHeatRows(),d=S.divs.find(x=>x.id===LC.div),tm=ev.type==='time',capOver=LC.t0&&ev.cap&&lcEl()>=ev.cap;
   P.innerHTML=`<div class="lchd"><button class="btn" type="button" data-lcx="1">← Мои дорожки</button><span class="lck">${esc(ev.name)} · ${esc(d?d.name:'')} · забег ${LC.i+1}</span>
     ${lcPlan(ev)?`<div class="lcpl">${esc(lcPlan(ev))}</div>`:''}<div class="lctm"><span class="note">${tm?(ev.cap?'кап '+clock(ev.cap):'на время'):'максимум повторений'+(ev.cap?' за '+clock(ev.cap):'')}</span><span class="lcclk"><b id="lcClock">${lcClk(lcEl())}</b><small>${LC.t1?'таймер остановлен · ':''}мин : сек</small></span></div>
@@ -2008,21 +2008,24 @@ function renderLc(){if(!LC)return;const ev=lcEv(),P=$('lcPane');if(!ev){P.innerH
 function renderLcAtt(ev,P){const rows=lcHeatRows(),d=S.divs.find(x=>x.id===LC.div);
   P.innerHTML=`<div class="lchd"><button class="btn" type="button" data-lcx="1">← Мои дорожки</button><span class="lck">${esc(ev.name)} · ${esc(d?d.name:'')} · забег ${LC.i+1}</span>
     <div class="lcpl">${ev.att>=100?'Попытки без ограничений':ev.att+' '+attWord(ev.att)}${ev.unit?', '+esc(ev.unit):''} · в зачёт лучшая засчитанная</div></div>
-    ${rows.map(r=>`<article class="lcc lca"><div class="lct"><span class="lcl">${r.l+1}</span><div><b>${esc(short(r.a.name))}</b><span class="note">${r.a.bib?'№'+esc(r.a.bib):''}</span></div></div>${jAtt(ev,r.a)}</article>`).join('')||'<p class="note">На ваших дорожках в этом забеге никого нет.</p>'}
-    <p class="note">Впишите вес попытки и после подхода отметьте ✓ или ✗ — результат сразу уходит в таблицу. Свою попытку можно поправить 15 минут, дальше — главный судья или организатор.</p>`}
-function lcValue(ev,aid){const n=LC.c[aid]||0,tot=lcTotal(ev);
+    ${rows.map(r=>{const v=(S.sc[ev.id]||{})[r.a.id],dn=LC.done[r.a.id];
+      return `<article class="lcc lca${dn?' lcok':''}"><div class="lct"><span class="lcl">${r.l+1}</span><div><b>${esc(short(r.a.name))}</b><span class="note${dn?' lcdn':''}">${dn?esc(dn):r.a.bib?'№'+esc(r.a.bib):''}</span></div>${v?`<div class="lcn"><b>${esc(show(ev,v))}</b><span class="note">в зачёт</span></div>`:''}</div>
+      ${dn?`<p class="note">${esc(attShow(v))}</p>`:jAtt(ev,r.a)+`<div class="row lcf"><button class="btn red" type="button" data-lcres="${esc(r.a.id)}"${v?'':' disabled title="Сначала внесите хотя бы одну попытку"'}>Закончить задание →</button></div>`}</article>`}).join('')||'<p class="note">На ваших дорожках в этом забеге никого нет.</p>'}
+    <p class="note">Впишите вес попытки и после подхода отметьте ✓ или ✗ — зрители сразу видят результат. Когда попытки закончились, нажмите «Закончить задание»: атлет подтверждает итог подписью, результат уходит в таблицу.</p>`}
+function lcValue(ev,aid){if(ev.att&&!ev.lc){const v=(S.sc[ev.id]||{})[aid];return {v:v&&v.a?{a:v.a}:null,txt:v?show(ev,v):'—',sub:v?'в зачёт лучшая засчитанная':'попыток нет',cap:false}}
+  const n=LC.c[aid]||0,tot=lcTotal(ev);
   if(ev.type==='time'){const f=LC.fin[aid];if(f!=null)return {v:{t:f},txt:clock(f),sub:(tot?'все '+tot+' повторов':n+' повторов')+(ev.cap?' · кап '+clock(ev.cap):''),cap:false};
     if(tot)return {v:{r:Math.max(0,tot-n)},txt:'CAP+'+Math.max(0,tot-n),sub:(ev.cap?'кап '+clock(ev.cap)+' · ':'')+n+' повт. из '+tot,cap:true,miss:tot-n};
     return {v:LC.rr!=null?{r:LC.rr}:null,txt:'CAP+'+(LC.rr??'?'),sub:n+' повт. сделано',cap:true,ask:true}}
   return {v:{n},txt:String(n)+(ev.unit?' '+ev.unit:''),sub:'повторов за комплекс',cap:false}}
 function renderLcRes(){const ev=lcEv(),aid=LC.res,a=S.ath.find(x=>x.id===aid),P=$('lcPane');if(!a){LC.res=null;return renderLc()}
-  const X=lcValue(ev,aid),sp=lcSplit(ev,LC.c[aid]||0),sg=ev.lc.sign||'opt',m=LC.rm||'';
-  P.innerHTML=`<div class="lchd"><button class="btn" type="button" data-lcback="1">← Исправить счёт</button><span class="lck">Итог · ${esc(ev.name)} · забег ${LC.i+1}</span></div>
+  const AT=ev.att&&!ev.lc,X=lcValue(ev,aid),v0=(S.sc[ev.id]||{})[aid],sp=AT?((v0&&v0.a)||[]).map((x,i)=>['Попытка '+(i+1),num(x[0])+(ev.unit?' '+ev.unit:'')+(x[1]?' ✓':' ✗ не засчитана'),null]):lcSplit(ev,LC.c[aid]||0),sg=(ev.lc&&ev.lc.sign)||'opt',m=LC.rm||'';
+  P.innerHTML=`<div class="lchd"><button class="btn" type="button" data-lcback="1">${AT?'← Исправить попытки':'← Исправить счёт'}</button><span class="lck">Итог · ${esc(ev.name)} · забег ${LC.i+1}</span></div>
   <article class="lcc"><div class="lct"><div style="flex:1"><b>${esc(a.name)}</b><span class="note">${esc([a.bib?'№'+a.bib:'',S.divs.find(d=>d.id===a.div)?.name,a.club].filter(Boolean).join(' · '))}</span></div></div>
     <div class="lcr"><b>${esc(X.txt)}</b><span>${esc(X.sub)}</span></div>
     ${X.cap&&!X.ask?`<p class="lcwarn">${LC.t0&&ev.cap&&lcEl()>=ev.cap?'Время вышло'+(ev.cap?' на '+clock(ev.cap):''):'Атлет не финишировал — результат пойдёт как CAP. Если он ещё работает, вернитесь к счёту'}. В зачёт идут повторы: <b>${(LC.c[aid]||0)} из ${lcTotal(ev)}</b>${X.miss?', не хватило '+X.miss:''}.</p>`:''}
     ${X.ask?`<label class="f s">Сколько повторений не успел (CAP+)<input id="lcRr" inputmode="numeric" value="${LC.rr??''}"></label>`:''}
-    ${sp.length?`<table class="lctb"><thead><tr><th>Задание</th><th>Сделано</th></tr></thead><tbody>${sp.map(([nm,d,of])=>`<tr${of!=null&&d<of?' class="short"':''}><td>${esc(nm)}${of!=null&&d<of?' <small>не хватило '+(of-d)+'</small>':''}</td><td>${d}${of!=null?' / '+of:''}</td></tr>`).join('')}</tbody></table>`:''}</article>
+    ${sp.length?`<table class="lctb"><thead><tr><th>${AT?'Попытка':'Задание'}</th><th>${AT?'Вес':'Сделано'}</th></tr></thead><tbody>${sp.map(([nm,d,of])=>`<tr${of!=null&&d<of?' class="short"':''}><td>${esc(nm)}${of!=null&&d<of?' <small>не хватило '+(of-d)+'</small>':''}</td><td>${d}${of!=null?' / '+of:''}</td></tr>`).join('')}</tbody></table>`:''}</article>
   ${m==='d'?`<section class="lcc"><h3>Атлет не согласен</h3><label class="f">Что не так — коротко<textarea id="lcWhy" maxlength="300"></textarea></label><p class="note">Результат будет в таблице с пометкой «спорный». Организатору придёт сообщение, решение за ним.</p><button class="btn dark" type="button" data-lcsend="d">Отправить организатору</button> <button class="btn" type="button" data-lcm="">Назад</button></section>`
   :m==='n'?`<section class="lcc"><h3>Без подписи</h3><label class="f">Причина<input id="lcWhy" maxlength="300" value="атлет ушёл с площадки"></label><button class="btn dark" type="button" data-lcsend="n">Записать без подписи</button> <button class="btn" type="button" data-lcm="">Назад</button></section>`
   :sg==='off'?`<section class="lcc"><button class="btn red lcbig" type="button" data-lcsend="">Записать результат</button></section>`
@@ -2051,6 +2054,7 @@ function jAttSave(box){const ev=S.evs.find(x=>x.id===box.dataset.ev),aid=box.dat
   const v=a.length?{n:a.reduce((m,x)=>x[1]&&x[0]>m?x[0]:m,0),a}:null,sc=(S.sc[ev.id]??={}),old=sc[aid]??null;if(JSON.stringify(old)===JSON.stringify(v))return;
   jfixMark(ev.id,aid);if(v)sc[aid]=v;else delete sc[aid];UPD=Date.now();push({kind:'score',ev:ev.id,ath:aid,v});renderBoard();
   const nt=box.querySelector('.note');if(nt)nt.innerHTML='Попытки'+(ev.unit?', '+esc(ev.unit):'')+' · в зачёт лучшая засчитанная'+(v?': <b>'+esc(show(ev,v))+'</b>':'');
+  if(LC&&!$('lcPane').hidden&&box.closest('#lcPane')&&!ev.lc)return renderLc();
   if(ev.att>=100&&a.length===box.querySelectorAll('.jatr').length){if(LC&&!$('lcPane').hidden)renderLc();else renderAdmin()}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-jao]');if(!b)return;const r=b.closest('.jatr'),box=b.closest('.jatt');if(!r||!box)return;
   if(!r.querySelector('input').value.trim()){r.querySelector('input').focus();if($('msg'))$('msg').textContent='Сначала впишите вес попытки';return}

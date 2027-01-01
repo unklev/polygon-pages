@@ -100,7 +100,7 @@ COLS = {'id': 'ID', 'title': 'Название', 'start': 'Дата начала
         'levels': 'Уровни', 'format': 'Формат', 'fee': 'Взнос', 'prize': 'Призы', 'deadline': 'Регистрация до',
         'link': 'Ссылка организатора', 'img': 'Картинка', 'descr': 'Описание', 'show': 'Показывать',
         'country': 'Страна', 'll': 'Координаты', 'reg': 'Ссылка на регистрацию', 'res': 'Ссылка на результаты', 'org': 'Организатор',
-        'promo': 'Промо'}
+        'promo': 'Промо', 'tg': 'Telegram'}
 PROMO_MAX = 3  # сколько турниров можно выделить одновременно (ближайшие по дате)
 
 TR = dict(zip('абвгдеёжзийклмнопрстуфхцчшщъыьэюя',
@@ -239,7 +239,7 @@ def parse(text):
             'fee': g('fee'), 'prize': g('prize'), 'deadline': pdate(g('deadline')),
             'link': url_ok(g('link')), 'reg': url_ok(g('reg')), 'res': url_ok(g('res')), 'img': url_ok(g('img')), 'descr': g('descr'),
             'org': '' if g('org') in ('—', '-', '–') else g('org'),
-            'past': end < TODAY, 'promo': promo_on(g('promo'), end),
+            'past': end < TODAY, 'promo': promo_on(g('promo'), end), 'listed': tg_date(g('tg')),
         })
     events.sort(key=lambda e: (e['start'], e['title']))
     return events
@@ -934,7 +934,19 @@ def country_iso(c):
 
 
 CUR_RE = [('RUB', r'₽|руб|р\.'), ('USD', r'\$|usd|доллар'), ('EUR', r'€|eur|евро'), ('KZT', r'₸|тенге|kzt'),
-          ('AED', r'aed|дирхам'), ('TRY', r'try|лир'), ('THB', r'thb|бат'), ('BYN', r'byn|бел\.? ?руб')]
+          ('AED', r'aed|дирхам'), ('TRY', r'try|лир'), ('THB', r'thb|бат'), ('BYN', r'byn|бел\.? ?руб'),
+          ('MYR', r'myr|ринггит'), ('ILS', r'ils|₪|шекел'), ('GEL', r'gel|₾|лари'), ('AMD', r'amd|֏|драм'),
+          ('UZS', r'uzs|\bсум\b'), ('QAR', r'qar'), ('SAR', r'sar\b'), ('CNY', r'cny|юан'), ('RSD', r'rsd|динар')]
+CUR_BIG = ('RUB', 'KZT', 'AMD', 'UZS')  # у этих валют взнос меньше 100 — скорее не цена
+
+
+def tg_date(t):
+    """Дата публикации турнира на «Полигоне» из колонки Telegram («в дайджесте 23.12.2026 12:06») — для offers.validFrom."""
+    m = re.search(r'(\d{1,2})\.(\d{1,2})\.(20\d\d)', t or '')
+    try:
+        return dt.date(int(m.group(3)), int(m.group(2)), int(m.group(1))) if m else None
+    except ValueError:
+        return None
 
 
 def fee_offer(fee, country):
@@ -952,7 +964,7 @@ def fee_offer(fee, country):
     nums = []
     for m in re.finditer(r'\d[\d\s\u00a0\u202f]*\d|\d', t):
         n = int(re.sub(r'\D', '', m.group(0)))
-        if 100 <= n <= 1000000 and not 2020 <= n <= 2035:
+        if (100 if cur in CUR_BIG else 1) <= n <= 1000000 and not 2020 <= n <= 2035:
             nums.append(n)
     if not cur or not nums:
         return None
@@ -1162,13 +1174,18 @@ def event_page(e, city_pages, all_ev):
     og = og_url
     if og:
         ld['image'] = [og]
-    if reg:
+    price = fee_offer(e['fee'], e['country'])
+    if reg and price:
+        # offers — только когда известен взнос: без цены и валюты Google считает разметку неполной
         ld['offers'] = {'@type': 'Offer', 'url': reg, 'availability': 'https://schema.org/SoldOut' if (e['past'] or (e['deadline'] and e['deadline'] < TODAY)) else 'https://schema.org/InStock'}
-        price = fee_offer(e['fee'], e['country'])
-        if price:
-            ld['offers'].update(price)
+        ld['offers'].update(price)
+        vf = e.get('listed')
+        if vf and vf <= e['start']:
+            ld['offers']['validFrom'] = vf.isoformat()
         if e['deadline']:
             ld['offers']['validThrough'] = e['deadline'].isoformat()
+    # участники турнира — как исполнители (поле performer у мероприятия)
+    ld['performer'] = {'@type': 'PerformingGroup', 'name': 'Участники' + (': ' + ', '.join(e['levels']) if e['levels'] else ' турнира')}
     ld['organizer'] = {'@type': 'Organization', 'name': e['org'] or (BRAND if not e['link'] else urlparse(e['link']).netloc),
                        'url': (SITE + '/org/%s/' % op['slug']) if op else (e['link'] or MAIN)}
     crumbs = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [

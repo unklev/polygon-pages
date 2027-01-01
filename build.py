@@ -100,7 +100,7 @@ COLS = {'id': 'ID', 'title': 'Название', 'start': 'Дата начала
         'levels': 'Уровни', 'format': 'Формат', 'fee': 'Взнос', 'prize': 'Призы', 'deadline': 'Регистрация до',
         'link': 'Ссылка организатора', 'img': 'Картинка', 'descr': 'Описание', 'show': 'Показывать',
         'country': 'Страна', 'll': 'Координаты', 'reg': 'Ссылка на регистрацию', 'res': 'Ссылка на результаты', 'org': 'Организатор',
-        'promo': 'Промо', 'tg': 'Telegram'}
+        'promo': 'Промо', 'tg': 'Telegram', 'rs': 'Регистрация с', 'full': 'Мест нет'}
 PROMO_MAX = 3  # сколько турниров можно выделить одновременно (ближайшие по дате)
 
 TR = dict(zip('абвгдеёжзийклмнопрстуфхцчшщъыьэюя',
@@ -240,6 +240,7 @@ def parse(text):
             'link': url_ok(g('link')), 'reg': url_ok(g('reg')), 'res': url_ok(g('res')), 'img': url_ok(g('img')), 'descr': g('descr'),
             'org': '' if g('org') in ('—', '-', '–') else g('org'),
             'past': end < TODAY, 'promo': promo_on(g('promo'), end), 'listed': tg_date(g('tg')),
+            'reg_from': pdate(g('rs')), 'full': full_state(g('full')),
         })
     events.sort(key=lambda e: (e['start'], e['title']))
     return events
@@ -274,6 +275,10 @@ def status(e):
     days = (e['start'] - TODAY).days
     if e['deadline'] and e['deadline'] < TODAY:
         return 'off', 'Регистрация закрыта'
+    if e.get('full'):
+        return 'off', 'Мест нет' + (' · лист ожидания' if e['full'] == 'wait' else '')
+    if e.get('reg_from') and e['reg_from'] > TODAY:
+        return 'ok', 'Регистрация с ' + fdate(e['reg_from'], False)
     if e['deadline'] and (e['deadline'] - TODAY).days <= 10:
         return 'hot', 'Регистрация до ' + fdate(e['deadline'], False)
     if days <= 0:
@@ -940,6 +945,14 @@ CUR_RE = [('RUB', r'₽|руб|р\.'), ('USD', r'\$|usd|доллар'), ('EUR', 
 CUR_BIG = ('RUB', 'KZT', 'AMD', 'UZS')  # у этих валют взнос меньше 100 — скорее не цена
 
 
+def full_state(v):
+    """Колонка «Мест нет»: '' — места есть, 'full' — набор закрыт, 'wait' — мест нет, но есть лист ожидания."""
+    v = (v or '').strip().lower()
+    if not v or v in ('нет', '-', '—', '0'):
+        return ''
+    return 'wait' if 'ожидан' in v else 'full'
+
+
 def tg_date(t):
     """Дата публикации турнира на «Полигоне» из колонки Telegram («в дайджесте 23.12.2026 12:06») — для offers.validFrom."""
     m = re.search(r'(\d{1,2})\.(\d{1,2})\.(20\d\d)', t or '')
@@ -986,6 +999,10 @@ def row_html(e):
     d = e['start']
     day = ('%d–%d' % (d.day, e['end'].day)) if e['end'] != d and e['end'].month == d.month else str(d.day)
     meta = ' · '.join(x for x in [e['city'], e['sport'], ', '.join(e['levels']), ', '.join(e['format'])] if x)
+    if not e['past'] and e.get('full'):
+        meta += ' · мест нет' + (' (лист ожидания)' if e['full'] == 'wait' else '')
+    elif not e['past'] and e.get('reg_from') and e['reg_from'] > TODAY:
+        meta += ' · регистрация с ' + fdate(e['reg_from'], False)
     return ('<li class="row%s" data-reg="' + reg_state(e) + '"><div class="day">%s<small>%s</small></div><div>%s<a class="t" href="%s">%s</a>'
             '<div class="meta">%s</div></div>%s</li>') % (
         ' promo' if e.get('promo') else '', E(day), E(MONTHS[d.month - 1][:3] + ' ' + str(d.year)),
@@ -1041,9 +1058,12 @@ def cta():
 
 
 def reg_state(e):
-    """Регистрация для фильтра в списках: open — ещё можно записаться, soon — закрывается в ближайшие 7 дней, closed — нет."""
-    if e['past'] or (e['deadline'] and e['deadline'] < TODAY):
+    """Регистрация для фильтра в списках: open — ещё можно записаться, soon — закрывается в ближайшие 7 дней,
+    wait — ещё не открылась («Регистрация с»), closed — закрыта или мест нет."""
+    if e['past'] or (e['deadline'] and e['deadline'] < TODAY) or e.get('full'):
         return 'closed'
+    if e.get('reg_from') and e['reg_from'] > TODAY:
+        return 'wait'
     if e['deadline'] and (e['deadline'] - TODAY).days <= 7:
         return 'soon'
     return 'open'
@@ -1079,6 +1099,11 @@ def tiles_html(e, reg):
         t.append(('Регистрация', 'Закрыта', 'турнир прошёл', '', ''))
     elif e['deadline'] and e['deadline'] < TODAY:
         t.append(('Регистрация', 'Закрыта', 'была до ' + fdate(e['deadline'], False), '', ''))
+    elif e.get('full'):
+        t.append(('Регистрация', 'Мест нет', 'можно записаться в лист ожидания' if e['full'] == 'wait' else 'набор закрыт досрочно', '', ' hot'))
+    elif e.get('reg_from') and e['reg_from'] > TODAY:
+        t.append(('Регистрация', 'откроется ' + fdate(e['reg_from'], False),
+                  ('продлится до ' + fdate(e['deadline'], False)) if e['deadline'] else 'дедлайн не объявлен', '', ''))
     elif e['deadline']:
         hot = (e['deadline'] - TODAY).days <= 3
         t.append(('Регистрация' + (' · скоро закрытие' if hot else ''), 'до ' + fdate(e['deadline'], False),
@@ -1177,9 +1202,10 @@ def event_page(e, city_pages, all_ev):
     price = fee_offer(e['fee'], e['country'])
     if reg and price:
         # offers — только когда известен взнос: без цены и валюты Google считает разметку неполной
-        ld['offers'] = {'@type': 'Offer', 'url': reg, 'availability': 'https://schema.org/SoldOut' if (e['past'] or (e['deadline'] and e['deadline'] < TODAY)) else 'https://schema.org/InStock'}
+        ld['offers'] = {'@type': 'Offer', 'url': reg, 'availability': 'https://schema.org/SoldOut' if (e['past'] or e.get('full') or (e['deadline'] and e['deadline'] < TODAY))
+                        else 'https://schema.org/PreOrder' if (e.get('reg_from') and e['reg_from'] > TODAY) else 'https://schema.org/InStock'}
         ld['offers'].update(price)
-        vf = e.get('listed')
+        vf = e.get('reg_from') or e.get('listed')
         if vf and vf <= e['start']:
             ld['offers']['validFrom'] = vf.isoformat()
         if e['deadline']:
@@ -1824,13 +1850,14 @@ def listing(path, h1, lead, evs, title, desc, extra='', after=''):
     up = [e for e in evs if not e['past']]
     past = sorted([e for e in evs if e['past']], key=lambda e: e['start'], reverse=True)
     body = '<div class="crumbs"><a href="/">Все турниры</a></div><h1>%s</h1><p class="lead">%s</p>%s' % (E(h1), E(lead), extra)
-    nr = {k: sum(1 for e in up if reg_state(e) == k) for k in ('open', 'soon')}
+    nr = {k: sum(1 for e in up if reg_state(e) == k) for k in ('open', 'soon', 'wait')}
     rf = ''
     if up and (nr['open'] + nr['soon'] < len(up) or nr['soon']):
         rf = ('<div class="chips" data-regfilter><button type="button" data-r="" aria-pressed="true">Все<span>%d</span></button>'
               '<button type="button" data-r="open soon" aria-pressed="false">Регистрация открыта<span>%d</span></button>%s</div>' % (
                   len(up), nr['open'] + nr['soon'],
-                  ('<button type="button" data-r="soon" aria-pressed="false">Скоро закрытие<span>%d</span></button>' % nr['soon']) if nr['soon'] else '')) + REGF_JS
+                  (('<button type="button" data-r="soon" aria-pressed="false">Скоро закрытие<span>%d</span></button>' % nr['soon']) if nr['soon'] else '') +
+                  (('<button type="button" data-r="wait" aria-pressed="false">Скоро откроется<span>%d</span></button>' % nr['wait']) if nr['wait'] else ''))) + REGF_JS
     body += '<section><h2>Предстоящие · %d</h2>%s%s</section>' % (len(up), rf, list_html(up))
     if past:
         body += '<section><h2>Прошедшие · %d</h2>%s</section>' % (len(past), list_html(past[:60], False))

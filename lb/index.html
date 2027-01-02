@@ -389,6 +389,7 @@ table.ed{border-collapse:collapse;width:100%}
   <p class="note" id="regFeeNote" hidden></p>
   <div class="row"><label class="f">Фамилия и имя (или название команды)<input id="rName" required maxlength="80" autocomplete="name"></label></div>
   <div class="row"><label class="f">Категория<select id="rDiv" required></select></label></div>
+  <div class="row rsh" id="rShirtRow" hidden><label class="f">Размер футболки<select id="rShirt"><option value="">— выберите —</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option></select></label></div>
   <div class="row"><label class="f">Клуб<input id="rClub" maxlength="80"></label></div>
   <div class="row"><label class="f">Город<input id="rCity" maxlength="60"></label></div>
   <div class="row"><label class="f">Состав команды — если вы команда<input id="rMembers" maxlength="300"></label></div>
@@ -1211,7 +1212,8 @@ function renderAdmin(){
   if(aTab==='regs'){
     if(REGS==null)loadRegs();
     h=`<p class="note">${regOpen()?'Запись открыта: кнопка «Регистрация» на странице турнира на thepolygon.ru ведёт сюда (сайт обновляется в течение нескольких минут). Ссылка на запись: '+esc(pubUrl().replace(/^https?:\/\//,''))+'#reg, QR-код — в «QR-коды для печати».':'Запись сейчас закрыта — включите её во вкладке «Турнир».'} Принятая заявка попадает в список участников; контакт видите только вы.</p>
-    ${REGS==null?'<p class="note">Загружаем…</p>':REGS.length?`${PAYON()?`<p class="note">Оплачено: <b>${REGS.filter(x=>x.paid).length} из ${REGS.length}</b>${S.t.reg&&S.t.reg.fee?' · взнос '+esc(S.t.reg.fee):''}. Увидели платёж в кабинете платёжного сервиса — нажмите кнопку в колонке «Взнос».</p>`:''}<table class="ed stack"><thead><tr><th>Когда</th><th>Участник</th><th>Категория</th><th>Контакт</th>${PAYON()?'<th>Взнос</th>':''}<th></th></tr></thead><tbody>${REGS.map(x=>`<tr${x.paid?' class="paid"':''}><td class="note">${esc(new Date(x.ts).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</td><td><b>${esc(x.name)}</b><div class="note">${esc([x.club,x.city].filter(Boolean).join(' · '))}${x.members?'<br>Состав: '+esc(x.members):''}</div></td><td class="cell"><select data-rdiv="${esc(x.id)}" aria-label="Категория">${opt(S.divs,x.div)}</select></td><td>${esc(x.contact)}</td>${PAYON()?`<td style="white-space:nowrap"><button class="btn${x.paid?' dark':''}" type="button" data-rpaid="${esc(x.id)}" aria-pressed="${x.paid?'true':'false'}" title="${x.paid?'Отмечено '+esc(new Date(x.paid).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+' — нажмите, чтобы снять':'Нажмите, когда увидите платёж'}">${x.paid?'✓ Оплачено':'Не оплачено'}</button></td>`:''}<td style="white-space:nowrap"><button class="btn red" type="button" data-rok="${esc(x.id)}">Принять</button> <button class="btn" type="button" data-rdel="${esc(x.id)}">Отклонить</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">Новых заявок нет.</p>'}`;
+    ${REGS!=null&&SHON()&&shirtSum()?`<p class="note">Футболки (принятые и новые заявки): <b>${esc(shirtSum())}</b> <button class="btn" type="button" id="shXl">Скачать список в Excel</button></p>`:''}
+    ${REGS==null?'<p class="note">Загружаем…</p>':REGS.length?`${PAYON()?`<p class="note">Оплачено: <b>${REGS.filter(x=>x.paid).length} из ${REGS.length}</b>${S.t.reg&&S.t.reg.fee?' · взнос '+esc(S.t.reg.fee):''}. Увидели платёж в кабинете платёжного сервиса — нажмите кнопку в колонке «Взнос».</p>`:''}<table class="ed stack"><thead><tr><th>Когда</th><th>Участник</th><th>Категория</th>${SHON()?'<th>Футболка</th>':''}<th>Контакт</th>${PAYON()?'<th>Взнос</th>':''}<th></th></tr></thead><tbody>${REGS.map(x=>`<tr${x.paid?' class="paid"':''}><td class="note">${esc(new Date(x.ts).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))}</td><td><b>${esc(x.name)}</b><div class="note">${esc([x.club,x.city].filter(Boolean).join(' · '))}${x.members?'<br>Состав: '+esc(x.members):''}</div></td><td class="cell"><select data-rdiv="${esc(x.id)}" aria-label="Категория">${opt(S.divs,x.div)}</select></td>${SHON()?`<td><b>${esc(x.shirt||'—')}</b></td>`:''}<td>${esc(x.contact)}</td>${PAYON()?`<td style="white-space:nowrap"><button class="btn${x.paid?' dark':''}" type="button" data-rpaid="${esc(x.id)}" aria-pressed="${x.paid?'true':'false'}" title="${x.paid?'Отмечено '+esc(new Date(x.paid).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+' — нажмите, чтобы снять':'Нажмите, когда увидите платёж'}">${x.paid?'✓ Оплачено':'Не оплачено'}</button></td>`:''}<td style="white-space:nowrap"><button class="btn red" type="button" data-rok="${esc(x.id)}">Принять</button> <button class="btn" type="button" data-rdel="${esc(x.id)}">Отклонить</button></td></tr>`).join('')}</tbody></table>`:'<p class="note">Новых заявок нет.</p>'}`;
   }
   if(aTab==='hist'){
     if(LOG==null)loadLog();
@@ -1254,6 +1256,7 @@ function renderAdmin(){
       <div><button class="btn red" type="button" id="tgLink">${TGO&&TGO.length?'Ссылка для ещё одного организатора':'Привязать к Telegram'}</button></div></div>
     <div class="fin"><b>Запись участников</b><label class="chk"><input type="checkbox" id="regOn"${rg.on?' checked':''}> Принимать заявки через лидерборд — кнопка «Регистрация» на странице турнира на сайте будет вести на запись</label>
       <div class="row"><label class="f s">Запись до (включительно)<input id="regUntil" type="date" value="${esc(rg.until||'')}"></label><label class="f">Текст для участников<input id="regNoteIn" maxlength="500" value="${esc(rg.note||'')}" placeholder="Что взять с собой, как добраться"></label></div>
+      <label class="chk"><input type="checkbox" id="regShirt"${rg.shirt?' checked':''}> Спрашивать размер футболки (S, M, L, XL, XXL) — атлет выбирает в заявке, сводка по размерам — во вкладке «Заявки»</label>
       <div class="row"><label class="f s">Стартовый взнос<input id="regFee" maxlength="60" value="${esc(rg.fee||'')}" placeholder="2000 ₽"></label><label class="f">Ссылка на оплату<input id="regPay" type="url" maxlength="500" value="${esc(rg.pay||'')}" placeholder="https://… — из ЮKassa, Т-Банка, Продамуса или QR СБП"></label></div>
       <span class="note">Заявки приходят во вкладку «Заявки», вы принимаете их в список участников. Если указать ссылку на оплату, после отправки заявки участник увидит кнопку «Оплатить взнос» — деньги приходят сразу вам. Оплату сверяйте в своём кабинете и отмечайте во вкладке «Заявки».</span>
       <span class="note paynote"><b>Где взять ссылку на оплату:</b> создайте платёжную ссылку в своём сервисе приёма платежей — ЮKassa, Т-Касса (Т-Банк), Робокасса, Продамус, CloudPayments — или ссылку на QR-код СБП в приложении вашего банка для бизнеса. <b>Принимать взносы нужно со статусом самозанятого, ИП или ООО</b>: только так платёжные сервисы подключают приём денег, а участник получает чек. Переводы на личную карту без статуса банк может заблокировать.</span></div>
@@ -1342,7 +1345,7 @@ P.addEventListener('change',e=>{
   if(t.id==='aEv'){aEv=t.value;return renderAdmin()}
   if(t.id==='hEv'){hEv=t.value;return renderAdmin()}
   if(t.id==='regPay'){const v=t.value.trim();if(v&&!/^https:\/\/[^\s"'<>]{4,490}$/.test(v)){t.classList.add('bad');setSave('Ссылка на оплату должна начинаться с https://',true);return}t.classList.remove('bad')}
-  if(t.id==='regOn'||t.id==='regUntil'||t.id==='regNoteIn'||t.id==='regFee'||t.id==='regPay')return change(()=>{S.t.reg={on:$('regOn').checked,until:$('regUntil').value,note:$('regNoteIn').value.trim(),fee:$('regFee').value.trim(),pay:$('regPay').value.trim()}},t.id==='regNoteIn'||t.id==='regFee'||t.id==='regPay');
+  if(t.id==='regOn'||t.id==='regShirt'||t.id==='regUntil'||t.id==='regNoteIn'||t.id==='regFee'||t.id==='regPay')return change(()=>{S.t.reg={on:$('regOn').checked,shirt:$('regShirt').checked,until:$('regUntil').value,note:$('regNoteIn').value.trim(),fee:$('regFee').value.trim(),pay:$('regPay').value.trim()}},t.id==='regNoteIn'||t.id==='regFee'||t.id==='regPay');
   if(t.dataset.rdiv)return;
   if(['hSt','hDur','hGap'].includes(t.id)){const ev=S.evs.find(e=>e.id===hEv);if(!ev)return;const v=t.value.trim();
     if(t.id==='hSt'){if(v&&tStart(v)==null){t.classList.add('bad');return}return change(()=>{ev.hst=v?hhmm(tStart(v)):''})}
@@ -1523,6 +1526,9 @@ P.addEventListener('click',e=>{
   if(b.id==='jFileBtn'){$('jFile').value='';$('jFile').click();return}
   if(b.id==='jBulkAdd')return judgesBulkAdd(b);
   if(b.id==='jsXl'&&newJudges)return judgesLinksXlsx();
+  if(b.id==='shXl'){const dn=id=>S.divs.find(d=>d.id===id)?.name||'',H=['Участник','Категория','Клуб','Размер футболки','Статус'].map(v=>({v,s:2}));
+    const rows=[H,...S.ath.filter(a=>SHIRTS[a.id]).map(a=>[a.name,dn(a.div),a.club||'',SHIRTS[a.id],'участник']),...(REGS||[]).filter(x=>x.shirt).map(x=>[x.name,dn(x.div),x.club||'',x.shirt,'заявка'])];
+    const blob=xlsxBlob([{name:'Футболки',rows,widths:[32,22,22,16,12]}]),x=document.createElement('a');x.href=URL.createObjectURL(blob);x.download='Футболки '+(S.t.name||ID).replace(/[\\/:*?"<>|]/g,'')+'.xlsx';document.body.appendChild(x);x.click();setTimeout(()=>{URL.revokeObjectURL(x.href);x.remove()},1500);return}
   if(b.id==='jsCopy'&&newJudges)return copy(newJudges.map(j=>j.name+'\t'+j.link).join('\n'),b);
   if(b.id==='jsPrint'&&newJudges){$('print').innerHTML=newJudges.map(j=>`<div class="qrp"><h2>${esc(S.t.name)}</h2><p>Ссылка судьи «${esc(j.name)}»: свои забеги и дорожки</p>${qrSvg(j.link,320)}<p>${esc(j.link)}</p><p>Не передавайте эту ссылку участникам.</p></div>`).join('');window.print();return}
 });
@@ -1542,12 +1548,17 @@ function importRows(text){
   return {rows:lines.slice(1).map(cells).map(c=>({name:(g(c,col.fio)||[g(c,col.last),g(c,col.first)].filter(Boolean).join(' ')).replace(/\s+/g,' '),club:g(c,col.club),city:g(c,col.city),cat:g(c,col.cat),bib:g(c,col.bib),members:g(c,col.members),ag:g(c,col.ag)})).filter(x=>x.name)};
 }
 async function loadLog(){try{const r=await api({action:'lb_log',id:ID,key:KEYV});LOG=r.ok?{log:r.log||[],snaps:r.snaps||[]}:{log:[],snaps:[]}}catch(e){LOG={log:[],snaps:[]}}if(aTab==='hist')renderAdmin()}
-async function loadRegs(){try{const r=await api({action:'lb_regs',id:ID,key:KEYV});REGS=r.ok?r.regs:[]}catch(e){REGS=[]}if(admin)renderAdmin()}
+let SHIRTS={};
+// сводка размеров футболок: принятые участники + заявки, ждущие решения
+function shirtSum(){const n={};Object.keys(SHIRTS).forEach(id=>{if(S.ath.some(a=>a.id===id))n[SHIRTS[id]]=(n[SHIRTS[id]]||0)+1});(REGS||[]).forEach(x=>{if(x.shirt)n[x.shirt]=(n[x.shirt]||0)+1});
+  return ['XS','S','M','L','XL','XXL'].filter(k=>n[k]).map(k=>k+' — '+n[k]).join(' · ')}
+async function loadRegs(){try{const r=await api({action:'lb_regs',id:ID,key:KEYV});REGS=r.ok?r.regs:[];SHIRTS=r.ok&&r.sh||{}}catch(e){REGS=[]}if(admin)renderAdmin()}
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 // оплата взноса: ссылка организатора; отметку «оплачено» ставит он сам
 // Telegram-кабинет организатора: привязанные аккаунты (TGO) и одноразовая ссылка привязки (TGL)
 let TGO=null,TGL='';
 const loadTg=()=>api({action:'lb_tg_list',id:ID,key:KEYV}).then(r=>{const n=r.ok?r.owners:[],ch=JSON.stringify(n)!==JSON.stringify(TGO);TGO=n;if(ch&&aTab==='t'&&!document.activeElement?.matches('#aPane input,#aPane textarea'))renderAdmin()}).catch(()=>{TGO=TGO||[]});
+const SHON=()=>!!(S&&S.t.reg&&S.t.reg.shirt)||!!(REGS&&REGS.some(x=>x.shirt));
 const PAYON=()=>!!(S&&S.t.reg&&(S.t.reg.pay||S.t.reg.fee))||!!(REGS&&REGS.some(x=>x.paid));
 const regOpen=()=>!!(S&&S.t.reg&&S.t.reg.on&&!S.t.frozen&&S.divs.length&&(!S.t.reg.until||today()<=S.t.reg.until));
 // Черновик поста с призёрами по категориям.
@@ -1559,19 +1570,19 @@ $('qrBtn').onclick=()=>{const u=pubUrl(),blk=(h,link,txt)=>`<div class="qrp"><h2
   $('print').innerHTML=`<h1 style="font:700 28px Arial;text-align:center">${esc(S.t.name)}</h1>`+blk('Результаты онлайн',u,'Наведите камеру телефона — таблица обновляется сама')+(regOpen()?blk('Запись на турнир',u+'#reg','Заявку подтвердит организатор'):'')+blk('Экран для зала',u+'&tv=1','Откройте на компьютере у проектора или телевизора');window.print()};
 function openReg(){if(!regOpen())return;$('rDiv').innerHTML='<option value="">— выберите —</option>'+opt(S.divs,'');$('regNote').textContent=(S.t.reg.note||'')+(S.t.reg.until?(S.t.reg.note?' ':'')+'Запись до '+dateRu(S.t.reg.until)+'.':'');
   const rg=S.t.reg;$('regFeeNote').hidden=!(rg.fee||rg.pay);$('regFeeNote').textContent=(rg.fee?'Стартовый взнос: '+rg.fee+'. ':'')+(rg.pay?'Оплатить можно сразу после отправки заявки — по ссылке организатора.':'Как оплатить — сообщит организатор.');
-  $('regPayBox').hidden=true;$('regTgBox').hidden=true;$('regForm').querySelectorAll('.row').forEach(x=>x.hidden=false);$('regSend').hidden=false;
+  $('regPayBox').hidden=true;$('regTgBox').hidden=true;$('regForm').querySelectorAll('.row').forEach(x=>x.hidden=false);$('rShirtRow').hidden=!rg.shirt;$('regSend').hidden=false;
   $('regMsg').textContent='';$('regSend').disabled=false;$('regDlg').showModal()}
 $('regGo').onclick=openReg;$('regClose').onclick=()=>$('regDlg').close();
 $('regForm').onsubmit=async e=>{e.preventDefault();const m=$('regMsg'),name=$('rName').value.trim(),dv=$('rDiv').value,contact=$('rContact').value.trim();
-  if(name.length<3){m.textContent='Напишите фамилию и имя.';return $('rName').focus()}if(!dv){m.textContent='Выберите категорию.';return $('rDiv').focus()}if(contact.length<3){m.textContent='Оставьте телефон или Telegram.';return $('rContact').focus()}
+  if(name.length<3){m.textContent='Напишите фамилию и имя.';return $('rName').focus()}if(!dv){m.textContent='Выберите категорию.';return $('rDiv').focus()}if(S.t.reg.shirt&&!$('rShirt').value){m.textContent='Выберите размер футболки.';return $('rShirt').focus()}if(contact.length<3){m.textContent='Оставьте телефон или Telegram.';return $('rContact').focus()}
   if(!$('rAgree').checked){m.textContent='Отметьте согласие на обработку персональных данных — без него организатор не сможет принять заявку.';return $('rAgree').focus()}
   $('regSend').disabled=true;m.textContent='Отправляем…';
-  try{const r=await api({action:'lb_reg',id:ID,name,div:dv,club:$('rClub').value,city:$('rCity').value,members:$('rMembers').value,contact,hp:$('rHp').value,agree:1});
+  try{const r=await api({action:'lb_reg',id:ID,name,div:dv,club:$('rClub').value,city:$('rCity').value,members:$('rMembers').value,contact,shirt:S.t.reg.shirt?$('rShirt').value:'',hp:$('rHp').value,agree:1});
     if(r.ok){const pay=S.t.reg.pay||r.pay||'';m.textContent=r.dup?'Такая заявка уже есть — организатор её увидит.':'Заявка отправлена! Организатор подтвердит её, и вы появитесь в списке участников.';
       if(pay){$('regPayA').href=pay;$('regPayA').textContent='Оплатить взнос'+(S.t.reg.fee?' — '+S.t.reg.fee:'');$('regPayWho').textContent=name;$('regPayBox').hidden=false;$('regForm').querySelectorAll('.row').forEach(x=>x.hidden=true);$('regFeeNote').hidden=true;$('regSend').hidden=true}
       if(r.rid){$('regTgA').href=tgStart('lr_'+r.rid+'_'+ID);$('regTgBox').hidden=false;$('regForm').querySelectorAll('.row').forEach(x=>x.hidden=true);$('regFeeNote').hidden=true;$('regSend').hidden=true}
-      $('regForm').querySelectorAll('input').forEach(x=>{if(x.id!=='rHp'&&x.type!=='checkbox')x.value=''});$('rAgree').checked=false}
-    else{m.textContent=r.error==='demo'?'В примере и песочнице запись участников выключена — она работает в настоящем лидерборде.':r.error==='reg_closed'?'Запись уже закрыта.':r.error==='no_agree'?'Отметьте согласие на обработку персональных данных.':r.error==='busy'?'Слишком много заявок сразу — попробуйте через несколько минут.':'Не получилось отправить заявку.';$('regSend').disabled=false}}
+      $('regForm').querySelectorAll('input').forEach(x=>{if(x.id!=='rHp'&&x.type!=='checkbox')x.value=''});$('rShirt').value='';$('rAgree').checked=false}
+    else{m.textContent=r.error==='demo'?'В примере и песочнице запись участников выключена — она работает в настоящем лидерборде.':r.error==='reg_closed'?'Запись уже закрыта.':r.error==='no_agree'?'Отметьте согласие на обработку персональных данных.':r.error==='no_shirt'?'Выберите размер футболки.':r.error==='busy'?'Слишком много заявок сразу — попробуйте через несколько минут.':'Не получилось отправить заявку.';$('regSend').disabled=false}}
   catch(x){m.textContent='Нет связи. Попробуйте ещё раз.';$('regSend').disabled=false}};
 /* ---------- страница участника: все старты в лидербордах Полигона ---------- */
 $('pFind').onsubmit=e=>{e.preventDefault();const v=$('pQ').value.trim();if(v)location.href='/lb/?q='+encodeURIComponent(v)};
